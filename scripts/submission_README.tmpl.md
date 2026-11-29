@@ -33,4 +33,3 @@ python main.py
 - 증강: 동적 혼합 / 외부 잡음 혼합 (SNR −10 ~ 20 dB), 속도 변환, 무작위 EQ.
 - 설정 (`gru_v8p2z7w` 학습, 확장한 `gru_v8p2zw80`에서 시작): Adam lr 5e-5, batch 16, seed 10, 최대 300 epoch (188 epoch 조기 종료, best 148), Google Colab T4 GPU.
 - 선택: best epoch는 validation과 외부 잡음 dev 세트로만 골랐습니다. 직전 제출 `gru_v8p2zw80` 대비 처음 보는 잡음 평가 세트 +0.021 PESQ (z 5.4), validation −0.019, val_remix −0.009. 크기를 그대로 둔 대조군(hidden 256)은 오르지 않았습니다.
-- 학습 코드·실험 기록: https://github.com/pauljh4323/SGSYS_13thTeam_nrc
