@@ -180,3 +180,4 @@ date,git_hash,config,method,pesq_mean,pesq_0db,pesq_5db,pesq_10db,pesq_15db,si_s
 2026-11-29,d1dc567,gru_v8p2zw80,gru_mask,3.1729,3.0108,3.4741,3.6724,nan,-4.173,split=gen_unseen_test n=328 failed=0 snr=0.900 stoi=0.8529 clipped=0 src=mem16 pesq@-5dB=2.5344 | exp/r2-ext WiSE-FT alpha 0.8 test
 2026-11-29,d1dc567,gru_v8p2zw80,gru_mask,2.7413,2.7413,nan,nan,nan,-5.204,split=gen_multi_test n=164 failed=0 snr=0.709 stoi=0.8076 clipped=0 src=mem16 | exp/r2-ext WiSE-FT alpha 0.8 test
 2026-11-29,d1dc567,gru_v8p2zw80,gru_mask,2.3062,nan,nan,nan,nan,-8.375,split=gen_low n=328 failed=0 snr=0.315 stoi=0.7145 clipped=0 src=mem16 pesq@-10dB=2.0806 pesq@-5dB=2.5319 | exp/r2-ext WiSE-FT alpha 0.8 test
+2026-11-29,77001ec,submission,gru_mask,3.6393,2.9539,3.4421,3.7074,3.8898,-3.442,split=validation n=164 failed=0 snr=1.060 stoi=0.9052 clipped=0 src=pred | r2-prep gru_v8p2zw80 main.py outputs (e2e 77001ec)

@@ -1,4 +1,4 @@
-# gru_v8p2zw80 (exp/r2-ext): WiSE-FT weight interpolation (Wortsman et al. 2022), no training:
+# gru_v8p2zw80 (exp/r2-ext; submission on r2-prep): WiSE-FT weight interpolation (Wortsman et al. 2022), no training:
 # theta = (1 - alpha) * gru_v8p2z3e + alpha * gru_v8p2z6a, alpha = 0.8, over every float tensor of model_state
 # (parameters + feat_mean/feat_std/norm buffers). Built by
 #   python scripts/wise_ft.py --a weights/gru_v8p2z3e.pt --b weights/gru_v8p2z6a.pt --alpha 0.8 --out weights/gru_v8p2zw80.pt
