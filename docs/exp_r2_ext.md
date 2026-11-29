@@ -1,6 +1,6 @@
 # exp/r2-ext: gru_v8p2z6a / gru_v8p2z6b (external clean speech + external noise) vs gru_v8p2z3e
 
-**Status: 2026-11-28. Neither run is promoted. 2026-11-29: the WiSE-FT blend gru_v8p2zw80 (α 0.8 between z3e and z6a) is promoted; see the last section.** Both pass the primary round-2 rule, with a pooled gen-test gain of about
+**Status: 2026-11-28. Neither run is promoted. 2026-11-29: the WiSE-FT blend gru_v8p2zw80 (α 0.8 between z3e and z6a) is promoted. 2026-11-30: gru_v8p2z7w (zw80 widened to H 384 + ext_mix) is promoted over zw80; see the last section.** Both pass the primary round-2 rule, with a pooled gen-test gain of about
 +0.23 PESQ (z ≈ 16). Both fail two secondary rules: validation (−0.035 / −0.044 against the −0.03 bound) and val_remix
 (−0.027 / −0.025 against −0.02). r2-prep, configs/submission.yaml, the r2-ready tag and the submission repo are unchanged.
 The candidate is still gru_v8p2z3e + rms_norm.
@@ -189,3 +189,62 @@ files: processed 20, failed 0, clipped 0; z7w (H 384) 4.8 / 5.2 s (~0.25 s per f
 T4 estimate: z6a's log (same data and evaluation, 300 epochs, no early stop) = 27.4 s training per epoch + 65 s
 evaluation every 2nd epoch = 5.0 h. Width did not change the T4 epoch time (z4w and z3e both 25.5 s median), so ~5.0 h
 (z7) / ~5.1 h (z7w), one config per Colab account; Drive package nrc_ext_z6 unchanged. last.pt 27 / 58 MB.
+
+### Results 2026-11-30: gru_v8p2z7w promoted, gru_v8p2z7 not
+Weights (both load with `weights_only=True`, committed a531f94):
+- z7 `034705ef8ab8a850b0bd4ddc981ebca991115b0fd561bc6632f7e02c1e7022d8` (9.07 MiB)
+- z7w `4f6d483b330df1d0cccb33da4641299c3bcf04f1761280848d0f4167e61fc48a` (19.21 MiB)
+
+Training (logs/train_log_v8p2z7{,w}.csv: epochs contiguous, step +81 on every row, no resume, 0 dropped / non-finite
+PESQ rows). Epoch 0 = zw80 (eval.py rows): sel 3.0726, val 3.6393, G_unseen_dev 3.0173, G_multi_dev 2.5611.
+
+| run | best epoch | stopped | sel | val | G_unseen_dev | G_multi_dev | train64 | gap |
+|---|---|---|---|---|---|---|---|---|
+| z7 (H 256) | 24 | 64 (early stop) | 3.0743 (+0.002) | 3.6176 (−0.022) | 3.0239 (+0.007) | 2.5814 (+0.020) | 3.9097 | 0.292 |
+| z7w (H 384) | 148 | 188 (early stop) | 3.0993 (+0.027) | 3.6202 (−0.019) | 3.0660 (+0.049) | 2.6117 (+0.051) | 3.9276 | 0.308 |
+
+z7 drops ~0.02 on validation at the first val point and its selection metric plateaus at once: at H 256 zw80 is already
+at the ext_mix optimum. z7w keeps improving to epoch ~150 on the dev sets (+0.05), so the extra width is used.
+
+Metrics: eval.py (`--jobs 1 --resume`, rms_norm), clean rows at a531f94. Paired analysis:
+`python scripts/gen/r2_z7_paired.py test gru_v8p2z7 gru_v8p2z7w` > logs/r2_z7_paired.txt. 0 PESQ failures; gen_low hit the
+known native pesq crash once per model and finished with `--resume` on the second try.
+
+| set | zw80 | z7 | Δ z7 ± SE (z) | z7w | Δ z7w ± SE (z) |
+|---|---|---|---|---|---|
+| validation | 3.6393 / 1.06 | 3.6176 / 0.93 | −0.0217 ± 0.0057 (−3.8) | 3.6202 / 1.04 | −0.0191 ± 0.0043 (−4.5) |
+| val_remix | 3.4907 / 1.01 | 3.4741 / 0.89 | −0.0167 ± 0.0034 (−4.9) | 3.4820 / 1.01 | −0.0087 ± 0.0043 (−2.0) |
+| G_unseen_test (328) | 3.1729 / 0.90 | 3.1729 / 0.74 | +0.0000 ± 0.0056 (0.0) | 3.2169 / 0.92 | +0.0439 ± 0.0065 (+6.8) |
+| G_multi_test (164) | 2.7413 / 0.71 | 2.7522 / 0.67 | +0.0109 ± 0.0059 (+1.8) | 2.7833 / 0.74 | +0.0421 ± 0.0083 (+5.1) |
+| G_low (328) | 2.3062 / 0.32 | 2.2991 / 0.31 | −0.0071 ± 0.0043 (−1.6) | 2.2949 / 0.35 | −0.0114 ± 0.0060 (−1.9) |
+| **pooled gen test (820)** | | | **−0.0007 ± 0.0031 (−0.2)** | | **+0.0214 ± 0.0040 (+5.4)** |
+| probe −30/−20/−10/0 dB | 3.6393 × 4 | 3.6176 × 4 (range 0) | | 3.6202 × 4 (range 0) | |
+| eval enhance s/file (CPU) | – | 0.12 | | 0.14 | |
+
+Per corpus (Δ vs zw80):
+| set | corpus | zw80 | Δ z7 | Δ z7w |
+|---|---|---|---|---|
+| G_unseen_test | DEMAND | 3.562 | −0.019 (z −2.6) | +0.013 (z 1.7) |
+| G_unseen_test | ESC-50 | 2.859 | +0.029 (z 2.7) | +0.066 (z 5.4) |
+| G_unseen_test | MUSAN | 3.095 | −0.010 (z −0.9) | +0.053 (z 4.3) |
+| G_multi_test | D+E | 2.786 | −0.002 (z −0.2) | +0.048 (z 3.7) |
+| G_multi_test | D+M | 3.043 | +0.007 (z 1.0) | +0.025 (z 1.6) |
+| G_multi_test | E+M | 2.389 | +0.028 (z 2.7) | +0.053 (z 3.6) |
+
+Per SNR (z7w): G_unseen +0.063 / +0.045 / +0.025 / +0.043 at −5 / 0 / 5 / 10 dB (all z ≥ 2.8); validation −0.012 /
+−0.020 / −0.010 / −0.030 at 0 / 5 / 10 / 15 dB; val_remix −0.002 / −0.019 / −0.003 / −0.013; G_low −0.012 / −0.011 at
+−10 / −5 dB. The cost on the challenge noise is spread over levels, largest at 15 dB on validation.
+
+#### Rule (CLAUDE.md round 2, vs gru_v8p2zw80)
+| criterion | z7 | z7w |
+|---|---|---|
+| primary: pooled gen Δ > 0, z ≥ 2 | **fail** (−0.001, z −0.2) | pass (+0.021, z 5.4) |
+| validation Δ ≥ −0.03 | pass (−0.022) | pass (−0.019) |
+| val_remix Δ ≥ −0.02 | pass (−0.017) | pass (−0.009) |
+| probe flat | pass (range 0) | pass (range 0) |
+| **decision** | not promoted | **promoted** |
+
+WiSE-FT (task rule: only for a model that passes the primary but fails a secondary condition): not applicable. z7 fails
+the primary and z7w passes all four, so no blend was made. Only passing candidate: z7w → r2-prep via promote/r2-v8p2z7w
+(e2e and export: docs/submissions.md on r2-prep). r2-prep needs only GRUMask.MAX_PARAMS 5M → 6M (H 384 = 5,033,363
+params); the width is read from the checkpoint's model_cfg.
