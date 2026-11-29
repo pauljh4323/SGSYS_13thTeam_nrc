@@ -1,6 +1,7 @@
 """Net2Net-style widening of a GRUMask checkpoint (Chen et al. 2016; exp/r2-dmix, gru_v8p2z4w init).
 
   python scripts/widen_gru.py --src weights/gru_v8p2z3d.pt --hidden 384 --out weights/gru_v8p2z3d_w384.pt
+  python scripts/widen_gru.py --src weights/gru_v8p2zw80.pt --hidden 384 --seed 10 --out weights/gru_v8p2zw80_w384.pt
 
 Builds the widened state (nrc.models.net2net.widen_state: old units copied, new units random incoming std 1e-2,
 mean biases, all weights FROM new units 0), saves it with save_weights (loads with weights_only=True) and checks:
@@ -35,6 +36,7 @@ def main(argv=None) -> int:
     ap.add_argument("--n-val", type=int, default=20)
     ap.add_argument("--tol", type=float, default=1e-5)
     ap.add_argument("--target-rms", type=float, default=0.079130)
+    ap.add_argument("--label", default=None, help="config name stored in the checkpoint (default: --out stem)")
     ap.add_argument("--data-root", default=None)
     args = ap.parse_args(argv)
 
@@ -54,7 +56,8 @@ def main(argv=None) -> int:
     wide.load_state_dict(widen_state(ck["model_state"], h, args.hidden, args.std, args.seed))  # strict
     wide.eval()
     save_weights(out_path, wide, epoch=0, widened_from=str(args.src), widen_hidden=f"{h}->{args.hidden}",
-                 widen_std=float(args.std), widen_seed=int(args.seed), config="gru_v8p2z3d_w384")
+                 widen_std=float(args.std), widen_seed=int(args.seed),
+                 config=args.label or out_path.stem)
     ok = True
     reload = load_weights(out_path)  # weights_only=True
     print(f"src {args.src}: hidden {h}, {count_params(old):,} params; widened hidden {args.hidden}: "

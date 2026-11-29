@@ -164,3 +164,28 @@ At 5–10 dB the blend is level with or above z3e.
 
 The pooled gen-test gain equals z6a's (+0.233), and the blend gives back most of z6a's challenge-distribution loss:
 validation −0.035 → −0.014, val_remix −0.027 → −0.005 and G_low −0.028 → −0.005.
+
+## Sixth batch 2026-11-29: gru_v8p2z7 (control) / gru_v8p2z7w (widened H 384). Colab prep
+Question: does capacity help now that the training data is ~25x larger? z4w (z3d widened to H 384, challenge data only)
+did not generalise better than z3e; with ext_mix the H 256 model may now be capacity-limited. Both runs continue the
+submission gru_v8p2zw80 with gru_v8p2z6a's recipe unchanged (ext_mix, loss, lr 5e-5, selection = mean of validation /
+gen_unseen_dev / gen_multi_dev, val every 2, patience 20 val points, 300 epochs, no EMA: it had no effect in z6b).
+
+| config | init | model | seed |
+|---|---|---|---|
+| gru_v8p2z7 | weights/gru_v8p2zw80.pt | BiGRU H 256, 2,373,651 params | 9 |
+| gru_v8p2z7w | weights/gru_v8p2zw80_w384.pt (zw80 widened) | BiGRU H 384, 5,033,363 params | 10 |
+
+Widening (scripts/widen_gru.py --src weights/gru_v8p2zw80.pt --hidden 384 --seed 10, logs/widen_gru_v8p2zw80_w384.log;
+the script gained --label, default the --out stem, for the checkpoint's config field): PASS. Equivalence on 20 stratified
+validation files (rms_norm inference path) max |diff| 2.8e-7 (median 4.5e-8, tol 1e-5); 1,048,832 weights from new units all
+0; step-1 grad on the outgoing new-unit weights 2.8e-4, incoming 1.7e-5 after one Adam step. 19.21 MiB.
+
+CPU tests (logs/r2_z7_smoke.log; `train_dpesq.py --max-steps 1 --val-subset 3 --train-subset 3 --device cpu`): exit 0;
+step-1 loss z7 0.6264, z7w 0.4489 (finite; different seeds draw different batches); 3.1 / 3.2 s per step; best.pt loads
+with weights_only=True (9.07 / 19.21 MiB, model_cfg hidden 256 / 384). main.py with the 1-step best.pt on 20 validation
+files: processed 20, failed 0, clipped 0; z7w (H 384) 4.8 / 5.2 s (~0.25 s per file, ~2 min for 483 files), H 256 4.2 s.
+
+T4 estimate: z6a's log (same data and evaluation, 300 epochs, no early stop) = 27.4 s training per epoch + 65 s
+evaluation every 2nd epoch = 5.0 h. Width did not change the T4 epoch time (z4w and z3e both 25.5 s median), so ~5.0 h
+(z7) / ~5.1 h (z7w), one config per Colab account; Drive package nrc_ext_z6 unchanged. last.pt 27 / 58 MB.
