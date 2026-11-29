@@ -1,0 +1,4 @@
+# 2026-11-30 main.py configs/submission.yaml = gru_v8p2z7w (H 384), validation/noisy 164 files, conda nrc (torch 2.14.1+cpu), Windows 11 laptop
+r1 main.py: processed=164 failed=0 clipped_samples=0 total=28.2s
+r2 main.py: processed=164 failed=0 clipped_samples=0 total=30.6s
+r3 main.py: processed=164 failed=0 clipped_samples=0 total=31.0s
