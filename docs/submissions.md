@@ -5,10 +5,11 @@ Round 1 deadline: 2026-11-17 23:59 KST (at least one submission needed to be ran
 ## Round-2 submission repo (github.com/pauljh4323/sig_NalS_ANd_sYS_tem-team13-NoiseRC)
 
 Built only with `python scripts/export_submission.py --tag <tag> --target <clone outside this repo>` from a tag on
-r2-prep; file hashes in docs/submission_manifest.txt. No submission tag yet (placeholders `[태그]` / `[커밋]` in its README).
+r2-prep; file hashes in docs/submission_manifest.txt. Submission tag **sub-20261129** (2026-11-29 KST) = submission repo commit `1de6781f0131bc0bcabb3fa84f8580117f19e841` (annotated tag object c8c82e1), exported from r2-ready 63bb516; the same tag name in this repo marks the r2-prep commit holding this record. Its README 제출 버전 line: 태그 `sub-20261129` / 커밋 `태그가 가리키는 커밋`.
 
 | date | source tag / commit (this repo) | exporter commit | submission repo commit | model | verification |
 |---|---|---|---|---|---|
+| 2026-11-29 | r2-ready / 63bb516, **submission tag sub-20261129** | 77df8f3 (`--sub-tag sub-20261129 --sub-commit "태그가 가리키는 커밋"`; only README 제출 버전 line changes) | **1de6781f0131bc0bcabb3fa84f8580117f19e841** (main = tag sub-20261129) | gru_v8p2zw80 + rms_norm, val 3.6393 / 1.06 dB | e2e_check --repo-url <submission repo> --ref sub-20261129 (fresh clone of the tag, fresh venv torch 2.15.0+cpu): checklist 1-8 PASS, 0 FAIL, outputs bit-identical to r2-ready main.py on 164 validation files (logs/e2e_submission_repo_sub20261129.log); tag pushed after the check |
 | 2026-11-29 | r2-ready / 63bb516 | 63bb516 (exporter unchanged since 61dd793; README template updated in 67cecdf) | f650d1d (main) | gru_v8p2zw80 + rms_norm (WiSE-FT 0.2 gru_v8p2z3e + 0.8 gru_v8p2z6a), val 3.6393 / 1.06 dB | 13 files, 9.09 MiB; outputs bit-identical to r2-ready main.py on 164 validation files; e2e_check --repo-url: local clone and fresh GitHub clone (fresh venv torch 2.15.0+cpu), checklist 1-8 PASS, 0 FAIL (logs/e2e_submission_repo_zw80_local.log, logs/e2e_submission_repo_zw80.log) |
 | 2026-11-26 | r2-ready / 9ff7662 | 61dd793 | af7750b (main; 1df48b8 = earlier hand export of the same tree) | gru_v8p2z3e + rms_norm, val 3.6534 / 1.21 dB | 13 files, 9.09 MiB; outputs bit-identical to r2-ready on 164 validation files; e2e_check --repo-url (fresh GitHub clone, fresh venv torch 2.15.0+cpu): checklist 1-8 PASS, 0 FAIL (logs/e2e_submission_repo.log) |
 
