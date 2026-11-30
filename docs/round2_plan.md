@@ -35,6 +35,20 @@ Still depends on the round-2 notice: every open question below; whether r2-prep 
 `r2-main` from `round1-final` (branch plan step 2); main's e2e_check stays classical-only (no ROUND setting) until round 1 closes;
 and whether README / submissions.md need a round-2 submission row (only after the team confirms a submission).
 
+## Status 2026-11-30 (2): r2-prep submission -> gru_v8p2z8w (z7w widened to BiGRU H 512 + ext_mix) + rms_norm (tag r2-ready moved)
+- gru_v8p2z8w = gru_v8p2z7w widened H 384 -> 512 (scripts/widen_gru.py --seed 11; function-preserving, max |diff| 2.46e-7 on
+  20 val files), then trained with z7w's recipe (ext_mix, lr 5e-5, seed 11, no EMA); best epoch 72, early stop 112
+  (sel 3.1202 vs 3.0993 at epoch 0). 8,676,115 params, 33.1 MiB (< 50 MB, plain commit).
+- vs z7w (paired, eval.py rows 3ac16b9):
+  - pooled gen test (820): +0.0100 ± 0.0033 (z 3.1); G_unseen_test +0.006 (z 1.2), G_multi_test +0.025 (z 3.8), G_low +0.007 (z 1.2);
+  - validation 3.6309 (+0.0107); val_remix 3.4902 (+0.0082); probe 3.631 at all four levels.
+  - cumulative floor vs z3e (validation >= 3.60, val_remix >= 3.46): pass.
+  - z8c (H 384, challenge-noise share 0.6, SNR U[-15, 15] dB, seed 12): pooled -0.0110 (z -3.0), fails the primary; its
+    selection metric never beat epoch 0 (best epoch 6, 3.0970). No WiSE-FT blend was needed (z8w passes every condition).
+- Promotion via promote/r2-v8p2z8w brings weights/gru_v8p2z8w.pt and configs/dl/gru_v8p2z8w.yaml; the only code change is
+  GRUMask.MAX_PARAMS 6M -> 9M. CPU: main.py 164 val files 34.1 / 35.1 s (z7w 28.4 / 27.7 s, same session).
+  Fallbacks: gru_v8p2z7w and gru_v5b.
+
 ## Status 2026-11-30: r2-prep submission -> gru_v8p2z7w (zw80 widened to BiGRU H 384 + ext_mix) + rms_norm (tag r2-ready moved)
 - gru_v8p2z7w = gru_v8p2zw80 widened H 256 -> 384 (Net2Net-style, function-preserving: max |diff| 2.8e-7 on 20 val files;
   scripts/widen_gru.py on exp/r2-ext), then trained with z6a's ext_mix recipe (lr 5e-5, seed 10, no EMA); best epoch 148,

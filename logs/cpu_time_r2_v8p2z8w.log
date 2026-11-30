@@ -1,0 +1,8 @@
+# 2026-11-30 main.py, validation/noisy 164 files, conda nrc (torch 2.14.1+cpu), Windows 11 laptop; z7w and z8w alternated in one session
+# r1 ran under load from other processes (excluded); r2 / r3 unloaded
+r1 gru_v8p2z7w main.py: processed=164 failed=0 clipped_samples=0 total=103.0s
+r1 gru_v8p2z8w main.py: processed=164 failed=0 clipped_samples=0 total=94.6s
+r2 gru_v8p2z7w main.py: processed=164 failed=0 clipped_samples=0 total=28.4s
+r2 gru_v8p2z8w main.py: processed=164 failed=0 clipped_samples=0 total=34.1s
+r3 gru_v8p2z7w main.py: processed=164 failed=0 clipped_samples=0 total=27.7s
+r3 gru_v8p2z8w main.py: processed=164 failed=0 clipped_samples=0 total=35.1s
