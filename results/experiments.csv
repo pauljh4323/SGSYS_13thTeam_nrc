@@ -202,3 +202,6 @@ date,git_hash,config,method,pesq_mean,pesq_0db,pesq_5db,pesq_10db,pesq_15db,si_s
 2026-11-30,3ac16b9,gru_v8p2z8c,gru_mask,3.2013,3.0475,3.4883,3.6875,nan,-4.377,split=gen_unseen_test n=328 failed=0 snr=0.791 stoi=0.8540 clipped=0 src=mem16 pesq@-5dB=2.5818 | exp/r2-ext z8 batch
 2026-11-30,3ac16b9,gru_v8p2z8c,gru_mask,2.7762,2.7762,nan,nan,nan,-5.305,split=gen_multi_test n=164 failed=0 snr=0.631 stoi=0.8091 clipped=0 src=mem16 | exp/r2-ext z8 batch
 2026-11-30,3ac16b9,gru_v8p2z8c,gru_mask,2.2864,nan,nan,nan,nan,-8.641,split=gen_low n=328 failed=0 snr=0.282 stoi=0.7123 clipped=0 src=mem16 pesq@-10dB=2.0596 pesq@-5dB=2.5132 | exp/r2-ext z8 batch
+2026-11-30,7ccde09,submission,gru_mask,3.6309,2.9688,3.4409,3.6959,3.8732,-3.941,split=validation n=164 failed=0 snr=0.936 stoi=0.9025 clipped=0 src=pred | e2e main.py outputs
+2026-11-30,c3cf26e-dirty,submission,gru_mask,3.6309,2.9688,3.4409,3.6959,3.8732,-3.941,split=validation n=164 failed=0 snr=0.936 stoi=0.9025 clipped=0 src=pred | e2e main.py outputs
+2026-11-30,c3cf26e-dirty,submission,gru_mask,3.6309,2.9688,3.4409,3.6959,3.8732,-3.941,split=validation n=164 failed=0 snr=0.936 stoi=0.9025 clipped=0 src=pred | e2e main.py outputs

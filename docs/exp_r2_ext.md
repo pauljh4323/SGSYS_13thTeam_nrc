@@ -1,6 +1,6 @@
 # exp/r2-ext: gru_v8p2z6a / gru_v8p2z6b (external clean speech + external noise) vs gru_v8p2z3e
 
-**Status: 2026-11-28. Neither run is promoted. 2026-11-29: the WiSE-FT blend gru_v8p2zw80 (α 0.8 between z3e and z6a) is promoted. 2026-11-30: gru_v8p2z7w (zw80 widened to H 384 + ext_mix) is promoted over zw80; see the last section.** Both pass the primary round-2 rule, with a pooled gen-test gain of about
+**Status: 2026-11-28. Neither run is promoted. 2026-11-29: the WiSE-FT blend gru_v8p2zw80 (α 0.8 between z3e and z6a) is promoted. 2026-11-30: gru_v8p2z7w (zw80 widened to H 384 + ext_mix) is promoted over zw80. 2026-11-30 (later): gru_v8p2z8w (z7w widened to H 512) is promoted over z7w; see the last section.** Both pass the primary round-2 rule, with a pooled gen-test gain of about
 +0.23 PESQ (z ≈ 16). Both fail two secondary rules: validation (−0.035 / −0.044 against the −0.03 bound) and val_remix
 (−0.027 / −0.025 against −0.02). r2-prep, configs/submission.yaml, the r2-ready tag and the submission repo are unchanged.
 The candidate is still gru_v8p2z3e + rms_norm.
@@ -275,3 +275,70 @@ on 2026-11-29), so H 512 adds no measurable CPU time at this scale; 483 files < 
 T4 estimate: z7w's log 30.0 s training per epoch (z7 H 256 27.2 s) + 67 s evaluation every 2nd epoch. Epoch time = a + b H^2
 fitted to z7 / z7w gives ~33.9 s at H 512: ~5.7 h (z8w), ~5.3 h (z8c) for 300 epochs without early stop; one config per
 Colab account, Drive package nrc_ext_z6 unchanged. last.pt ~100 / 58 MB.
+
+### Results 2026-11-30: gru_v8p2z8w promoted, gru_v8p2z8c not
+Weights (both load with `weights_only=True`, committed 3ac16b9):
+- z8w `73d941ba0a2a20e6fdac024c0229f6c25c7a55fddf48774ee9039d9567ee95d8` (33.11 MiB, H 512, 8,676,115 params)
+- z8c `0943f5032edbcd2d2f5031f90c4eceda147c542a80337b383870c170bba5161e` (19.21 MiB, H 384, 5,033,363 params)
+
+Training (logs/train_log_v8p2z8{w,c}.csv: epochs contiguous, step +81 on every row, no resume, 0 dropped / non-finite
+PESQ rows). Epoch 0 = z7w (training validator): sel 3.0993, val 3.6202, G_unseen_dev 3.0660, G_multi_dev 2.6117.
+
+| run | best epoch | stopped | sel | val | G_unseen_dev | G_multi_dev | train64 | gap |
+|---|---|---|---|---|---|---|---|---|
+| z8w (H 512) | 72 | 112 (early stop) | 3.1202 (+0.021) | 3.6309 (+0.011) | 3.0929 (+0.027) | 2.6368 (+0.025) | 3.9056 | 0.275 |
+| z8c (H 384, more challenge noise) | 6 | 46 (early stop) | 3.0970 (−0.002) | 3.6178 (−0.002) | 3.0579 (−0.008) | 2.6152 (+0.004) | 3.9024 | 0.285 |
+
+z8w improves on all three selection parts by epoch ~50 and plateaus after 72. z8c's selection metric never beat its
+init: its best is epoch 6, below epoch 0, and validation drifts to ~3.59 by epoch 40. So more challenge noise and
+harder SNRs did not recover validation and cost generalisation.
+
+Metrics: eval.py (`--jobs 1 --resume`, rms_norm), clean rows at 3ac16b9 (driver logs/r2_z8/run.sh, not committed). Paired
+analysis: `python scripts/gen/r2_z8_paired.py test gru_v8p2z8w gru_v8p2z8c` > logs/r2_z8_paired.txt. 0 PESQ failures; every
+eval finished on its first try (no gen_low crash this time).
+
+| set | z7w | z8w | Δ z8w ± SE (z) | z8c | Δ z8c ± SE (z) |
+|---|---|---|---|---|---|
+| validation | 3.6202 / 1.04 | 3.6309 / 0.94 | +0.0107 ± 0.0052 (+2.1) | 3.6178 / 0.98 | −0.0024 ± 0.0044 (−0.5) |
+| val_remix | 3.4820 / 1.01 | 3.4902 / 0.92 | +0.0082 ± 0.0041 (+2.0) | 3.4801 / 0.92 | −0.0019 ± 0.0038 (−0.5) |
+| G_unseen_test (328) | 3.2169 / 0.92 | 3.2225 / 0.82 | +0.0056 ± 0.0046 (+1.2) | 3.2013 / 0.79 | −0.0156 ± 0.0058 (−2.7) |
+| G_multi_test (164) | 2.7833 / 0.74 | 2.8085 / 0.68 | +0.0252 ± 0.0066 (+3.8) | 2.7762 / 0.63 | −0.0072 ± 0.0066 (−1.1) |
+| G_low (328) | 2.2949 / 0.35 | 2.3017 / 0.28 | +0.0069 ± 0.0058 (+1.2) | 2.2864 / 0.28 | −0.0084 ± 0.0063 (−1.3) |
+| **pooled gen test (820)** | | | **+0.0100 ± 0.0033 (+3.1)** | | **−0.0110 ± 0.0037 (−3.0)** |
+| probe −30/−20/−10/0 dB | 3.6202 × 4 | 3.6309 × 4 (range 0) | | 3.6178 × 4 (range 0) | |
+| main.py CPU, 164 val files | 27.7 / 28.4 s | 34.1 / 35.1 s | | (H 384 = z7w) | |
+
+CPU: z7w and z8w alternated in one session (logs/cpu_time_r2_v8p2z8w.log); the first pair ran under load and is excluded. The
+eval.py enhance_s column (z8w 0.75–0.83 s/file, z8c 0.21–0.25) reflects machine load during each run, not model size.
+
+Per corpus (Δ vs z7w):
+| set | corpus | z7w | Δ z8w | Δ z8c |
+|---|---|---|---|---|
+| G_unseen_test | DEMAND | 3.575 | −0.002 (z −0.4) | −0.011 (z −1.6) |
+| G_unseen_test | ESC-50 | 2.925 | +0.005 (z 0.6) | −0.012 (z −1.3) |
+| G_unseen_test | MUSAN | 3.148 | +0.015 (z 1.6) | −0.023 (z −1.8) |
+| G_multi_test | D+E | 2.834 | +0.012 (z 1.3) | −0.017 (z −1.6) |
+| G_multi_test | D+M | 3.068 | +0.031 (z 2.5) | −0.015 (z −1.3) |
+| G_multi_test | E+M | 2.442 | +0.032 (z 2.7) | +0.010 (z 0.8) |
+
+Per SNR (z8w): validation +0.027 / +0.018 / −0.002 / +0.013 at 0 / 5 / 10 / 15 dB; val_remix +0.008 / +0.019 / −0.009 /
++0.016; G_unseen +0.004 / +0.011 / −0.001 / +0.008 at −5 / 0 / 5 / 10 dB; G_low +0.009 / +0.004 at −10 / −5 dB. Unlike
+z7w, z8w gains on the challenge distribution as well as on unseen noise; the largest gain is on two-noise mixtures.
+
+#### Rule (CLAUDE.md round 2, vs gru_v8p2z7w, plus the cumulative floor vs gru_v8p2z3e)
+| criterion | z8w | z8c |
+|---|---|---|
+| primary: pooled gen Δ > 0, z ≥ 2 | pass (+0.010, z 3.1) | **fail** (−0.011, z −3.0) |
+| validation Δ ≥ −0.03 | pass (+0.011) | pass (−0.002) |
+| val_remix Δ ≥ −0.02 | pass (+0.008) | pass (−0.002) |
+| probe flat | pass (range 0) | pass (range 0) |
+| floor: validation ≥ 3.60 | pass (3.6309) | pass (3.6178) |
+| floor: val_remix ≥ 3.46 | pass (3.4902) | pass (3.4801) |
+| **decision** | **promoted** | not promoted |
+
+WiSE-FT (only for a model that passes the primary but fails a secondary condition or the floor): not applicable. z8c fails
+the primary and z8w passes every condition, so no blend was made. Only passing candidate: z8w → r2-prep via
+promote/r2-v8p2z8w (7ccde09, 841140e; merge c3cf26e, tag r2-ready moved). Only code change: GRUMask.MAX_PARAMS 6M → 9M.
+selfcheck OK; e2e PASSED at 7ccde09 (ROUND 2, torch 2.15.0+cpu fresh venv, torch_pesq / torchaudio not importable,
+checklist 1-8 PASS; main.py validation 3.6309 / 0.94 dB = eval.py). Submission repo export 434f590 (local + GitHub
+e2e --repo-url PASS, bit-identical on 164 files; docs/submissions.md on r2-prep). No submission tag.
