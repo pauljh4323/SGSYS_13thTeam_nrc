@@ -248,3 +248,30 @@ WiSE-FT (task rule: only for a model that passes the primary but fails a seconda
 the primary and z7w passes all four, so no blend was made. Only passing candidate: z7w → r2-prep via promote/r2-v8p2z7w
 (e2e and export: docs/submissions.md on r2-prep). r2-prep needs only GRUMask.MAX_PARAMS 5M → 6M (H 384 = 5,033,363
 params); the width is read from the checkpoint's model_cfg.
+
+## Seventh batch 2026-11-30: gru_v8p2z8w (H 512) / gru_v8p2z8c (more challenge noise, lower SNR). Colab prep
+Both continue the candidate gru_v8p2z7w (val 3.620, val_remix 3.482, G_unseen_test 3.217, G_multi_test 2.783, G_low 2.295)
+with its recipe (loss, fresh Adam lr 5e-5, selection = mean of validation / gen_unseen_dev / gen_multi_dev, val every 2,
+patience 20 points, 300 epochs, no EMA). Width helped only once external data was added (z4w failed, z7w passed, z7
+control flat), so z8w tests one more width step; z8c tests whether more challenge noise and harder SNRs recover the
+validation / G_low cost (cumulative vs z3e: val -0.033, val_remix -0.014, G_low -0.016). New CLAUDE.md cumulative floor vs
+gru_v8p2z3e: validation >= 3.60 and val_remix >= 3.46, in addition to the per-step bounds.
+- **gru_v8p2z8w** (seed 11): init weights/gru_v8p2z7w_w512.pt, same ext_mix as z7w.
+- **gru_v8p2z8c** (seed 12): init weights/gru_v8p2z7w.pt (H 384); ext_mix p_ext_noise 0.4 (challenge-noise share 0.6),
+  SNR U[-15, 15] dB (z7w: 0.6, U[-10, 20]).
+
+Widening (logs/widen_gru_v8p2z7w_w512.log; `widen_gru.py --src weights/gru_v8p2z7w.pt --hidden 512 --seed 11 --out
+weights/gru_v8p2z7w_w512.pt --label gru_v8p2z7w_w512`): PASS. Equivalence on 20 stratified validation files max |diff|
+2.46e-7 (median 4.5e-8, tol 1e-5); 1,540,352 weights from new units all 0; gradient check PASS. 8,676,115 params, 33.11 MiB
+(< 50 MB), SHA-256 `e7c7ed2230d65119f742a78d29b2c20dc245832bc4f313cedf374eb9bc2be814`. GRUMask.MAX_PARAMS 6M -> 9M (only code change).
+
+CPU tests (logs/r2_z8_smoke.log; `train_dpesq.py --max-steps 1 --val-subset 3 --train-subset 3 --device cpu`): exit 0;
+step-1 loss z8w 0.5295, z8c 0.5240 (finite); loader prints p_ext_noise 0.6 / SNR (-10, 20) for z8w and 0.4 / (-15, 15) for
+z8c; best.pt loads with weights_only=True (33.11 / 19.21 MiB, model_cfg hidden 512 / 384). main.py with the 1-step z8w
+best.pt (H 512 from the config) on 20 validation files (logs/r2_z8w_main_cpu.log): processed 20, failed 0, clipped 0;
+20.4-21.6 s, vs z7w 21.3 s in the same session (~1.0 s per file on today's loaded machine; z7w measured 0.25 s per file
+on 2026-11-29), so H 512 adds no measurable CPU time at this scale; 483 files < 9 min worst case.
+
+T4 estimate: z7w's log 30.0 s training per epoch (z7 H 256 27.2 s) + 67 s evaluation every 2nd epoch. Epoch time = a + b H^2
+fitted to z7 / z7w gives ~33.9 s at H 512: ~5.7 h (z8w), ~5.3 h (z8c) for 300 epochs without early stop; one config per
+Colab account, Drive package nrc_ext_z6 unchanged. last.pt ~100 / 58 MB.

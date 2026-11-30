@@ -1,0 +1,5 @@
+src weights/gru_v8p2z7w.pt: hidden 384, 5,033,363 params; widened hidden 512: 8,676,115 params; saved weights/gru_v8p2z7w_w512.pt (33.11 MiB), reloads with weights_only=True: {'n_fft': 512, 'hop': 128, 'hidden': 512, 'layers': 2, 'front_end': 'conv2d'}
+structure: 1,540,352 weights from new units, non-zero 0
+equivalence: 20 validation files, max |widened - source| = 2.460e-07 (median 4.470e-08), tol 1e-05 -> PASS
+gradient step 1: |grad| outgoing weights of new units 2.633e-04, incoming 0.000e+00 (0 expected: outputs muted); after 1 Adam step (lr 5e-5): outgoing 2.889e-04, incoming 1.771e-05
+widen_gru: PASS
