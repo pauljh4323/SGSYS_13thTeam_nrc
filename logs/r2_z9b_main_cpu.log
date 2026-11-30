@@ -1,0 +1,7 @@
+main.py: processed=20 failed=0 clipped_samples=0 total=5.8s -> C:\TempFolder\claude\7489c7b55ae4d1fe\954c4c19-c93b-4ffb-a4e2-7d3a793e4c1c\scratchpad\out_z9b
+
+real	0m10.962s
+user	0m0.000s
+sys	0m0.016s
+z9a: 20 files, format mismatches 0, max peak 0.262, best.pt weights_only OK, cfg {'n_fft': 512, 'hop': 128, 'hidden': 512, 'layers': 2, 'front_end': 'conv2d', 'mask_type': 'polar'}, 34.11 MiB
+z9b: 20 files, format mismatches 0, max peak 0.264, best.pt weights_only OK, cfg {'n_fft': 512, 'hop': 128, 'hidden': 512, 'layers': 2, 'front_end': 'conv2d', 'mask_type': 'polar', 'polar_gain': True}, 35.12 MiB

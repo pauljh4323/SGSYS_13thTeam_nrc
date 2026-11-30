@@ -55,16 +55,22 @@ def mgan_cfg(tcfg: dict) -> dict:
 
 def g_regression(model, clean_t, noisy_t, lw: dict):
     """Magnitude-mask regression loss with the ops and summation order of train.batch_loss (bit-identical for a
-    "cmag+mrstft+sisdr" config). Returns (loss, raw terms {cmag, mrstft, sisdr}, enhanced wave)."""
+    "cmag+mrstft+sisdr" config). Returns (loss, raw terms {cmag, mrstft, sisdr}, enhanced wave).
+    Polar-mask models (mask_type "polar"): est = apply_mask(X) and cmag uses |est| (= m g |X|), consistent with the
+    complex output; the phase head is trained only through the waveform terms (PESQ / MR-STFT / SI-SDR)."""
     import torch
     from nrc.losses import cmag_loss, mrstft_loss, sisdr_loss
-    if model.mask_type != "mag" or lw["ccplx"] != 0:
-        raise ValueError("train_mgan supports magnitude-mask models without the complex term only")
+    if model.mask_type not in ("mag", "polar") or lw["ccplx"] != 0:
+        raise ValueError("train_mgan supports magnitude- and polar-mask models without the complex term only")
     with torch.no_grad():
         clean_spec = model.stft(clean_t)
     spec = model.stft(noisy_t)
-    m = model.mask(spec.abs(), None)
-    est_spec, est_mag = m * spec, m * spec.abs()
+    if model.mask_type == "polar":
+        est_spec = model.apply_mask(spec, None)
+        est_mag = est_spec.abs()
+    else:  # magnitude mask: unchanged ops
+        m = model.mask(spec.abs(), None)
+        est_spec, est_mag = m * spec, m * spec.abs()
     cm = cmag_loss(est_mag, clean_spec.abs(), lw["c"])
     loss = lw["cmag"] * cm
     terms = {"cmag": cm.item(), "mrstft": float("nan"), "sisdr": float("nan")}

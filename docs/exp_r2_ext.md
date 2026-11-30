@@ -342,3 +342,40 @@ promote/r2-v8p2z8w (7ccde09, 841140e; merge c3cf26e, tag r2-ready moved). Only c
 selfcheck OK; e2e PASSED at 7ccde09 (ROUND 2, torch 2.15.0+cpu fresh venv, torch_pesq / torchaudio not importable,
 checklist 1-8 PASS; main.py validation 3.6309 / 0.94 dB = eval.py). Submission repo export 434f590 (local + GitHub
 e2e --repo-url PASS, bit-identical on 164 files; docs/submissions.md on r2-prep). No submission tag.
+
+## Eighth batch 2026-11-30: gru_v8p2z9a (polar phase mask) / gru_v8p2z9b (phase + magnitude up to 1.5). Colab prep
+Both continue the candidate gru_v8p2z8w (val 3.631, val_remix 3.490, G_unseen_test 3.223, G_multi_test 2.809, G_low 2.302)
+with its recipe (ext_mix, 0.2 cmag + 0.32 torch-pesq, fresh Adam lr 5e-5, selection = mean of validation / gen_unseen_dev /
+gen_multi_dev, val every 2, patience 20 points, 300 epochs, no EMA, init weights/gru_v8p2z8w.pt). Motivation: width gains
+are now small (z8w +0.010 pooled), the clean-phase oracle on v5b gave +0.29 validation, and a 0-1 magnitude mask cannot
+restore masked speech or correct phase; v7a (CRM from scratch with an SNR-type loss) failed, so this is a
+function-preserving warm start instead.
+- Model (`src/nrc/models/gru_mask.py`, `mask_type: polar`): M = m * g * exp(j phi) applied to the noisy complex STFT, ISTFT
+  as before; m = the existing sigmoid mask, phi = pi * tanh(out_phase(h)), g = 1 + 0.5 * tanh(out_gain(h)) when
+  `polar_gain: true` (else g = 1). out_phase / out_gain = Linear(2H->F), weight and bias zero-initialised, created after
+  all existing modules. `load_partial` loads a "mag" checkpoint and leaves the heads at zero. Defaults off: only
+  non-default options enter model_cfg, so every existing checkpoint / config is unchanged (z8w bit-identical, below).
+  GRUMask.MAX_PARAMS 9M -> 10M.
+- Training (`scripts/train_mgan.py:g_regression`, `scripts/train_dpesq.py`): polar models allowed; cmag is computed on
+  |enhanced| = m g |X| (consistent with the complex output; phi gets gradient only through the waveform / PESQ term);
+  magnitude-mask path unchanged. init_from is loaded with load_partial (strict except the new zero-init heads).
+- **gru_v8p2z9a** (seed 13): phase head only. 8,939,540 params, 34.11 MiB.
+- **gru_v8p2z9b** (seed 14): phase + magnitude heads. 9,202,965 params, 35.12 MiB.
+
+Function check (`scripts/r2_polar_check.py`, logs/r2_polar_check.log): PASS. On 20 stratified validation files (seed 0)
+through nrc.methods.gru_mask.enhance (rms_norm): z8w with the new code vs the pre-change code max |diff| 0; z9a and z9b at
+init (heads zero, from z8w via load_partial, saved / reloaded with weights_only=True) vs z8w max |diff| 0 (tol 1e-6).
+One training step (dpesq_loss, config weights, 4 validation pairs): gradient norms out_phase.weight 0.491 / bias 0.028,
+out_gain.weight 0.253 / bias 0.015 (finite, non-zero); after one Adam step every head parameter moved (max 5e-5).
+
+CPU tests (logs/r2_z9{a,b}_smoke.log; `train_dpesq.py --max-steps 1 --val-subset 3 --train-subset 3 --device cpu`):
+exit 0, finite losses (z9a 0.436, z9b 0.416), heads reported at zero init, best.pt loads with weights_only=True and
+load_weights (model_cfg mask_type polar [+ polar_gain]). main.py with each 1-step best.pt (config with params.weights
+pointed at it) on 20 validation files (logs/r2_z9{a,b}_main_cpu.log): processed 20, failed 0, clipped 0; names, sample
+rate, channels, frame count and subtype equal to the inputs; max peak 0.26; 6.1 / 5.8 s for 20 files (~0.3 s per file),
+z8w 5.9 s in the same session, so the heads add no measurable CPU time.
+
+T4 estimate: z8w's log 35.1 s training per epoch (mean) + 65 s evaluation every 2nd epoch; the heads add one or two
+Linear(1024->257) layers and elementwise complex ops, so ~5.7 h per config for 300 epochs without early stop (z8w stopped
+at epoch 112 = 2.1 h). One config per Colab account (notebooks/colab_train.ipynb CONFIGS [gru_v8p2z9a, gru_v8p2z9b]);
+Drive package nrc_ext_z6 unchanged; last.pt ~107 / ~110 MB.

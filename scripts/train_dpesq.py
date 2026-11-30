@@ -179,7 +179,7 @@ def main(argv=None) -> int:
 
     import torch
     from nrc.data.remix import RemixData
-    from nrc.models.gru_mask import GRUMask, count_params, save_weights
+    from nrc.models.gru_mask import GRUMask, count_params, load_partial, save_weights
     from nrc.tpesq import pesq_loss
 
     cfg = load_config(args.config)
@@ -240,8 +240,8 @@ def main(argv=None) -> int:
                                      if data.p_eq > 0 else ""), flush=True)
 
     model = GRUMask(**mcfg).to(device)
-    if model.mask_type != "mag":
-        raise ValueError("train_dpesq supports magnitude-mask models only")
+    if model.mask_type not in ("mag", "polar"):
+        raise ValueError("train_dpesq supports magnitude- and polar-mask models only")
     loss_fn = pesq_loss(1.0, 16000).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=float(tcfg.get("lr", 5e-5)))
     ema_d = float(tcfg["ema_decay"]) if tcfg.get("ema_decay") else None
@@ -268,8 +268,10 @@ def main(argv=None) -> int:
     else:
         init_path = REPO_ROOT / tcfg["init_from"]
         ck = torch.load(init_path, map_location=device, weights_only=True)
-        model.load_state_dict(ck["model_state"])  # strict: same architecture as gru_v5b
+        # strict except new zero-initialised heads the checkpoint lacks (polar phase/gain heads on a "mag" init)
+        at_init = load_partial(model, ck)
         print(f"init from {init_path.name} (epoch {ck.get('epoch')}, pesq {ck.get('pesq')}); "
+              + (f"heads at zero init: {at_init}; " if at_init else "") +
               f"{count_params(model):,} params; fresh optimizer")
     ema = None
     if ema_d is not None:
