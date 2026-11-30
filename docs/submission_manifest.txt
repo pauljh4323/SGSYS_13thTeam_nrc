@@ -1,14 +1,14 @@
 # Submission repo MANIFEST (scripts/export_submission.py; not exported)
 source_tag: r2-ready
-source_commit: 590cdacef9ccd20ccb2d62479ffbfb694ffcc434
+source_commit: c3cf26eef3399072308bedc1c3b091cfbbd43335
 source_branch: r2-prep
-exporter_commit: cadf498a52a8f5424c32e4c114cefc44089a5e2f
-exported_utc: 2026-11-29T16:34:02Z
-files: 13  total_bytes: 20173930
+exporter_commit: c3cf26eef3399072308bedc1c3b091cfbbd43335
+exported_utc: 2026-11-30T08:13:34Z
+files: 13  total_bytes: 34745092
 # sha256  bytes  path
 2a99d4e17243d1fd623430eef5485a046e6c7bd8521789a2756def3027562b1a         28  .gitignore
-0a61540a675ea2dbdd868a3fe68736d302f1df1d961a8ee0d949702fccd55d22       2372  README.md
-a6ab038f2b0fcd90efe89bae936518099ab0c0ad6b3966231cc1692b8a4ceb12        481  configs/submission.yaml
+314b140a2a172dfb4a20387ad9dbc06c99c615f40f0ae0d5492921d085bfad50       2504  README.md
+3eb079367ad3996d9912135dc6bd3a54996637306e5acb7a1599c911c30b3826        481  configs/submission.yaml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855          0  input/.gitkeep
 b3a7ef9968f0bc77a56eed0ba211e19b0356c48c1ee7160be59d03f142310e83       4289  main.py
 fcca13c4e48dbefaf8cb43633a871df41423453b6f255281feae366162b80411        601  requirements.txt
@@ -17,5 +17,5 @@ b42344323a2646eefcdd57e8506a99ef0595e3648eb017887e35dc1a98fe81fb       5608  src
 1ac1242c0cac652fd6bde9c676d16a693523a07c0331f3b05c7a3b1332292245        999  src/nrc/methods/__init__.py
 6a1da68a74546927092cb80c23dfdf5869dc51dd1aa9e5fb5fa2d3d4753c6753       7495  src/nrc/methods/gru_mask.py
 00b4fc9a2fd8937ed145e451f82e5b902622e89628748fe9faaf5783c96c659c         82  src/nrc/models/__init__.py
-9c66fe2c803b0062411778630276cb4b843bd08dd9c9157803a4ef59c26d3962       5930  src/nrc/models/gru_mask.py
-4f6d483b330df1d0cccb33da4641299c3bcf04f1761280848d0f4167e61fc48a   20146045  weights/gru_v8p2z7w.pt
+14c925f55c0790ff787e92a844faa23f4223e375fb52034953e0fc015812a00e       5952  src/nrc/models/gru_mask.py
+73d941ba0a2a20e6fdac024c0229f6c25c7a55fddf48774ee9039d9567ee95d8   34717053  weights/gru_v8p2z8w.pt
