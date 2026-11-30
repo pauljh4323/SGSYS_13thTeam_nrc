@@ -191,3 +191,4 @@ date,git_hash,config,method,pesq_mean,pesq_0db,pesq_5db,pesq_10db,pesq_15db,si_s
 2026-11-30,a531f94,gru_v8p2z7w,gru_mask,3.2169,3.0552,3.4988,3.7159,nan,-3.653,split=gen_unseen_test n=328 failed=0 snr=0.921 stoi=0.8531 clipped=0 src=mem16 pesq@-5dB=2.5975 | exp/r2-ext z7 batch test
 2026-11-30,a531f94,gru_v8p2z7w,gru_mask,2.7833,2.7833,nan,nan,nan,-4.536,split=gen_multi_test n=164 failed=0 snr=0.737 stoi=0.8096 clipped=0 src=mem16 | exp/r2-ext z7 batch test
 2026-11-30,a531f94,gru_v8p2z7w,gru_mask,2.2949,nan,nan,nan,nan,-7.497,split=gen_low n=328 failed=0 snr=0.352 stoi=0.7139 clipped=0 src=mem16 pesq@-10dB=2.0684 pesq@-5dB=2.5213 | exp/r2-ext z7 batch test
+2026-11-30,8b19abd,submission,gru_mask,3.6202,2.9416,3.4225,3.6976,3.8601,-3.286,split=validation n=164 failed=0 snr=1.044 stoi=0.9021 clipped=0 src=pred | e2e main.py outputs

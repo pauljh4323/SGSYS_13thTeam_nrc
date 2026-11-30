@@ -35,6 +35,19 @@ Still depends on the round-2 notice: every open question below; whether r2-prep 
 `r2-main` from `round1-final` (branch plan step 2); main's e2e_check stays classical-only (no ROUND setting) until round 1 closes;
 and whether README / submissions.md need a round-2 submission row (only after the team confirms a submission).
 
+## Status 2026-11-30: r2-prep submission -> gru_v8p2z7w (zw80 widened to BiGRU H 384 + ext_mix) + rms_norm (tag r2-ready moved)
+- gru_v8p2z7w = gru_v8p2zw80 widened H 256 -> 384 (Net2Net-style, function-preserving: max |diff| 2.8e-7 on 20 val files;
+  scripts/widen_gru.py on exp/r2-ext), then trained with z6a's ext_mix recipe (lr 5e-5, seed 10, no EMA); best epoch 148,
+  early stop 188. 5,033,363 params, 19.2 MiB. Width control gru_v8p2z7 (H 256, seed 9) plateaued at epoch 24.
+- vs zw80 (paired, eval.py rows a531f94):
+  - pooled gen test (820): +0.0214 ± 0.0040 (z 5.4); G_unseen_test +0.044 (z 6.8), G_multi_test +0.042 (z 5.1), G_low -0.011;
+  - validation 3.6202 (-0.0191); val_remix 3.4820 (-0.0087); probe 3.620 at all four levels.
+  - z7 (H 256): pooled -0.0007 (z -0.2), fails the primary. No WiSE-FT blend was needed (z7w passes every condition).
+- All four round-2 conditions pass (docs/exp_r2_ext.md on exp/r2-ext). Promotion via promote/r2-v8p2z7w brings
+  weights/gru_v8p2z7w.pt and configs/dl/gru_v8p2z7w.yaml; the only code change is GRUMask.MAX_PARAMS 5M -> 6M (the
+  width already comes from the checkpoint's model_cfg). Fallbacks: gru_v8p2zw80 and gru_v5b.
+- Capacity, not training time, explains the gain: the H 256 control on the same data and budget gave nothing.
+
 ## Status 2026-11-29: r2-prep submission -> gru_v8p2zw80 (WiSE-FT blend of z3e and z6a) + rms_norm (tag r2-ready moved)
 - gru_v8p2zw80 = 0.2 * gru_v8p2z3e + 0.8 * gru_v8p2z6a over every float tensor (WiSE-FT, Wortsman et al. 2022;
   scripts/wise_ft.py; no training). gru_v8p2z6a is z3e continued for 300 epochs on external data (LibriSpeech

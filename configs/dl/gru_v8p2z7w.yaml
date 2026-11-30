@@ -26,7 +26,7 @@ model:            # = gru_v5b with BiGRU H 256 -> 384
 
 train:
   seed: 10
-  init_from: weights/gru_v8p2zw80_w384.pt # gru_v8p2zw80 widened (scripts/widen_gru.py --seed 10); weights only, fresh optimizer
+  init_from: weights/gru_v8p2zw80_w384.pt # gru_v8p2zw80 widened (scripts/widen_gru.py --seed 10; file on exp/r2-ext, training only); weights only, fresh optimizer
   epochs: 300
   steps_per_epoch: 81             # = ceil(1296 / 16), as z6a
   batch_size: 16
