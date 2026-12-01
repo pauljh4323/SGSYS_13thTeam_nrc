@@ -1,0 +1,4 @@
+gru_v8p2z9b [validation]: wrote 164 files to outputs/gru_v8p2z9b/validation/ in 51.6s; clipped samples 0 in 0 files
+soundfile.LibsndfileError: Error opening 'D:\\2_CLASS\\2st grade 2nd semester\\SGSYS_Signals and Systems\\PROJECT\\OPR_HR\\data\\noise_reduction_challenge\\noisy\\speaker007_utt01_seg0001_gl0_noisy.wav': System error.
+ERROR conda.cli.main_run:execute(149): `conda run python scripts/enhance.py --config configs/dl/gru_v8p2z9b.yaml --split gen_low` failed. (See above for error)
+gru_v8p2z9b [gen_low]: wrote 328 files to outputs/gru_v8p2z9b/gen_low/ in 125.1s; clipped samples 0 in 0 files

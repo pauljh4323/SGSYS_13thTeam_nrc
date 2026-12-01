@@ -454,3 +454,35 @@ together with a stronger phase correction, i.e. the gain head lets the magnitude
 WiSE-FT (only for a model that passes the primary but fails a secondary condition or the floor): not applicable, both
 pass every condition. Between the two passing models z9b is chosen: larger pooled gen delta (+0.029 vs +0.010) and higher
 on every set; validation and val_remix were not used for the choice beyond the rule thresholds.
+
+## Open issue 2026-12-01: can the native pesq crash hit the candidate's outputs? No (0 / 2460)
+Question: would the intermittent pesq 0.0.4 segfault (Windows 0xC0000005; docs/r2_gen_suite.md, so far seen only on the
+*noisy* reference score of one G_low utterance) occur when the TA scores our gru_v8p2z9b + rms_norm outputs? A PESQ
+error on a hidden-test file would withhold the round-2 score.
+
+Setup: z9b outputs written as 16-bit PCM exactly as main.py writes them (`scripts/enhance.py --config
+configs/dl/gru_v8p2z9b.yaml`; validation 164 + G_low 328 = 492 files, 0 clipped samples). Note: enhance.py does not
+resolve derived splits through `split_root`, so G_low was run with `--data-root data/gen/gen_low` (no code change).
+Every file was scored as `pesq(16000, clean, enhanced, 'wb')` in its own fresh process (`python -I`, env nrc,
+Python 3.12.16, pesq 0.0.4), 5 passes over all 492 files = 2460 calls. Exit code, stdout/exception and stderr were
+recorded per call, and free physical / commit memory after every failed call and at the end of each pass.
+Scripts and raw data: logs/r2_pesq_crash/ (pesq_one.py worker, pesq_scan.py driver, pesq_analyze.py, scan.csv,
+scan.log, summary.txt, enhance.log).
+
+| check | result |
+|---|---|
+| native crashes (exit != 0, incl. 0xC0000005) | **0 / 2460** (0 in each of the 5 passes) |
+| Python exceptions from pesq | 0 |
+| files whose score differs across the 5 passes | **0 / 492** (all bit-identical) |
+| scan score vs eval.py row (outputs/gru_v8p2z9b/eval_*.csv) | identical on 492 / 492 (max abs diff 0) |
+| means | validation 3.6819, G_low 2.3085 (= the promotion rows) |
+| free memory at pass ends (physical / commit) | 3.6–4.5 GB / 5.9–6.3 GB of 16 GB |
+
+Because no call crashed, tasks 2 (trigger + harmless output change) and 3 (random flake) do not apply; there was no
+crash at which to log memory. The earlier crash signature was a score that changed between runs on the same input
+(uninitialised read in pesq). Every z9b output is deterministic, including the −10 / −5 dB G_low files with the
+crash-prone wind utterance (`speaker015_utt01_seg0013_gl0/gl1`). This matches the 2026-11-26 scan of z3e.
+**Conclusion: hidden-test risk from our outputs stays low; no main.py change and no mitigation needed.**
+Residual risk: the hidden test has noise types we have not seen. The trigger needs an output that is mostly broadband
+noise over the full 3 s, and z9b removes most of that noise. The noisy-reference crash in our own eval.py (`pesq_in`)
+is a tooling issue only; `--resume` handles it.
