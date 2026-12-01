@@ -35,6 +35,22 @@ Still depends on the round-2 notice: every open question below; whether r2-prep 
 `r2-main` from `round1-final` (branch plan step 2); main's e2e_check stays classical-only (no ROUND setting) until round 1 closes;
 and whether README / submissions.md need a round-2 submission row (only after the team confirms a submission).
 
+## Status 2026-12-01: r2-prep submission -> gru_v8p2z9b (z8w + polar complex mask, phase + gain heads) + rms_norm (tag r2-ready moved)
+- gru_v8p2z9b = gru_v8p2z8w with two zero-initialised heads (out_phase, out_gain: Linear(2H -> F)) giving the polar mask
+  M = m * g * exp(j phi), phi = pi tanh(.), g = 1 + 0.5 tanh(.) in (0.5, 1.5); function-preserving at init (max |diff| 0 on
+  20 val files). Trained with z8w's recipe (ext_mix, lr 5e-5, seed 14, no EMA); best epoch 106, early stop 146
+  (sel 3.1688 vs 3.1202 at epoch 0). 9,202,965 params, 35.1 MiB (< 50 MB, plain commit).
+- vs z8w (paired, eval.py rows 428c67f):
+  - pooled gen test (820): +0.0292 ± 0.0057 (z 5.2); G_unseen_test +0.044 (z 5.3), G_multi_test +0.046 (z 4.2), G_low +0.007 (z 0.7);
+  - validation 3.6819 (+0.0511); val_remix 3.5346 (+0.0444); probe 3.682 at all four levels; SNR 0.94 -> 0.55 dB (auxiliary).
+  - cumulative floor vs z3e (validation >= 3.60, val_remix >= 3.46): pass.
+  - z9a (phase head only, seed 13): pooled +0.0100 (z 2.35), passes every condition but is below z9b on every set.
+    No WiSE-FT blend was needed (both pass every condition).
+- Promotion via promote/r2-v8p2z9b brings weights/gru_v8p2z9b.pt, configs/dl/gru_v8p2z9b.yaml and exp/r2-ext's
+  src/nrc/models/gru_mask.py (mask_type crm / polar + polar_gain options, default off; MAX_PARAMS 9M -> 10M; z8w output
+  unchanged, max |diff| 0). CPU: main.py 164 val files 99.0 / 103.9 s vs z8w 96.9 / 96.0 s in the same battery-powered
+  session (~5 % slower; ~37 s expected on AC). Fallbacks: gru_v8p2z8w and gru_v5b.
+
 ## Status 2026-11-30 (2): r2-prep submission -> gru_v8p2z8w (z7w widened to BiGRU H 512 + ext_mix) + rms_norm (tag r2-ready moved)
 - gru_v8p2z8w = gru_v8p2z7w widened H 384 -> 512 (scripts/widen_gru.py --seed 11; function-preserving, max |diff| 2.46e-7 on
   20 val files), then trained with z7w's recipe (ext_mix, lr 5e-5, seed 11, no EMA); best epoch 72, early stop 112
