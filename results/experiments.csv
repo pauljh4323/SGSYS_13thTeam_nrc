@@ -100,3 +100,5 @@ date,git_hash,config,method,pesq_mean,pesq_0db,pesq_5db,pesq_10db,pesq_15db,si_s
 2026-11-30,c3cf26e-dirty,submission,gru_mask,3.6309,2.9688,3.4409,3.6959,3.8732,-3.941,split=validation n=164 failed=0 snr=0.936 stoi=0.9025 clipped=0 src=pred | e2e main.py outputs
 2026-11-30,c3cf26e-dirty,submission,gru_mask,3.6309,2.9688,3.4409,3.6959,3.8732,-3.941,split=validation n=164 failed=0 snr=0.936 stoi=0.9025 clipped=0 src=pred | e2e main.py outputs
 2026-12-01,ad407fd,submission,gru_mask,3.6819,3.0610,3.4966,3.7462,3.9108,-8.984,split=validation n=164 failed=0 snr=0.553 stoi=0.8999 clipped=0 src=pred | e2e main.py outputs (rescored at clean ad407fd)
+2026-12-01,a50d552-dirty,submission,gru_mask,3.6819,3.0610,3.4966,3.7462,3.9108,-8.984,split=validation n=164 failed=0 snr=0.553 stoi=0.8999 clipped=0 src=pred | e2e main.py outputs
+2026-12-01,a50d552-dirty,submission,gru_mask,3.6819,3.0610,3.4966,3.7462,3.9108,-8.984,split=validation n=164 failed=0 snr=0.553 stoi=0.8999 clipped=0 src=pred | e2e main.py outputs
