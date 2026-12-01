@@ -11,25 +11,47 @@ https://docs.google.com/spreadsheets/d/1Jebd63s24CKjO6MOe14fef9j_coWdc87011rAgsi
 | round | scope | dates | ranking rule |
 |---|---|---|---|
 | 1 | Traditional DSP only (no ML/DL in the submitted algorithm) | ends 2026-11-17 23:59 KST | at least one submission needed to be ranked |
-| 2 | Deep learning | starts 2026-11-18 KST | rules not yet announced (see docs/round2_plan.md) |
+| 2 | Deep learning | 2026-11-18 to 2026-12-13 KST | mean PESQ-WB on the hidden test (see docs/round2_plan.md) |
 
 Metric: PESQ-WB (pesq==0.0.4, 16 kHz) on the hidden test set.
 
-## Our status (as of 2026-11-11 16:02 KST)
+Hidden test (per the sheet, round 2): 483 files whose noise sources do not overlap train/validation; the TA may
+replace the set if its noise diversity turns out to be low.
+
+## Our status (as of 2026-12-01 23:27 KST)
 
 | item | value |
 |---|---|
-| current best | dsp-v4 (configs/dsp_edge.yaml via configs/submission.yaml) |
-| val PESQ / SNR | 1.9497 / 12.72 dB |
-| val_remix PESQ / SNR | 1.8449 / 11.03 dB |
-| submissions used (round 1) | 0 |
-| implied round-1 rank | 2nd of 5 ranked teams (between 4조 2.0975 and 6조 1.8823) |
-| gap to #1 | -0.1478 PESQ (1.9497 vs 2.0975) |
+| round-2 board entry | sub-20261129 = gru_v8p2zw80 + rms_norm, hidden PESQ 3.0931 |
+| round-2 rank | 2nd of 11 teams |
+| gap to #1 | -0.0570 PESQ (3.0931 vs 7조 3.1501) |
+| lead over #3 | +0.0288 PESQ (3.0931 vs 16조 3.0643) |
 
-Caveat: the implied rank compares our **validation** score with other teams' **hidden-test** scores. The test set may
-differ in difficulty; see "Calibration" for the one cross-set reference point we have.
+Hidden-score predictor: the hidden noise is all unseen, and G_unseen_test is the closest of our held-out sets to the
+hidden score (see "Calibration").
 
 ## Snapshots
+
+### 2026-12-01 23:27 KST
+
+Round 2
+
+| rank | team | PESQ |
+|---|---|---|
+| 1 | 7조 | 3.1501 |
+| 2 | 13조 (us; sub-20261129 = gru_v8p2zw80 + rms_norm) | 3.0931 |
+| 3 | 16조 | 3.0643 |
+| 4 | 10조 | 2.9092 |
+| 5 | 6조 | 2.8190 |
+| 6 | 3조 | 2.7689 |
+| 6 | 5조 | 2.7689 |
+| 8 | 4조 | 2.3521 |
+| 9 | 15조 | 2.0018 |
+| 10 | 12조 | 1.9169 |
+| 11 | 9조 | 1.7141 |
+
+Sheet note: the hidden set is 483 files whose noise sources do not overlap train/validation, and may be replaced if
+noise diversity is low.
 
 ### 2026-11-11 16:02 KST
 
@@ -56,6 +78,21 @@ Our own submissions (fill in after each confirmed submission):
 
 | version | date | val PESQ | leaderboard PESQ | difference (LB - val) |
 |---|---|---|---|---|
+| sub-20261129 = gru_v8p2zw80 + rms_norm | 2026-11-29 | 3.6393 | 3.0931 | -0.5462 |
+
+Round 2, gru_v8p2zw80 hidden 3.0931 vs our held-out sets (results/experiments.csv, exp/r2-ext d1dc567 rows and the
+r2-prep 77001ec main.py row):
+
+| set | n | zw80 PESQ | hidden - set |
+|---|---|---|---|
+| validation | 164 | 3.6393 | -0.5462 |
+| val_remix | 328 | 3.4907 | -0.3976 |
+| **G_unseen_test** | 328 | 3.1729 | **-0.0798** (closest) |
+| G_multi_test | 164 | 2.7413 | +0.3518 |
+| G_low | 328 | 2.3062 | +0.7869 |
+
+The hidden set (all unseen noise sources) scores closest to G_unseen_test, about 0.08 below it; validation and
+val_remix overstate the hidden score by 0.40-0.55. Treat G_unseen_test as the main predictor of the hidden score.
 
 ## Notes
 
