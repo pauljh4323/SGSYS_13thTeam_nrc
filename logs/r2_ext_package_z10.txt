@@ -1,0 +1,4 @@
+package D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z10
+ext pool D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z10: LibriSpeech 7415 utts / 223 speakers / 22.6 h; noise demand 12 files 1.00 h, esc50 1355 files 1.56 h, musan 620 files 3.53 h, wham 4842 files 14.01 h, us8k 4844 files 4.80 h, fsd50k 4546 files 11.32 h
+noise status {'kept': 14019, 'trimmed': 2200, 'silent': 98}; per corpus {'demand': 12, 'esc50': 1355, 'musan': 620, 'wham': 4842, 'us8k': 4844, 'fsd50k': 4546}
+sizes (GB): librispeech 2.602, noise_pool 4.174, gen 0.158; total 6.934 GB (6.458 GiB), 1672 files

@@ -1,0 +1,30 @@
+138 of 6860 already present; fetching 6722 with 8 connections
+  250/6722 members, 0.16 GB, 15 s, 10.6 MB/s
+  500/6722 members, 0.32 GB, 31 s, 10.4 MB/s
+  range retry 1: Remote end closed connection without response
+  750/6722 members, 0.49 GB, 51 s, 9.5 MB/s
+  1000/6722 members, 0.65 GB, 66 s, 9.9 MB/s
+  1250/6722 members, 0.81 GB, 79 s, 10.2 MB/s
+  1500/6722 members, 0.96 GB, 94 s, 10.3 MB/s
+  1750/6722 members, 1.12 GB, 109 s, 10.3 MB/s
+  2000/6722 members, 1.28 GB, 122 s, 10.5 MB/s
+  2250/6722 members, 1.43 GB, 136 s, 10.5 MB/s
+  2500/6722 members, 1.59 GB, 153 s, 10.4 MB/s
+  2750/6722 members, 1.75 GB, 168 s, 10.4 MB/s
+  3000/6722 members, 1.91 GB, 183 s, 10.4 MB/s
+  3250/6722 members, 2.07 GB, 198 s, 10.4 MB/s
+  3500/6722 members, 2.23 GB, 214 s, 10.4 MB/s
+  3750/6722 members, 2.39 GB, 230 s, 10.4 MB/s
+  4000/6722 members, 2.55 GB, 245 s, 10.4 MB/s
+  4250/6722 members, 2.70 GB, 262 s, 10.3 MB/s
+  4500/6722 members, 2.86 GB, 279 s, 10.3 MB/s
+  4750/6722 members, 3.02 GB, 295 s, 10.2 MB/s
+  5000/6722 members, 3.17 GB, 309 s, 10.3 MB/s
+  5250/6722 members, 3.34 GB, 327 s, 10.2 MB/s
+  5500/6722 members, 3.50 GB, 342 s, 10.2 MB/s
+  5750/6722 members, 3.67 GB, 355 s, 10.3 MB/s
+  6000/6722 members, 3.84 GB, 371 s, 10.3 MB/s
+  range retry 1: Remote end closed connection without response
+  6250/6722 members, 4.00 GB, 387 s, 10.3 MB/s
+  6500/6722 members, 4.17 GB, 403 s, 10.3 MB/s
+fetched 6722 new members of 6860 into D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\dl_wham; 4.316 GB compressed, 416 s, etag "03385b2ed63d5db09252d04fe0889148-2170"

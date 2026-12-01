@@ -1,0 +1,31 @@
+  B 0/21321 files, 3 windows, 1097 s
+  B 2000/21321 files, 6049 windows, 1206 s
+  B 4000/21321 files, 11991 windows, 1311 s
+  B 6000/21321 files, 17835 windows, 1410 s
+  B 8000/21321 files, 21698 windows, 1473 s
+  B 10000/21321 files, 23698 windows, 1504 s
+  B 12000/21321 files, 25698 windows, 1536 s
+  B 14000/21321 files, 27698 windows, 1568 s
+  B 16000/21321 files, 32879 windows, 1653 s
+  B 18000/21321 files, 39397 windows, 1757 s
+  B 20000/21321 files, 45768 windows, 1862 s
+index: 24268 files {'demand': 17, 'esc50': 2000, 'musan': 930, 'wham': 6860, 'us8k': 7732, 'fsd50k': 6729}
+index sub-fingerprints: 11986200 (1033 s)
+positive control: 30/40 new-file windows matched their own file (BER < 0.35)
+A challenge queries vs new files: 1460; matches 0; best BER min 0.450 / 1st pct 0.460 / median 0.484 (1097 s)
+B new-file window queries: 49901; matching windows 1192; best BER 1st pct 0.052 / median 0.483 (1929 s)
+C freesound-id collisions (new-file rows): 937
+excluded new-corpus files: 1308 {'fsd50k': 430, 'us8k': 878}
+query_kind    query_meta  match_corpus
+corpus        fsd50k      esc50           119
+                          fsd50k          353
+                          musan           242
+                          us8k            114
+              us8k        esc50            59
+                          fsd50k          159
+                          musan            54
+                          us8k             92
+freesound_id  fsd50k      esc50           132
+                          us8k             75
+              us8k        esc50           474
+                          fsd50k          256

@@ -486,3 +486,69 @@ crash-prone wind utterance (`speaker015_utt01_seg0013_gl0/gl1`). This matches th
 Residual risk: the hidden test has noise types we have not seen. The trigger needs an output that is mostly broadband
 noise over the full 3 s, and z9b removes most of that noise. The noisy-reference crash in our own eval.py (`pesq_in`)
 is a tooling issue only; `--resume` handles it.
+
+## Ninth batch 2026-12-02: broader external noise (nrc_ext_z10), G_unseen2, gru_v8p2z10a / gru_v8p2z10b. Colab prep
+**Why.** The hidden test uses only noise we have never seen, and its score follows G_unseen_test (docs/leaderboard.md).
+The external pool so far (DEMAND / ESC-50 / MUSAN, about 6 h after trimming) has almost no babble, cafe or restaurant noise
+and little traffic or machinery noise. Three public corpora were added. Details, licences and hashes are in
+docs/external_data.md.
+
+| corpus | licence | kept (pre-split) | split unit | train_pool / gen_dev / gen_test |
+|---|---|---|---|---|
+| WHAM! noise (subset, ch 0) | CC BY-NC 4.0 | 6,860 / 20.0 h | official tr / cv / tt (location-disjoint; the subset keeps all 188 / 37 / 24 recordings and 25 / 11 / 8 locations) | 4,842 / 684 / 1,334 (14.0 / 2.0 / 4.0 h) |
+| UrbanSound8K (no street_music) | CC BY-NC 4.0 per the Zenodo record metadata (some catalogs list CC BY-NC 3.0; verify) | 7,732 / 7.6 h | freesound fsID | 4,874 / 783 / 1,197 (4.9 / 0.8 / 1.2 h) |
+| FSD50K eval (no voice / music labels) | CC BY 4.0 (dataset); per clip CC0 3,398 / BY 2,127 / BY-NC 938 / Sampling+ 266 | 6,729 / 19.4 h | freesound uploader | 4,601 / 489 / 1,209 (13.3 / 1.5 / 3.3 h) |
+
+- **Overlap check** (`scripts/gen/check_overlap_new.py`; logs/gen_overlap_new.txt, splits/gen/overlap_matches_new.csv):
+  - Index: 24,268 files (all old corpus files, including gen_dev / gen_test, plus all new files).
+  - Challenge noise vs new files: **0 matches** (lowest BER 0.450).
+  - WHAM!: 0 matches.
+  - New-file windows: 1,192 of 49,901 matched.
+  - Freesound-id collisions: 937 rows (US8K / FSD50K vs ESC-50 and each other).
+  - Excluded: only the new members, **1,308 files** (US8K 878, FSD50K 430), listed in splits/gen/excluded_new.txt.
+    The 9 old split lists and the 5 old gen sets are byte-identical (sha256).
+  - Positive control: 30/40.
+- **Deviation from the plan.** FSD50K was not capped at 15 h. The z10 noise budget (≤ 4 GB) holds with all of it:
+  the new noise_pool is 3.47 GB.
+- **G_unseen2_test / G_unseen2_dev** (`make_gen_sets.py --sets gen_unseen2_dev gen_unseen2_test`):
+  - 328 files each: validation clean + one new-corpus noise, WHAM! / US8K / FSD50K 110 / 109 / 109, SNR −5 / 0 / 5 / 10 dB with 82 each.
+  - Seeds: test 2027, dev 2028.
+  - Max SNR error 0.0002 / 0.0008 dB; 91 / 89 peak-guarded (scaled jointly with their clean file).
+
+### Baseline on G_unseen2_test (eval.py, clean 1e23763, rms_norm; logs/r2_z10_baseline.txt)
+| model | PESQ / SNR (dB) | FSD50K | US8K | WHAM! | −5 dB | 0 dB | 5 dB | 10 dB |
+|---|---|---|---|---|---|---|---|---|
+| noisy input | 1.196 / 2.50 | 1.222 | 1.195 | 1.171 | 1.097 | 1.098 | 1.197 | 1.390 |
+| gru_v8p2zw80 | 2.802 / 0.70 | 2.878 | 2.890 | 2.640 | 2.061 | 2.590 | 3.077 | 3.480 |
+| **gru_v8p2z9b** | **2.898** / 0.31 | 3.007 | 2.966 | 2.723 | 2.145 | 2.672 | 3.200 | 3.574 |
+
+Paired z9b − zw80: **+0.096 ± 0.018 (z 10.8)**; FSD50K +0.129, US8K +0.076, WHAM! +0.084.
+- G_unseen2_test is harder than G_unseen_test (zw80 2.80 vs 3.17; the hidden score 3.09 lies between them).
+- WHAM! (cafe / restaurant / bar babble) is the weakest corpus for both models.
+- z9b's gain over zw80 is about twice its G_unseen_test gain, so the new set separates models well.
+
+### Package nrc_ext_z10 (`build_ext_package.py --name nrc_ext_z10 --corpora all --dev-sets gen_unseen_dev gen_multi_dev gen_unseen2_dev --libri-from data_ext/pkg/nrc_ext_z6`)
+- `librispeech/` is copied from z6 and is byte-identical (hash-checked against z6's MANIFEST): 2.602 GB.
+- `noise_pool/`, 4.174 GB:
+  - 16,219 files: DEMAND 12, ESC-50 1,355, MUSAN 620, WHAM! 4,842 (14.0 h), US8K 4,844 (4.8 h), FSD50K 4,546 (11.3 h).
+  - Status: 14,019 kept, 2,200 trimmed, 98 silent and dropped.
+  - The 1,987 old rows are sample-identical to z6.
+- `gen/`: gen_unseen_dev, gen_multi_dev and gen_unseen2_dev, 0.158 GB.
+- **Total 6.934 GB (6.458 GiB), 1,672 files.** `--verify` found 0 bad files.
+- Upload the local folder `data_ext/pkg/nrc_ext_z10` to `MyDrive/nrc_ext_z10` on both Colab accounts. `MyDrive/nrc_ext_z6` can then be deleted.
+
+### Configs and tests
+- `gru_v8p2z10a` (external share 0.6 = 0.1 per corpus, seed 15) and `gru_v8p2z10b` (0.8, seed 16):
+  - Init from `weights/gru_v8p2z9b.pt`; all keys load, fresh Adam.
+  - `ext_mix.corpora` lists the 6 corpora and is asserted against the package.
+  - Selection = mean of validation, gen_unseen_dev, gen_multi_dev and gen_unseen2_dev. The log gains a `gu2_dev_pesq` column.
+  - Everything else equals z9b.
+- CPU tests (logs/r2_z10_smoke.log; `train_dpesq.py --max-steps 1 --val-subset 3 --train-subset 3 --device cpu`):
+  - Both exit 0, and the ext pool lists the 6 corpora.
+  - The 1-step best.pt (35.12 MiB) loads with weights_only=True.
+- Leak test (`scripts/gen/z10_leak_test.py`; logs/r2_z10/leak_test.log):
+  - The real z10 package loads.
+  - Any gen_dev, gen_test or excluded rel of each of the 6 corpora is refused, and train_pool rels load: 20 / 20 cases OK.
+  - tests/test_ext_mix.py still passes, and the z6 package still loads.
+- Notebook: package nrc_ext_z10, three selection sets copied. Account A sets `CONFIGS = ['configs/dl/gru_v8p2z10a.yaml']`
+  and account B sets `['configs/dl/gru_v8p2z10b.yaml']`. About 6 h each on a T4 if neither stops early.

@@ -158,3 +158,20 @@ DFN3/CMGAN val metas predate the rescale field, but they had 0 would-clip sample
   openslr mirror (openslr.trmal.net, byte-identical, same size). Then `gzip -t` (CRC32 + length) passed. Only `musan/noise/` was kept and the tarball was deleted.
 - make_splits fix: 4 ESC-50 freesound sources have clips in two folds, so the split now uses each source's highest fold.
   This moves 4-209698-A-37 and 4-234879-A-6 to gen_test so that no source spans splits.
+
+## G_unseen2 (exp/r2-ext z10, 2026-12-02)
+This is a second unseen-noise pair built from corpora no model had seen before z10: WHAM! (cafe, restaurant, bar and
+park babble), UrbanSound8K (traffic, machinery, sirens) and the FSD50K eval set (household, tools, vehicles; voice and
+music removed).
+- Sets: `gen_unseen2_test` (gen_test noise, seed 2027) and `gen_unseen2_dev` (gen_dev noise, seed 2028).
+- Design: the same as G_unseen, with 328 files each, corpora 110 / 109 / 109, and SNR −5 / 0 / 5 / 10 dB with 82 each.
+- Data, licences, overlap check and splits: docs/external_data.md (z10 section).
+- Baseline: docs/exp_r2_ext.md (ninth batch).
+
+| model | G_unseen2_test PESQ / SNR (dB) |
+|---|---|
+| noisy input | 1.196 / 2.50 |
+| gru_v8p2zw80 | 2.802 / 0.70 |
+| gru_v8p2z9b | 2.898 / 0.31 |
+
+Paired z9b − zw80: +0.096 (z 10.8). WHAM! is the hardest corpus (z9b 2.723).

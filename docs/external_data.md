@@ -40,3 +40,38 @@ The result is 7,415 utterances, 22.59 h, 10 int16 shards totalling 2.60 GB. The 
 - `MANIFEST.json`: the SHA-256 of all 1,002 files.
 
 Total 3.399 GB. Upload it to `MyDrive/nrc_ext_z6`; the Colab notebook re-checks every hash.
+
+## z10 corpora (exp/r2-ext, gru_v8p2z10a / gru_v8p2z10b; 2026-12-02)
+Prepared with `python -I scripts/gen/prepare_corpora.py --corpus wham_select wham us8k fsd50k`. Output is 16 kHz mono
+16-bit (channel 0) under data_ext/<corpus>/, with meta.csv and data_ext/inventory.json. Downloads are logged in
+logs/r2_z10/: Zenodo files via parallel range requests (`logs/r2_z10/download_parallel.sh`) with md5 checked against
+the Zenodo API, and WHAM! members via HTTP range (`scripts/gen/remote_zip.py`) with each member's CRC-32 checked.
+
+| corpus | URL / version | licence | archive(s) | kept | files / hours | split (unit) → train_pool / gen_dev / gen_test |
+|---|---|---|---|---|---|---|
+| WHAM! noise (Wichern et al. 2019) | http://wham.whisper.ai, `wham_noise.zip` (S3 ETag 03385b2ed63d5db09252d04fe0889148-2170, 18,194,930,748 B; published md5 d5af1564…, whole archive not downloaded) | CC BY-NC 4.0 per the LibriMix paper (arXiv:2005.11262) and the audeering catalog; not stated on wham.whisper.ai (verify) | only the selected members were read (4.32 GB compressed) | channel 0; per split, clips taken round-robin over the original recordings (File ID) until 14 / 2 / 4 h | 6,860 / 20.0 h | official tr / cv / tt, location-disjoint (25 / 11 / 8 locations, 188 / 37 / 24 recordings) → 4,842 / 684 / 1,334 |
+| UrbanSound8K v1.0.0 (Salamon et al. 2014) | https://zenodo.org/records/1203745 | CC BY-NC 4.0 per the Zenodo record (some catalogs list CC BY-NC 3.0; verify) | UrbanSound8K.tar.gz, 6,023,741,708 B, md5 9aa69802… (= Zenodo), SHA-256 bac1d1b642484a41… | all classes except street_music (1,000 clips, music); native rate → 16 kHz resample_poly | 7,732 / 7.64 h | freesound fsID, sha1 mod 100 → 4,874 / 783 / 1,197 |
+| FSD50K v1.0, eval set (Fonseca et al. 2022) | https://zenodo.org/records/4060432 | dataset CC BY 4.0; per clip (kept): CC0 3,398, CC BY 3.0 2,127, CC BY-NC 3.0 938, Sampling+ 266 (per file in data_ext/fsd50k/meta.csv) | FSD50K.eval_audio.z01 + .zip (3,221,225,472 + 3,037,675,767 B, md5 = Zenodo; extracted with Bandizip `bz x`), ground_truth.zip, metadata.zip | eval clips with no label in the Human_voice / Speech / Singing / Music / Musical_instrument families (3,502 of 10,231 dropped); 44.1 → 16 kHz resample_poly 160/441 | 6,729 / 19.43 h | freesound uploader, sha1 mod 100 → 4,601 / 489 / 1,209 |
+
+Overlap: `scripts/gen/check_overlap_new.py` (log logs/gen_overlap_new.txt).
+- 0 matches with the challenge noise.
+- 1,308 new files excluded: US8K 878, FSD50K 430. They are freesound duplicates of ESC-50 / MUSAN or of each other.
+  Only the new member of a match is excluded, so the old lists and sets are unchanged.
+- Lists: splits/gen/excluded_new.txt, splits/gen/overlap_matches_new.csv.
+
+### Use per split (z10)
+- **Training:** the `{wham,us8k,fsd50k}_train_pool.txt` lists, minus the excluded files, form the noise in `nrc_ext_z10`,
+  together with the z6 contents (LibriSpeech subset, DEMAND / ESC-50 / MUSAN train_pool).
+- **Model selection:** gen_unseen2_dev, built from the new gen_dev lists (seed 2028), alongside validation,
+  gen_unseen_dev and gen_multi_dev.
+- **Never used in training or selection:** the new gen_test lists and G_unseen2_test (seed 2027).
+  They are kept for the promotion test only. `nrc.data.extpool.check_noise_rels` and the package builder refuse any
+  gen_dev, gen_test or excluded rel of the 6 corpora (tested by `scripts/gen/z10_leak_test.py`).
+
+### Drive package `data_ext/pkg/nrc_ext_z10` (log logs/r2_ext_package_z10.txt)
+- `librispeech/` (copy of z6): 2.602 GB.
+- `noise_pool/`: 4.174 GB, 16,219 files over 6 corpora.
+- `gen/` (3 dev sets): 0.158 GB.
+- `MANIFEST.json`: 1,672 files.
+
+**Total 6.934 GB.** Upload to `MyDrive/nrc_ext_z10`.
