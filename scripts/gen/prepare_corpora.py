@@ -16,6 +16,7 @@ import io
 import json
 import tarfile
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 
 import numpy as np
@@ -107,14 +108,196 @@ def musan(inv: dict) -> None:
                     "files": len(files), "hours": hours(files)}
 
 
+# ---------------------------------------------------------------- z10 corpora (exp/r2-ext)
+WHAM_URL = "https://my-bucket-a8b4b49c25c811ee9a7e8bba05fa24c7.s3.amazonaws.com/wham_noise.zip"
+WHAM_HOURS = {"tr": 14.0, "cv": 2.0, "tt": 4.0}   # -> train_pool / gen_dev / gen_test (location-disjoint splits)
+WHAM_BYTES_PER_S = 16000 * 2 * 4                  # 2-channel float32 as shipped
+US8K_DROP = {"street_music"}                      # music
+FSD_DROP_ROOTS = ("Human_voice", "Music", "Musical_instrument", "Speech", "Singing")
+
+
+def _crc(s: str) -> int:
+    return zlib.crc32(s.encode("utf-8"))
+
+
+def wham_select(inv: dict) -> None:
+    """Write data_ext/dl_wham/selected.txt: per split, clips taken round-robin over the original recordings
+    (File ID; clips within a recording ordered by crc32 of the clip name) until WHAM_HOURS is reached."""
+    import pandas as pd
+    d = EXT / "dl_wham"
+    mem = pd.read_csv(d / "members.csv")
+    size = dict(zip(mem.name, mem.file_size))
+    names = []
+    for s, hrs in WHAM_HOURS.items():
+        meta = pd.read_csv(d / "wham_noise" / "metadata" / f"noise_meta_{s}.csv")
+        meta["member"] = f"wham_noise/{s}/" + meta.utterance_id
+        meta["k"] = meta.utterance_id.map(_crc)
+        meta = meta.sort_values(["File ID", "k"])
+        meta["rank"] = meta.groupby("File ID").cumcount()
+        meta["fk"] = meta["File ID"].map(_crc)
+        meta = meta.sort_values(["rank", "fk"])
+        tot = 0.0
+        for m in meta.member:
+            if tot >= hrs * 3600:
+                break
+            names.append(m)
+            tot += size[m] / WHAM_BYTES_PER_S
+    (d / "selected.txt").write_text("".join(f"{n}\n" for n in names), encoding="utf-8")
+    print(f"wham selected {len(names)} clips, {sum(size[n] for n in names) / 1e9:.2f} GB to fetch")
+
+
+def wham(inv: dict) -> None:
+    """data_ext/dl_wham/wham_noise/{tr,cv,tt}/*.wav (fetched by remote_zip.py) -> data_ext/wham/<split>/*.wav
+    (channel 0, 16-bit) + data_ext/wham/meta.csv (split, File ID, Location ID, noise band, reverb)."""
+    import pandas as pd
+    d, out = EXT / "dl_wham", EXT / "wham"
+    sel = (d / "selected.txt").read_text(encoding="utf-8").split()
+    rows = []
+    for s in WHAM_HOURS:
+        meta = pd.read_csv(d / "wham_noise" / "metadata" / f"noise_meta_{s}.csv").set_index("utterance_id")
+        for m in sel:
+            p = safe_name(m)
+            if p.parts[1] != s:
+                continue
+            x, sr = sf.read(str(d / p), dtype="float64")
+            assert sr == 16000 and x.ndim == 2, (m, sr, x.shape)
+            rel = f"wham/{s}/{p.name}"
+            write16(EXT / rel, x[:, 0])
+            r = meta.loc[p.name]
+            rows.append({"rel": rel, "split": s, "file_id": r["File ID"], "location": r["Location ID"],
+                         "band": int(r["Noise Band"]), "reverb": r["Reverberation Level"]})
+    pd.DataFrame(rows).sort_values("rel").to_csv(out / "meta.csv", index=False)
+    files = [EXT / r["rel"] for r in rows]
+    inv["wham"] = {"archives": {"wham_noise.zip": {"url": WHAM_URL, "bytes": 18194930748,
+                                                   "md5_published": "d5af15645d521d3920e01954c6cd7594",
+                                                   "s3_etag": "03385b2ed63d5db09252d04fe0889148-2170",
+                                                   "note": "members read by HTTP range (remote_zip.py), CRC-32 checked"}},
+                   "files": len(files), "hours": hours(files), "selection": WHAM_HOURS, "channel": 0}
+
+
+def us8k(inv: dict) -> None:
+    """UrbanSound8K.tar.gz -> data_ext/us8k/audio/<fold>/<name>.wav (16 kHz mono 16-bit, channel 0,
+    resample_poly to 16 kHz) + data_ext/us8k/meta.csv. street_music is skipped."""
+    import csv as _csv
+    from math import gcd
+    t = EXT / "dl_us8k" / "UrbanSound8K.tar.gz"
+    out = EXT / "us8k"
+    digest = sha256(t)
+    meta, rows, n_skip = {}, [], 0
+    with tarfile.open(t, "r:gz") as tf:  # pass 1: the metadata csv (stored after the audio)
+        for m in tf:
+            if m.isfile() and safe_name(m.name).name == "UrbanSound8K.csv":
+                txt = tf.extractfile(m).read().decode("utf-8")
+                meta = {r["slice_file_name"]: r for r in _csv.DictReader(io.StringIO(txt))}
+                break
+    assert len(meta) == 8732, len(meta)
+    with tarfile.open(t, "r:gz") as tf:  # pass 2: audio
+        for m in tf:
+            p = safe_name(m.name)
+            if not m.isfile():
+                continue
+            if p.suffix.lower() == ".wav" and "audio" in p.parts:
+                r = meta[p.name]
+                if r["class"] in US8K_DROP:
+                    n_skip += 1
+                    continue
+                x, sr = sf.read(io.BytesIO(tf.extractfile(m).read()), dtype="float64", always_2d=True)
+                x = x[:, 0]
+                if sr != 16000:
+                    g = gcd(16000, sr)
+                    x = resample_poly(x, 16000 // g, sr // g)
+                rel = f"us8k/audio/fold{r['fold']}/{Path(p.name).stem}.wav"
+                write16(EXT / rel, x)
+                rows.append({"rel": rel, "fsid": r["fsID"], "cls": r["class"], "fold": r["fold"],
+                             "salience": r["salience"], "orig_sr": sr})
+    with open(out / "meta.csv", "w", newline="", encoding="utf-8") as f:
+        w = _csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(sorted(rows, key=lambda r: r["rel"]))
+    files = [EXT / r["rel"] for r in rows]
+    inv["us8k"] = {"archives": {t.name: {"sha256": digest, "bytes": t.stat().st_size,
+                                         "md5_zenodo": "9aa69802bbf37fb986f71ec1483a196e"}},
+                   "files": len(files), "hours": hours(files), "skipped_street_music": n_skip,
+                   "resample": "native (44.1/48/... kHz) -> 16000 resample_poly, channel 0"}
+
+
+def fsd50k(inv: dict) -> None:
+    """FSD50K eval set: FSD50K.eval_audio.{z01,zip} (Info-ZIP split archive) -> data_ext/fsd50k/audio/<id>.wav
+    (44.1 -> 16 kHz) for clips with no label under FSD_DROP_ROOTS (any label in the Human_voice / Music subtrees,
+    by the FSD50K/AudioSet ontology path in vocabulary.csv + the Speech / Singing names), plus
+    data_ext/fsd50k/meta.csv (id, labels, uploader, licence)."""
+    import csv as _csv
+    d, out = EXT / "dl_fsd50k", EXT / "fsd50k"
+    with zipfile.ZipFile(d / "FSD50K.ground_truth.zip") as zf:
+        gt = {safe_name(m).name: zf.read(m).decode("utf-8") for m in zf.namelist() if m.endswith(".csv")}
+    with zipfile.ZipFile(d / "FSD50K.metadata.zip") as zf:
+        info_m = [m for m in zf.namelist() if safe_name(m).name == "eval_clips_info_FSD50K.json"]
+        assert len(info_m) == 1, info_m
+        clip_info = json.loads(zf.read(info_m[0]).decode("utf-8"))
+        onto_m = [m for m in zf.namelist() if safe_name(m).name == "class_info_FSD50K.json"]
+    eval_rows = list(_csv.DictReader(io.StringIO(gt["eval.csv"])))
+    drop_words = {w.lower() for w in FSD_DROP_ROOTS}
+    # vocabulary: index, label, mid; eval.csv: fname, labels (comma-separated label names), mids
+    voc = list(_csv.reader(io.StringIO(gt["vocabulary.csv"])))
+    label_names = {r[1] for r in voc}
+
+    def dropped(labels: list[str]) -> bool:
+        return any(lb.lower() in drop_words or any(w in lb.lower() for w in ("speech", "singing", "music",
+                                                                            "voice", "conversation",
+                                                                            "musical", "laughter", "shout",
+                                                                            "yell", "scream", "whisper",
+                                                                            "giggle", "chuckle", "crying",
+                                                                            "child_speech", "chant"))
+                   for lb in labels)
+
+    keep = {}
+    for r in eval_rows:
+        labels = r["labels"].split(",")
+        assert set(labels) <= label_names, labels
+        if not dropped(labels):
+            keep[f"{r['fname']}.wav"] = labels
+    # The audio is a multi-disk zip64 archive (z01 + zip), which Python's zipfile refuses. It is extracted
+    # beforehand with Bandizip's console tool into its own empty directory:
+    #   bz x -o:data_ext/dl_fsd50k/x data_ext/dl_fsd50k/FSD50K.eval_audio.zip
+    # and only the .wav files directly under FSD50K.eval_audio/ with an expected name are read here.
+    xdir = d / "x" / "FSD50K.eval_audio"
+    wavs = {p.name: p for p in xdir.glob("*.wav")}
+    assert len(wavs) == len(eval_rows), (len(wavs), len(eval_rows))
+    rows = []
+    for name in sorted(keep):
+        x, sr = sf.read(str(wavs[name]), dtype="float64", always_2d=True)
+        assert sr == 44100, (name, sr)
+        rel = f"fsd50k/audio/{name}"
+        write16(EXT / rel, resample_poly(x[:, 0], 160, 441))
+        stem = Path(name).stem
+        ci = clip_info[stem]
+        rows.append({"rel": rel, "fsid": stem, "uploader": ci["uploader"], "license": ci["license"],
+                     "labels": ";".join(keep[name])})
+    with open(out / "meta.csv", "w", newline="", encoding="utf-8") as f:
+        w = _csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(sorted(rows, key=lambda r: r["rel"]))
+    files = [EXT / r["rel"] for r in rows]
+    inv["fsd50k"] = {"archives": {p: {"sha256": sha256(d / p), "bytes": (d / p).stat().st_size}
+                                  for p in ("FSD50K.eval_audio.z01", "FSD50K.eval_audio.zip",
+                                            "FSD50K.ground_truth.zip", "FSD50K.metadata.zip")},
+                     "files": len(files), "hours": hours(files), "eval_clips": len(eval_rows),
+                     "dropped_voice_music": len(eval_rows) - len(keep), "ontology_file": bool(onto_m),
+                     "resample": "44100 -> 16000 resample_poly(160, 441)"}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--corpus", nargs="+", default=["demand", "esc50", "musan"])
+    ap.add_argument("--corpus", nargs="+", default=["demand", "esc50", "musan"],
+                    choices=["demand", "esc50", "musan", "wham_select", "wham", "us8k", "fsd50k"])
     args = ap.parse_args(argv)
     inv_path = EXT / "inventory.json"
     inv = json.loads(inv_path.read_text()) if inv_path.is_file() else {}
     for c in args.corpus:
-        {"demand": demand, "esc50": esc50, "musan": musan}[c](inv)
+        {"demand": demand, "esc50": esc50, "musan": musan, "wham_select": wham_select, "wham": wham, "us8k": us8k,
+         "fsd50k": fsd50k}[c](inv)
+        if c == "wham_select":
+            continue
         inv_path.write_text(json.dumps(inv, indent=2))
         print(c, {k: v for k, v in inv[c].items() if k != "archives"})
     return 0

@@ -8,7 +8,9 @@ Package layout (built by scripts/gen/build_ext_package.py, uploaded to Drive as 
 Shards are opened with mmap_mode="r", so only the drawn excerpts are paged in; int16 -> float64 on draw (/ 32768).
 
 Leakage guard: every noise `rel` must be listed in splits/gen/<corpus>_train_pool.txt and in none of the
-<corpus>_gen_dev.txt / <corpus>_gen_test.txt lists or splits/gen/excluded.txt; check_noise_rels raises otherwise.
+<corpus>_gen_dev.txt / <corpus>_gen_test.txt lists or splits/gen/excluded{,_new}.txt; check_noise_rels raises otherwise.
+Corpora: DEMAND / ESC-50 / MUSAN (z6) and, from z10 on, WHAM! / UrbanSound8K / FSD50K-eval. A corpus whose split lists
+are absent is skipped, so the z6 package loads as before.
 ExtPool runs it on load, and the package builder runs it before writing.
 """
 from __future__ import annotations
@@ -20,7 +22,8 @@ import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SPLITS_DIR = REPO_ROOT / "splits" / "gen"
-CORPORA = ("demand", "esc50", "musan")
+CORPORA = ("demand", "esc50", "musan", "wham", "us8k", "fsd50k")
+EXCLUDED_LISTS = ("excluded.txt", "excluded_new.txt")
 SHARD_SAMPLES = 128 * 1024 * 1024  # 256 MiB of int16 per shard
 
 
@@ -31,7 +34,15 @@ def _read_list(path: Path) -> set[str]:
 def split_sets(splits_dir: Path = SPLITS_DIR) -> tuple[set[str], set[str]]:
     """(allowed = union of train_pool lists, forbidden = gen_dev + gen_test + excluded)."""
     allowed, forbidden = set(), _read_list(splits_dir / "excluded.txt")
+    if (splits_dir / "excluded_new.txt").is_file():
+        forbidden |= _read_list(splits_dir / "excluded_new.txt")
     for c in CORPORA:
+        names = [f"{c}_{s}.txt" for s in ("train_pool", "gen_dev", "gen_test")]
+        present = [(splits_dir / n).is_file() for n in names]
+        if not any(present):
+            continue
+        if not all(present):
+            raise FileNotFoundError(f"{c}: incomplete split lists in {splits_dir}")
         allowed |= _read_list(splits_dir / f"{c}_train_pool.txt")
         forbidden |= _read_list(splits_dir / f"{c}_gen_dev.txt") | _read_list(splits_dir / f"{c}_gen_test.txt")
     if allowed & forbidden:
@@ -112,7 +123,7 @@ class ShardStore:
 class ExtPool:
     """LibriSpeech utterances + external noise (train_pool only) from a package directory."""
 
-    def __init__(self, package, splits_dir: Path = SPLITS_DIR, min_clean: int = 48000):
+    def __init__(self, package, splits_dir: Path = SPLITS_DIR, min_clean: int = 48000, corpora=None):
         pkg = Path(package)
         if not pkg.is_absolute():
             pkg = REPO_ROOT / pkg
@@ -125,6 +136,12 @@ class ExtPool:
         self.clean_rms = np.array([float(r["rms"]) for r in self.clean.rows])
         corp = np.array([r["corpus"] for r in self.noise.rows])
         self.corpora = tuple(c for c in CORPORA if (corp == c).any())
+        if corpora is not None:  # ext_mix.corpora: explicit list; every listed corpus must be in the package
+            want = tuple(corpora)
+            missing = [c for c in want if c not in self.corpora]
+            if missing or len(set(want)) != len(want):
+                raise ValueError(f"ext_mix corpora {list(want)}: not in the package {list(self.corpora)}: {missing}")
+            self.corpora = tuple(c for c in CORPORA if c in want)
         self.noise_by_corpus = {c: np.flatnonzero(corp == c) for c in self.corpora}
 
     def summary(self) -> str:

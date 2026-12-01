@@ -23,7 +23,7 @@ exp/r2-ext (gru_v8p2z6a/b; all default off = unchanged behaviour):
   overrides the package path.
 - train.select_sets (default [validation]): the selection metric sel_pesq is the unweighted mean of the per-set PESQ
   means (e.g. validation, gen_unseen_dev, gen_multi_dev); it drives best.pt and the patience counter. Each set's PESQ
-  is logged (val_pesq, gu_dev_pesq, gm_dev_pesq); train64 as before.
+  is logged (val_pesq, gu_dev_pesq, gm_dev_pesq, gu2_dev_pesq); train64 as before.
 - train.ema_decay d: an EMA of the weights (ema = d ema + (1 - d) w after every optimizer step, buffers copied,
   initialised from init_from); validation and best.pt use the EMA weights; last.pt stores it for resume.
 - train.steps_per_epoch: fixed steps per epoch (default ceil(len(train) / batch_size)).
@@ -51,8 +51,9 @@ from nrc.methods.gru_mask import OUT_PEAK, RMS_EPS
 
 LOG_FIELDS = ("epoch", "step", "loss", "l_cmag", "l_mrstft", "l_sisdr", "l_pesq", "tpesq_mos", "pesq_rows_dropped",
               "pesq_nonfinite", "train64_pesq", "val_pesq", "val_snr", "gap", "val_failed", "lr", "epoch_s", "val_s",
-              "best_pesq", "early_stop", "gu_dev_pesq", "gm_dev_pesq", "sel_pesq")
-SET_COLUMNS = {"validation": "val_pesq", "gen_unseen_dev": "gu_dev_pesq", "gen_multi_dev": "gm_dev_pesq"}
+              "best_pesq", "early_stop", "gu_dev_pesq", "gm_dev_pesq", "sel_pesq", "gu2_dev_pesq")
+SET_COLUMNS = {"validation": "val_pesq", "gen_unseen_dev": "gu_dev_pesq", "gen_multi_dev": "gm_dev_pesq",
+               "gen_unseen2_dev": "gu2_dev_pesq"}  # gen_unseen2_dev: exp/r2-ext z10 (WHAM! / US8K / FSD50K dev noise)
 SILENT = 1e-8
 MAX_NONFINITE = 5
 TRAIN_SUBSET = 64
@@ -378,13 +379,16 @@ def main(argv=None) -> int:
                    "best_pesq": f"{best:.4f}" if best > -math.inf else "", "early_stop": "1" if early else "",
                    "gu_dev_pesq": _fmt(set_pesq.get("gen_unseen_dev", float("nan")), 4),
                    "gm_dev_pesq": _fmt(set_pesq.get("gen_multi_dev", float("nan")), 4),
-                   "sel_pesq": _fmt(sel_v, 4) if extra else ""}
+                   "sel_pesq": _fmt(sel_v, 4) if extra else "",
+                   "gu2_dev_pesq": _fmt(set_pesq.get("gen_unseen2_dev", float("nan")), 4)}
             log.writerow(row)
             logf.flush()
             print(f"epoch {epoch + 1}/{epochs} step {step} loss {row['loss']} l_pesq {row['l_pesq']} "
                   f"tpesq_mos {row['tpesq_mos']} train64 {row['train64_pesq']} val_pesq {row['val_pesq']} "
                   f"(gap {row['gap']}) val_snr {row['val_snr']}"
-                  + (f" gu_dev {row['gu_dev_pesq']} gm_dev {row['gm_dev_pesq']} sel {row['sel_pesq']}" if extra else "")
+                  + (f" gu_dev {row['gu_dev_pesq']} gm_dev {row['gm_dev_pesq']}"
+                     + (f" gu2_dev {row['gu2_dev_pesq']}" if "gen_unseen2_dev" in extra else "")
+                     + f" sel {row['sel_pesq']}" if extra else "")
                   + f" best {best:.4f} (ep {best_epoch}) "
                   f"[{epoch_s:.1f}s + val {val_s:.1f}s, {epoch_s / max(1, len(acc['loss'])):.3f}s/step]", flush=True)
             if early:

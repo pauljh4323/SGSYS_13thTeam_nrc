@@ -9,6 +9,12 @@ Expects <pkg>/librispeech from scripts/gen/prepare_librispeech.py, then adds
 The noise list is checked with nrc.data.extpool.check_noise_rels (no gen_dev / gen_test / excluded file) before
 anything is written, and the written index is checked again. Run: python -I scripts/gen/build_ext_package.py
 --verify only re-hashes an existing package against its MANIFEST.json.
+
+exp/r2-ext z10: python -I scripts/gen/build_ext_package.py --name nrc_ext_z10 --corpora all
+    --dev-sets gen_unseen_dev gen_multi_dev gen_unseen2_dev --libri-from data_ext/pkg/nrc_ext_z6
+copies z6's librispeech/ byte-identical (hash-checked against z6's MANIFEST.json), rebuilds noise_pool/ over the six
+corpora' train_pool (deterministic: the DEMAND / ESC-50 / MUSAN rows equal z6's), and refuses if the z10 corpora's
+noise would exceed NEW_NOISE_MAX_GB.
 """
 from __future__ import annotations
 
@@ -31,6 +37,8 @@ from nrc.data.extpool import CORPORA, SPLITS_DIR, ExtPool, ShardWriter, check_no
 
 PKG = EXT / "pkg" / "nrc_ext_z6"
 DEV_SETS = ("gen_unseen_dev", "gen_multi_dev")
+OLD_CORPORA = ("demand", "esc50", "musan")
+NEW_NOISE_MAX_GB = 4.0
 
 
 def sha256(path: Path) -> str:
@@ -55,19 +63,40 @@ def verify(pkg: Path) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--pkg", default=str(PKG))
+    ap.add_argument("--pkg", default=None, help="package dir (default data_ext/pkg/<name>)")
+    ap.add_argument("--name", default="nrc_ext_z6")
+    ap.add_argument("--corpora", choices=("old", "all"), default="old")
+    ap.add_argument("--dev-sets", nargs="+", default=list(DEV_SETS))
+    ap.add_argument("--libri-from", default=None, help="copy librispeech/ from this package (hash-checked)")
     ap.add_argument("--verify", action="store_true")
     args = ap.parse_args(argv)
-    pkg = Path(args.pkg)
+    pkg = Path(args.pkg) if args.pkg else EXT / "pkg" / args.name
     if args.verify:
         return verify(pkg)
+    corpora = OLD_CORPORA if args.corpora == "old" else CORPORA
+    if args.libri_from:
+        src = Path(args.libri_from)
+        src_man = json.loads((src / "MANIFEST.json").read_text(encoding="utf-8"))["files"]
+        if (pkg / "librispeech").exists():
+            shutil.rmtree(pkg / "librispeech")
+        shutil.copytree(src / "librispeech", pkg / "librispeech")
+        lib = {rel: v for rel, v in src_man.items() if rel.startswith("librispeech/")}
+        got = {q.relative_to(pkg).as_posix() for q in (pkg / "librispeech").rglob("*") if q.is_file()}
+        assert got == set(lib), "librispeech copy: file set differs from the source MANIFEST"
+        bad = [rel for rel, (h, n) in lib.items() if sha256(pkg / rel) != h or (pkg / rel).stat().st_size != n]
+        assert not bad, f"librispeech copy: {len(bad)} files differ from the source MANIFEST"
+        print(f"librispeech copied from {src}: {len(lib)} files, hashes equal to its MANIFEST", flush=True)
     if not (pkg / "librispeech" / "index.csv").is_file():
         raise FileNotFoundError("run scripts/gen/prepare_librispeech.py first")
 
     # noise train_pool
-    excluded = {ln.strip() for ln in (SPLITS_DIR / "excluded.txt").read_text(encoding="utf-8").splitlines()}
+    excluded = set()
+    for name in ("excluded.txt", "excluded_new.txt"):
+        if (SPLITS_DIR / name).is_file():
+            excluded |= {ln.strip() for ln in (SPLITS_DIR / name).read_text(encoding="utf-8").splitlines()
+                         if ln.strip()}
     rels = []
-    for c in CORPORA:
+    for c in corpora:
         lst = [ln.strip() for ln in (SPLITS_DIR / f"{c}_train_pool.txt").read_text(encoding="utf-8").splitlines()
                if ln.strip()]
         rels += [r for r in lst if r not in excluded]
@@ -85,10 +114,15 @@ def main(argv=None) -> int:
             continue
         wr.add(to_int16(y), corpus=rel.split("/")[0], rel=rel, status=st, orig_len=x.size)
     rows = wr.close()
+    new_gb = sum(2 * r["length"] for r in rows if r["corpus"] not in OLD_CORPORA) / 1e9
+    if new_gb > NEW_NOISE_MAX_GB:
+        raise RuntimeError(f"z10 corpora noise {new_gb:.2f} GB > {NEW_NOISE_MAX_GB} GB: reduce the WHAM! train hours")
 
     # dev sets
     gd = pkg / "gen"
-    for s in DEV_SETS:
+    if gd.exists():
+        shutil.rmtree(gd)
+    for s in args.dev_sets:
         if (gd / s).exists():
             shutil.rmtree(gd / s)
         shutil.copytree(REPO / "data" / "gen" / s, gd / s)
@@ -102,13 +136,13 @@ def main(argv=None) -> int:
         if p.is_file() and p.name != "MANIFEST.json":
             files[p.relative_to(pkg).as_posix()] = [sha256(p), p.stat().st_size]
     git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
-    noise_s = {c: round(sum(r["length"] for r in rows if r["corpus"] == c) / SR / 3600, 3) for c in CORPORA}
+    noise_s = {c: round(sum(r["length"] for r in rows if r["corpus"] == c) / SR / 3600, 3) for c in corpora}
     groups = {k: sum(v for (_, kk), v in status.items() if kk == k) for k in ("kept", "trimmed", "silent")}
     man = {
-        "package": "nrc_ext_z6", "builder_git": git,
+        "package": args.name, "builder_git": git, "corpora": list(corpora), "dev_sets": list(args.dev_sets),
         "split_lists_sha256": {p.name: sha256(p) for p in sorted(SPLITS_DIR.glob("*.txt"))},
         "noise_files": len(rows), "noise_hours": noise_s, "noise_status": groups,
-        "noise_per_corpus": {c: sum(1 for r in rows if r["corpus"] == c) for c in CORPORA},
+        "noise_per_corpus": {c: sum(1 for r in rows if r["corpus"] == c) for c in corpora},
         "librispeech": pool.summary(),
         "total_bytes": sum(n for _, n in files.values()), "files": files,
     }
@@ -118,7 +152,8 @@ def main(argv=None) -> int:
     text = (f"package {pkg}\n{pool.summary()}\nnoise status {groups}; per corpus {man['noise_per_corpus']}\n"
             f"sizes (GB): " + ", ".join(f"{k} {v / 1e9:.3f}" for k, v in size.items())
             + f"; total {man['total_bytes'] / 1e9:.3f} GB ({man['total_bytes'] / 2**30:.3f} GiB), {len(files)} files")
-    (REPO / "logs" / "r2_ext_package.txt").write_text(text + "\n", encoding="utf-8")
+    log_name = "r2_ext_package.txt" if args.name == "nrc_ext_z6" else f"r2_ext_package_{args.name.split('_')[-1]}.txt"
+    (REPO / "logs" / log_name).write_text(text + "\n", encoding="utf-8")
     print(text)
     return 0
 

@@ -1,6 +1,7 @@
 """Shared helpers for the external-noise generalisation suite (exp/r2-gen).
 
-- list_corpus: recordings of DEMAND / ESC-50 / MUSAN-noise under data_ext/ with their split unit ("group").
+- list_corpus: recordings of DEMAND / ESC-50 / MUSAN-noise (and, exp/r2-ext z10, WHAM! / UrbanSound8K / FSD50K-eval)
+  under data_ext/ with their split unit ("group").
 - active_noise: active-segment extraction (20 ms frames, energy > -40 dB re the clip's loudest frame; only for
   clips with a long silence, i.e. an inactive run >= 0.5 s); nearly silent clips are dropped.
 - fingerprint / match: Haitsma & Kalker (2002) style 32-bit sub-band energy-difference fingerprints, used only
@@ -19,6 +20,8 @@ REPO = Path(__file__).resolve().parents[2]
 EXT = REPO / "data_ext"
 SR = 16000
 CORPORA = ("demand", "esc50", "musan")
+CORPORA_NEW = ("wham", "us8k", "fsd50k")   # exp/r2-ext z10 (scripts/gen/prepare_corpora.py)
+ALL_CORPORA = CORPORA + CORPORA_NEW
 
 FRAME = 320                 # 20 ms activity frames
 ACTIVE_DB = -40.0           # re the clip's loudest frame
@@ -44,6 +47,22 @@ def list_corpus(corpus: str) -> list[dict]:
         for p in sorted((EXT / "musan" / "noise").rglob("*.wav")):
             rel = p.relative_to(EXT).as_posix()
             rows.append({"corpus": corpus, "rel": rel, "group": rel, "cls": p.parent.name, "fold": ""})
+    elif corpus in CORPORA_NEW:
+        # data_ext/<corpus>/meta.csv written by prepare_corpora.py. Split unit ("group"):
+        #   wham    the official split folder (tr / cv / tt), which is location-disjoint (44 locations);
+        #           "fold" keeps the original recording (File ID) for the overlap check's same-recording skip
+        #   us8k    the freesound source id (fsID); fsd50k  the freesound uploader
+        with open(EXT / corpus / "meta.csv", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if corpus == "wham":
+                    rows.append({"corpus": corpus, "rel": r["rel"], "group": r["split"], "cls": r["location"],
+                                 "fold": r["file_id"]})
+                elif corpus == "us8k":
+                    rows.append({"corpus": corpus, "rel": r["rel"], "group": r["fsid"], "cls": r["cls"],
+                                 "fold": r["fold"]})
+                else:
+                    rows.append({"corpus": corpus, "rel": r["rel"], "group": r["uploader"],
+                                 "cls": r["labels"].split(";")[0], "fold": r["fsid"]})
     else:
         raise ValueError(corpus)
     return sorted(rows, key=lambda r: r["rel"])

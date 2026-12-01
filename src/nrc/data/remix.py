@@ -34,8 +34,8 @@ exp/r2-ext ext_mix (gru_v8p2z6a/b; default None = off, no draws). Every sample i
 - clean: a random 3 s crop of a LibriSpeech utterance (nrc.data.extpool package) with probability p_libri, else a
   random challenge train clean; then the clean-side augmentation above (speed, EQ), so the target is the augmented
   clean;
-- noise: external train_pool noise (corpus uniform, file uniform, random offset, looped if short) with probability
-  p_ext_noise, else a challenge train noise (valid, other file than the clean, random circular shift); with
+- noise: external train_pool noise (corpus uniform over the package's corpora or the optional ext_mix.corpora list,
+  file uniform, random offset, looped if short) with probability p_ext_noise, else a challenge train noise (valid, other file than the clean, random circular shift); with
   probability p_second a second noise from a different source, drawn the same way, at U(second_rel_db) dB relative
   to the first; the total noise is scaled to SNR U(snr_db) against the clean; then the peak guard and rms_norm.
 All randomness comes from the numpy Generator passed in, so batches are reproducible.
@@ -264,7 +264,7 @@ class RemixData:
 
     # ------------------------------------------------------------------ ext_mix (exp/r2-ext, gru_v8p2z6a/b)
     EXT_KEYS = ("package", "pool", "p_libri", "p_ext_noise", "snr_db", "p_second", "second_rel_db", "crop_tries",
-                "crop_min_rel_rms")
+                "crop_min_rel_rms", "corpora")
 
     def _init_ext(self, cfg: dict, p_dm: float) -> None:
         unknown = set(cfg) - set(self.EXT_KEYS)
@@ -275,7 +275,9 @@ class RemixData:
         pool = cfg.get("pool")
         if pool is None:
             from .extpool import ExtPool
-            pool = ExtPool(cfg["package"])
+            pool = ExtPool(cfg["package"], corpora=cfg.get("corpora"))
+        elif cfg.get("corpora") is not None and tuple(cfg["corpora"]) != tuple(pool.corpora):
+            raise ValueError(f"ext_mix corpora {cfg['corpora']} != the given pool's {list(pool.corpora)}")
         self.ext = pool
         self.ext_p_libri, self.ext_p_noise = float(cfg.get("p_libri", 0.5)), float(cfg.get("p_ext_noise", 0.6))
         self.ext_p_second = float(cfg.get("p_second", 0.3))

@@ -7,9 +7,15 @@ gen_test 20 % (exp/r2-gen).
           (sha1(src_file) parity: even -> train_pool, odd -> gen_dev), so a source recording never spans splits.
           The fold used is the source's highest fold (4 sources have clips in two folds).
   MUSAN   by file: sha1(relative path) mod 100: < 70 train_pool, < 80 gen_dev, else gen_test.
-Files in splits/gen/excluded.txt (scripts/gen/check_overlap.py) are left out of every split.
+exp/r2-ext z10 corpora (--corpora all):
+  WHAM!   by the official split, which is location-disjoint: tr -> train_pool, cv -> gen_dev, tt -> gen_test
+          (the subset prepare_corpora.py keeps is 14 / 2 / 4 h, i.e. 70 / 10 / 20).
+  US8K    by freesound source id (fsID), sha1 mod 100 as MUSAN.
+  FSD50K  by freesound uploader, sha1 mod 100 as MUSAN.
+Files in splits/gen/excluded.txt (scripts/gen/check_overlap.py) and splits/gen/excluded_new.txt
+(scripts/gen/check_overlap_new.py) are left out of every split. The old corpora's lists must not change (asserted).
 Writes splits/gen/<corpus>_<split>.txt (paths relative to data_ext/) and splits/gen/summary.csv.
-Run: python -I scripts/gen/make_splits.py
+Run: python -I scripts/gen/make_splits.py [--corpora all]   (z10: all; the old 9 lists are re-derived and must match)
 """
 from __future__ import annotations
 
@@ -20,7 +26,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from noiselib import CORPORA, REPO, list_corpus  # noqa: E402
+from noiselib import ALL_CORPORA, CORPORA, REPO, list_corpus  # noqa: E402
 
 SPLITS = ("train_pool", "gen_dev", "gen_test")
 OUT = REPO / "splits" / "gen"
@@ -53,16 +59,27 @@ def assign(corpus: str, rows: list[dict]) -> dict[str, str]:
                 return "gen_dev" if h(r["group"]) % 2 else "train_pool"
             return "train_pool"
         return {r["rel"]: one(r) for r in rows}
-    return {r["rel"]: ("train_pool" if h(r["rel"]) % 100 < 70 else
-                       "gen_dev" if h(r["rel"]) % 100 < 80 else "gen_test") for r in rows}
+    if corpus == "wham":
+        return {r["rel"]: {"tr": "train_pool", "cv": "gen_dev", "tt": "gen_test"}[r["group"]] for r in rows}
+    key = "rel" if corpus == "musan" else "group"  # us8k: fsID, fsd50k: uploader
+    return {r["rel"]: ("train_pool" if h(r[key]) % 100 < 70 else
+                       "gen_dev" if h(r[key]) % 100 < 80 else "gen_test") for r in rows}
 
 
-def main() -> int:
-    excl_path = OUT / "excluded.txt"
-    excluded = set(excl_path.read_text(encoding="utf-8").split()) if excl_path.is_file() else set()
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--corpora", choices=("old", "all"), default="old")
+    args = ap.parse_args(argv)
+    corpora = ALL_CORPORA if args.corpora == "all" else CORPORA
+    excluded = set()
+    for name in ("excluded.txt", "excluded_new.txt"):
+        if (OUT / name).is_file():
+            excluded |= set((OUT / name).read_text(encoding="utf-8").split())
+    old_lists = {p.name: p.read_bytes() for c in CORPORA for p in OUT.glob(f"{c}_*.txt")}
     OUT.mkdir(parents=True, exist_ok=True)
     summary = []
-    for corpus in CORPORA:
+    for corpus in corpora:
         rows = list_corpus(corpus)
         a = assign(corpus, rows)
         assert a == assign(corpus, list(reversed(rows))), "split must not depend on listing order"
@@ -80,6 +97,8 @@ def main() -> int:
                             "units_list": ";".join(sorted({r["group"] for r in sel})) if corpus == "demand" else ""})
         lists = [set((OUT / f"{corpus}_{s}.txt").read_text(encoding="utf-8").split()) for s in SPLITS]
         assert not (lists[0] & lists[1] or lists[0] & lists[2] or lists[1] & lists[2]), corpus
+    for name, b in old_lists.items():
+        assert (OUT / name).read_bytes() == b, f"{name} changed: the old corpora's splits must stay fixed"
     df = pd.DataFrame(summary)
     df.to_csv(OUT / "summary.csv", index=False)
     print(df.to_string(index=False))
