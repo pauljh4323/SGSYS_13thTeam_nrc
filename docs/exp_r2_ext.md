@@ -379,3 +379,78 @@ T4 estimate: z8w's log 35.1 s training per epoch (mean) + 65 s evaluation every 
 Linear(1024->257) layers and elementwise complex ops, so ~5.7 h per config for 300 epochs without early stop (z8w stopped
 at epoch 112 = 2.1 h). One config per Colab account (notebooks/colab_train.ipynb CONFIGS [gru_v8p2z9a, gru_v8p2z9b]);
 Drive package nrc_ext_z6 unchanged; last.pt ~107 / ~110 MB.
+
+### Results 2026-12-01: gru_v8p2z9b promoted, gru_v8p2z9a passes but is dominated
+Weights (both load with `weights_only=True`, committed 428c67f):
+- z9a `575393f82e6fb7fa7fda7ca50ec5f3861f18f5c1c8d81f0a10f0a70049769eca` (34.11 MiB, polar phase head, 8,939,540 params)
+- z9b `51ac5fb38d370e793fdab8054a8108743c7e22a2f1659cebf4f70dc850ca2f2c` (35.12 MiB, phase + gain heads, 9,202,965 params)
+
+Training (logs/train_log_v8p2z9{a,b}.csv: epochs contiguous, step +81 on every row, 0 dropped / non-finite PESQ rows,
+~35.5 s per training epoch on T4). Epoch 0 = z8w: sel 3.1202, val 3.6309, G_unseen_dev 3.0929, G_multi_dev 2.6368.
+
+| run | best epoch | stopped | sel | val | G_unseen_dev | G_multi_dev | train64 | gap |
+|---|---|---|---|---|---|---|---|---|
+| z9a (phase) | 40 | 80 (early stop) | 3.1424 (+0.022) | 3.6510 (+0.020) | 3.1080 (+0.015) | 2.6681 (+0.031) | 3.8958 | 0.245 |
+| z9b (phase + gain) | 106 | 146 (early stop) | 3.1688 (+0.049) | 3.6819 (+0.051) | 3.1337 (+0.041) | 2.6907 (+0.054) | 3.9037 | 0.222 |
+
+The train-validation gap shrinks (z8w 0.275 → 0.245 / 0.222): the new heads help on held-out data, not only on train.
+
+Metrics: eval.py (`--jobs 1 --resume`, rms_norm), rows at 428c67f (driver logs/r2_z9/run.sh, not committed). One native
+pesq segfault on z9a gen_low (resumed from 86 rows, second try ok); the z9b -30 dB probe was interrupted by a memory
+shortage (PID 15680) and resumed from 76 rows. The z9b gen_low row was written with hash `unknown` (eval.py's
+`git rev-parse` call failed during the memory shortage); HEAD was 428c67f from 09:49 throughout (reflog) and the tracked
+tree was clean apart from results/experiments.csv, so the hash was corrected by hand to 428c67f (metrics unchanged;
+eval_gen_low.csv has 328 unique rows, 0 PESQ failures). Paired analysis:
+`python scripts/gen/r2_z9_paired.py test gru_v8p2z9a gru_v8p2z9b` > logs/r2_z9_paired.txt.
+
+| set | z8w | z9a | Δ z9a ± SE (z) | z9b | Δ z9b ± SE (z) |
+|---|---|---|---|---|---|
+| validation | 3.6309 / 0.94 | 3.6510 / 0.71 | +0.0201 ± 0.0047 (+4.3) | 3.6819 / 0.55 | +0.0511 ± 0.0063 (+8.1) |
+| val_remix | 3.4902 / 0.92 | 3.5046 / 0.68 | +0.0144 ± 0.0038 (+3.8) | 3.5346 / 0.48 | +0.0444 ± 0.0059 (+7.5) |
+| G_unseen_test (328) | 3.2225 / 0.82 | 3.2398 / 0.63 | +0.0174 ± 0.0053 (+3.3) | 3.2660 / 0.46 | +0.0435 ± 0.0081 (+5.3) |
+| G_multi_test (164) | 2.8085 / 0.68 | 2.8140 / 0.42 | +0.0055 ± 0.0084 (+0.6) | 2.8542 / 0.30 | +0.0457 ± 0.0109 (+4.2) |
+| G_low (328) | 2.3017 / 0.28 | 2.3065 / 0.21 | +0.0048 ± 0.0082 (+0.6) | 2.3085 / 0.19 | +0.0068 ± 0.0101 (+0.7) |
+| **pooled gen test (820)** | | | **+0.0100 ± 0.0042 (+2.35)** | | **+0.0292 ± 0.0057 (+5.17)** |
+| probe −30/−20/−10/0 dB | 3.6309 × 4 | 3.6510 × 4 (range 0) | | 3.6819 × 4 (range 0) | |
+| main.py CPU, 164 val files | 96.0 / 96.9 s | | | 99.0 / 103.9 s | |
+
+CPU (logs/cpu_time_r2_v8p2z9b.log): z8w and z9b alternated in one session, first pair = warm-up. The laptop ran on
+battery, so absolute times are ~3x the 2026-11-30 AC session (z8w 34-35 s); within the session z9b is ~5 % slower
+than z8w (both far below 180 s).
+
+Per corpus (Δ vs z8w): G_unseen_test DEMAND +0.010 (z 1.7) / +0.053 (z 4.8), ESC-50 +0.023 (z 2.2) / +0.041 (z 2.7),
+MUSAN +0.019 (z 1.9) / +0.036 (z 2.3) for z9a / z9b; G_multi_test D+E +0.031 (z 2.7) / +0.074 (z 5.3), D+M −0.012
+(z −0.6) / +0.021 (z 0.9), E+M −0.003 (z −0.2) / +0.042 (z 2.4).
+Per SNR (z9b): validation +0.092 / +0.056 / +0.050 / +0.038 at 0 / 5 / 10 / 15 dB; val_remix +0.033 / +0.049 / +0.058 /
++0.037; G_unseen +0.025 / +0.051 / +0.068 / +0.030 at −5 / 0 / 5 / 10 dB; G_low −0.003 (z −0.2) / +0.016 (z 1.3) at
+−10 / −5 dB. The gain is broad except at −10 dB, where neither model improves on z8w.
+SNR (auxiliary) drops with the phase head: validation 0.94 → 0.71 (z9a) / 0.55 dB (z9b), G sets similarly. Under
+rms_norm the output level is fixed, so SNR here mostly tracks waveform alignment with the clean reference; it is not a
+ranking criterion and PESQ rises on every set.
+
+Mask usage (`python scripts/gen/r2_z9_mask_stats.py gru_v8p2z9a gru_v8p2z9b` > logs/r2_z9_mask_stats.txt; all STFT
+bins, inference input path):
+| model | split | mean abs phi | bins abs phi > 10° | same, m > 0.5 bins | bins m g > 1 | mean m g there |
+|---|---|---|---|---|---|---|
+| z9a | validation | 25.5° | 70.0 % | 63.8 % | – | – |
+| z9a | gen_low | 27.0° | 72.0 % | 60.9 % | – | – |
+| z9b | validation | 40.0° | 83.9 % | 75.7 % | 0.67 % | 1.18 |
+| z9b | gen_low | 43.8° | 85.6 % | 72.8 % | 0.30 % | 1.18 |
+Both models use the phase head heavily, including on speech-dominated bins (not only on near-zero-mask bins where phase
+does not matter). z9b's gain head rarely exceeds 1 (< 1 % of bins, ~1.18x there); its main effect is through g < 1
+together with a stronger phase correction, i.e. the gain head lets the magnitude and phase parts specialise.
+
+#### Rule (CLAUDE.md round 2, vs gru_v8p2z8w, plus the cumulative floor vs gru_v8p2z3e)
+| criterion | z9a | z9b |
+|---|---|---|
+| primary: pooled gen Δ > 0, z ≥ 2 | pass (+0.010, z 2.35) | pass (+0.029, z 5.17) |
+| validation Δ ≥ −0.03 | pass (+0.020) | pass (+0.051) |
+| val_remix Δ ≥ −0.02 | pass (+0.014) | pass (+0.044) |
+| probe flat | pass (range 0) | pass (range 0) |
+| floor: validation ≥ 3.60 | pass (3.6510) | pass (3.6819) |
+| floor: val_remix ≥ 3.46 | pass (3.5046) | pass (3.5346) |
+| **decision** | passes, not chosen | **promoted** |
+
+WiSE-FT (only for a model that passes the primary but fails a secondary condition or the floor): not applicable, both
+pass every condition. Between the two passing models z9b is chosen: larger pooled gen delta (+0.029 vs +0.010) and higher
+on every set; validation and val_remix were not used for the choice beyond the rule thresholds.
