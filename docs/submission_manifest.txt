@@ -2,12 +2,12 @@
 source_tag: r2-ready
 source_commit: a50d5523f58b29317005e79d4df8d60bd114dcc6
 source_branch: r2-prep
-exporter_commit: a50d5523f58b29317005e79d4df8d60bd114dcc6
-exported_utc: 2026-12-01T03:50:58Z
-files: 13  total_bytes: 36861747
+exporter_commit: 82992686fe930a3dff3148ab8e6117da3a9b8b28
+exported_utc: 2026-12-01T05:28:51Z
+files: 13  total_bytes: 36861772
 # sha256  bytes  path
 2a99d4e17243d1fd623430eef5485a046e6c7bd8521789a2756def3027562b1a         28  .gitignore
-47afe1c3fddb8053c909b7cc9676fc982c52a593bf33cb5d41430df3fce02428       2777  README.md
+12b102b825cfd0344e9fd841771ecfd5439b25fdac632a0cc287bd1bc6f08915       2802  README.md
 d89bdb989bb640a43aa054b58a1d4ce3c5342299fdb9d51c3be5e914789c6359        481  configs/submission.yaml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855          0  input/.gitkeep
 b3a7ef9968f0bc77a56eed0ba211e19b0356c48c1ee7160be59d03f142310e83       4289  main.py
