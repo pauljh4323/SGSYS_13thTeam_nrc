@@ -1,0 +1,8 @@
+# 2026-12-01 main.py, validation/noisy 164 files, conda nrc, Windows 11 laptop; z8w and z9b alternated in one session (exp/r2-ext code); r1 = warm-up
+r1 gru_v8p2z8w main.py: processed=164 failed=0 clipped_samples=0 total=118.4s
+r1 gru_v8p2z9b main.py: processed=164 failed=0 clipped_samples=0 total=96.7s
+r2 gru_v8p2z8w main.py: processed=164 failed=0 clipped_samples=0 total=96.9s
+r2 gru_v8p2z9b main.py: processed=164 failed=0 clipped_samples=0 total=99.0s
+r3 gru_v8p2z8w main.py: processed=164 failed=0 clipped_samples=0 total=96.0s
+r3 gru_v8p2z9b main.py: processed=164 failed=0 clipped_samples=0 total=103.9s
+# all runs on battery power (Win32_Battery status 1, 62 %), balanced plan: ~3x slower than the 2026-11-30 AC session (z8w 34-35 s); compare z8w vs z9b within this session only

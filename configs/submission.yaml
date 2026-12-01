@@ -1,23 +1,21 @@
-# Submission config (Challenge 2, deep learning; branch r2-prep) = configs/dl/gru_v8p2z8w.yaml (method/params verbatim):
-# gru_v8p2z8w = the previous candidate gru_v8p2z7w widened BiGRU H 384 -> 512 (same function-preserving widening) and
-#   fine-tuned with the same external-data recipe, best of 112 epochs (epoch 72, early stop). 8,676,115 params, 33.1 MiB.
-# vs gru_v8p2z7w (docs/exp_r2_ext.md on exp/r2-ext): validation 3.6309 (+0.011), val_remix 3.4902 (+0.008),
-#   pooled gen test (820) +0.010 (z 3.1); probe flat; cumulative floor vs gru_v8p2z3e passes.
+# Submission config (Challenge 2, deep learning; branch r2-prep) = configs/dl/gru_v8p2z9b.yaml (method/params verbatim):
+# gru_v8p2z9b = the previous candidate gru_v8p2z8w (BiGRU H 512, magnitude mask) with a polar complex mask
+#   M = m * g * exp(j phi): phi = pi tanh(out_phase(h)), g = 1 + 0.5 tanh(out_gain(h)) in (0.5, 1.5), both heads
+#   zero-initialised (function-preserving warm start from z8w), fine-tuned with z8w's external-data recipe, best of 146
+#   epochs (epoch 106, early stop). 9,202,965 params, 35.1 MiB. model_cfg (mask_type polar, polar_gain) is read from the
+#   checkpoint.
+# vs gru_v8p2z8w (docs/exp_r2_ext.md on exp/r2-ext): validation 3.6819 (+0.051), val_remix 3.5346 (+0.044),
+#   pooled gen test (820) +0.029 (z 5.2); probe flat; cumulative floor vs gru_v8p2z3e passes.
 # Previous candidate:
-# gru_v8p2z7w = the previous submission gru_v8p2zw80 (WiSE-FT 0.2 gru_v8p2z3e + 0.8 gru_v8p2z6a) widened BiGRU H 256 -> 384
-#   (Net2Net-style function-preserving widening, Chen et al. 2016; scripts/widen_gru.py on exp/r2-ext) and fine-tuned with
-#   gru_v8p2z6a's recipe: external data (LibriSpeech train-clean-100 subset clean p 0.5; DEMAND/ESC-50/MUSAN train_pool
-#   noise p 0.6; docs/external_data.md), lr 5e-5, best of 188 epochs (epoch 148, early stop), selection on validation +
-#   gen_unseen_dev + gen_multi_dev. 5,033,363 params, 19.2 MiB.
-# vs gru_v8p2zw80 (docs/exp_r2_ext.md on exp/r2-ext): validation 3.6202 (-0.019), val_remix 3.4820 (-0.009),
-#   pooled gen test (820) +0.021 (z 5.4); probe flat.
+# gru_v8p2z8w = gru_v8p2z7w widened BiGRU H 384 -> 512 (function-preserving) and fine-tuned with the same external-data
+#   recipe, best of 112 epochs (epoch 72). 8,676,115 params, 33.1 MiB. Validation 3.6309 / 0.94 dB, val_remix 3.4902.
 # Level mode rms_norm: the input is scaled to target_rms = 0.079130 (median whole-file RMS of the train noisy files,
 # scripts/rms_target.py) before the model; the output stays at that level (no inverse gain; peak capped at 0.99).
-# Fallbacks (copy their method/params here to revert): gru_v8p2z7w + rms_norm (configs/dl/gru_v8p2z7w.yaml; val 3.6202 /
-# 1.04 dB) and gru_v5b (configs/dl/gru_v5b_off.yaml; val 2.6962 / 16.81 dB). Round-1 submission (dsp-v7) stays on main.
+# Fallbacks (copy their method/params here to revert): gru_v8p2z8w + rms_norm (configs/dl/gru_v8p2z8w.yaml; val 3.6309 /
+# 0.94 dB) and gru_v5b (configs/dl/gru_v5b_off.yaml; val 2.6962 / 16.81 dB). Round-1 submission (dsp-v7) stays on main.
 method: gru_mask
 params:
-  weights: weights/gru_v8p2z8w.pt  # resolved against the repo root, not the cwd
+  weights: weights/gru_v8p2z9b.pt  # resolved against the repo root, not the cwd
   device: cpu
   level_norm: true
   level_mode: rms_norm
