@@ -623,3 +623,110 @@ rms_norm, not noise level, and is not a ranking criterion.
 
 WiSE-FT: not applicable (it is only for a model that passes the primary but fails a secondary condition or the floor;
 both pass everything).
+
+## 2026-12-02 (later): CJY-noise-reduction review — v3 / stress eval, time-shift TTA (not promoted), report figures
+Review of the teammate branch (CHOI JUNYEONG), what we adopt and what we skip: docs/cjy_review.md. Eval rows at clean
+042731e (results/experiments.csv, notes "exp/r2-ext CJY review"); `--jobs 1 --resume`, one process at a time.
+
+### Time-shift TTA on gru_v8p2z10a: fails the gate, closed
+- Implementation: `params.tta_shifts` K in src/nrc/methods/gru_mask.py. K copies are delayed by round(k · 128 / K)
+  samples, run in one batch, shifted back and averaged before the rms_norm peak cap. K = 1 is the default and is
+  bit-identical to the code before the change (checked against HEAD on 20 validation files).
+  Configs: configs/dl/gru_v8p2z10a_tta{2,4}.yaml.
+- K pick on the dev sets (rule fixed beforehand: higher mean of the three; a tie within 0.0005 picks K = 2), from
+  logs/r2_tta_dev.txt:
+
+  | set | K = 2 | K = 4 |
+  |---|---|---|
+  | gen_unseen2_dev | 2.8900 | 2.8823 |
+  | gen_unseen_dev | 3.1787 | 3.1815 |
+  | gen_multi_dev | 2.7438 | 2.7484 |
+  | mean | 2.9375 | 2.9374 |
+
+  The means tie, so **K = 2**. Paired K4 − K2 on gen_unseen2_dev is −0.0077 (z −2.5).
+- Gate: tta2 vs z10a, paired, stricter rule for an imported idea (primary z ≥ 2.5).
+
+  | set | tta2 | z10a | Δ (z) |
+  |---|---|---|---|
+  | validation | 3.6962 | 3.6920 | +0.0042 (1.0) |
+  | val_remix | 3.5575 | 3.5492 | +0.0082 (1.7) |
+  | G_unseen_test | 3.3142 | 3.3066 | +0.0077 (2.8) |
+  | G_unseen2_test | 2.9550 | 2.9493 | +0.0057 (1.8) |
+  | G_multi_test | 2.8906 | 2.8997 | −0.0090 (−1.9) |
+  | **pooled primary (820)** | | | **+0.0035 (z 1.81 < 2.5): FAIL** |
+
+  The probe is flat: 3.6962 at −30 / −20 / −10 / 0 dB.
+- G_low was stopped after 86 / 328 files: the background queue was killed for low memory, and the run was then dropped
+  as moot. The CPU timing for 483 files was dropped too. In eval.py, enhancement takes 0.375 s per file with K = 2
+  against about 0.2 s without TTA.
+- **Decision:** not promoted. r2-prep, r2-ready, configs/submission.yaml and the submission repo are unchanged. The
+  option stays in the exp/r2-ext code with default off.
+
+### v3 (16 synthetic noise kinds) and stress set (7 types): information only, not used for gating
+Sets: scripts/gen/make_v3_sets.py (port of the teammate's generator, attributed) and scripts/gen/make_stress_set.py,
+built from the validation clean files. Full breakdown: logs/r2_v3_report.txt (`python scripts/gen/r2_v3_report.py
+gru_v8p2z9b gru_v8p2z10a`).
+
+Overall, z9b → z10a:
+
+| set | z9b | z10a | paired Δ |
+|---|---|---|---|
+| v3_test (328) | 3.0063 | 3.0919 | +0.086 (z 5.5) |
+| stress (280) | 2.9749 | 3.0166 | +0.042 (z 4.8) |
+
+Every SNR band improves.
+
+**Weakest v3 kinds for z10a:**
+
+| kind | PESQ |
+|---|---|
+| babble | 2.53 |
+| rain | 2.65 |
+| AM pink | 2.76 |
+| low band | 2.77 |
+| speech-shaped | 2.78 |
+| music-like | 2.85 (the only v3 kind with a negative Δ, −0.009) |
+
+So the weak spots are **speech-like and modulated noise**.
+
+**Tonal kinds are not z10a's weak spot:**
+
+| kind | PESQ |
+|---|---|
+| hum | 3.05 |
+| siren | 3.01 |
+| beeps | 3.94 |
+
+This differs from the teammate's e32 profile.
+
+**z9b → z10a on v3:**
+- Largest gain: violet noise, 2.88 → 3.70 (+0.82, z 5.3).
+- Reverberant noise: 3.01, against 3.17 dry.
+- At −10 dB: 1.93.
+
+**Weakest stress types for z10a:**
+
+| type | PESQ | Δ vs z9b |
+|---|---|---|
+| very low SNR (−15 / −10 dB) | 1.91 (−15 dB alone 1.70) | |
+| two noises | 2.80 | |
+| telephone band | 3.11 | −0.015, z −0.7 (the only stress regression) |
+
+Notes:
+- Quiet input (−45 dBFS) scores 3.37 for z10a, close to the other types: rms_norm keeps the model level-invariant.
+- The course SNR of the quiet type is −12.6 dB because the output stays at the normalised level; that is the SNR
+  metric's scale dependence, not a defect.
+
+**Implication for exp/r2-aug:**
+- gru_v8p2z11b (synthetic babble) targets the weakest kind directly.
+- gru_v8p2z11a (synthetic noise + shape randomisation) targets coloured, modulated and band-limited noise.
+- v3 is not a clean test for z11a.
+
+### Report figures
+docs/figures/r2_final/{babble,broadband,tonal,impulsive,low_snr}.png come from scripts/gen/r2_final_figures.py, which
+takes the median-PESQ file per category. Each figure has a one-line note in docs/figures/r2_final/README.md.
+
+The figures show a long-standing artefact: a steady 0.47–0.66 kHz line in the enhanced output, also in speech pauses.
+- Level: −57 dBFS in a pause, against −36 dBFS for the file and −44.7 dBFS for the clean background.
+- Present in every model checked, from z3e to z10a.
+- It is only recorded here, not fixed.

@@ -1,0 +1,18 @@
+gru_v8p2z10a_tta2 (gru_mask) | val_remix n=328 | in-memory 16-bit | jobs=1 | 240.3s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+  all 328       0     3.5575    0.6388      2.1955 -14.8581 0.8801 -0.0258       -7.5258
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+        0.0000 82       0     3.0105    0.6866      1.8852 -15.2469 0.8224  0.1022        0.1022
+        5.0000 79       0     3.4682    0.6041      2.2806 -14.6285 0.8714 -0.0691       -5.0691
+       10.0000 88       0     3.7730    0.4284      2.3551 -14.9144 0.9014 -0.0196      -10.0196
+       15.0000 79       0     3.9744    0.3172      2.2547 -14.6214 0.9250 -0.1221      -15.1221
+
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+            easy 198       0     3.5877    0.6582      2.2554 -14.6495 0.8844 -0.0319       -7.6834
+            hard  48       0     3.5735    0.6929      2.2496 -15.2178 0.8791 -0.1702       -7.3577
+        moderate  82       0     3.4750    0.5532      2.0191 -15.1513 0.8703  0.0735       -7.2436

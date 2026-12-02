@@ -1,0 +1,5 @@
+babble: docs/figures/r2_final/babble.png gen_unseen2_test speaker015_utt01_seg0011_gu21 wham:loc25 0 dB PESQ 1.067 -> 2.643 SNR 0.04 dB (n 20)
+broadband: docs/figures/r2_final/broadband.png validation speaker040_utt01_seg0018 NOISEX-92:broadband_noise 5 dB PESQ 1.110 -> 3.233 SNR 0.15 dB (n 10)
+tonal: docs/figures/r2_final/tonal.png gen_unseen2_test speaker015_utt01_seg0007_gu20 us8k:siren 0 dB PESQ 1.086 -> 2.930 SNR 0.45 dB (n 12)
+impulsive: docs/figures/r2_final/impulsive.png gen_unseen_test speaker016_utt01_seg0018_gu0 esc50:can_opening 5 dB PESQ 1.228 -> 3.018 SNR -0.06 dB (n 17)
+low_snr: docs/figures/r2_final/low_snr.png gen_low speaker016_utt02_seg0005_gl1 Nonspeech:wind -10 dB PESQ 1.045 -> 1.800 SNR 0.02 dB (n 164)
