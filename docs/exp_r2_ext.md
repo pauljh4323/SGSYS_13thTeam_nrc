@@ -552,3 +552,74 @@ Paired z9b − zw80: **+0.096 ± 0.018 (z 10.8)**; FSD50K +0.129, US8K +0.076, W
   - tests/test_ext_mix.py still passes, and the z6 package still loads.
 - Notebook: package nrc_ext_z10, three selection sets copied. Account A sets `CONFIGS = ['configs/dl/gru_v8p2z10a.yaml']`
   and account B sets `['configs/dl/gru_v8p2z10b.yaml']`. About 6 h each on a T4 if neither stops early.
+
+### Results 2026-12-02: gru_v8p2z10a promoted, gru_v8p2z10b passes but is dominated
+Rule revised before any z10 result was seen (CLAUDE.md, commit d20a33a): primary = pooled paired PESQ delta vs the
+candidate over G_unseen_test + G_unseen2_test + G_multi_test (820 files) > 0 with z >= 2; secondary = validation
+>= -0.03, val_remix >= -0.02, G_low >= -0.03, probe flat; cumulative floor vs z3e unchanged. G_low moved from the primary
+pool to a secondary guard because the hidden set is all unseen noise at moderate SNR (docs/leaderboard.md calibration).
+
+Weights (both load with `weights_only=True` and `load_weights`, committed b9310fe; 9,203,479 float params, 35.12 MiB):
+- z10a `3fdc2f4721db3ee3015ed74ad37e8f121c0b1a6b9d4631a8abb4aaf99f889579`
+- z10b `e0f2fdb0059a80a769168326f54191449e8fde8b3683970f35e16d9fca766158`
+
+Training (logs/train_log_v8p2z10{a,b}.csv: epochs contiguous, step +81 per row, 0 dropped / non-finite PESQ rows,
+37.0 / 38.1 s per training epoch on T4). Epoch 0 = z9b: validation 3.6819, G_unseen_dev 3.1337, G_multi_dev 2.6907,
+G_unseen2_dev 2.8347 (eval.py at b9310fe), sel 3.0853.
+
+| run | best epoch | stopped | sel | val | G_unseen_dev | G_multi_dev | G_unseen2_dev | train64 | gap |
+|---|---|---|---|---|---|---|---|---|---|
+| z10a (ext share 0.6) | 202 | 242 (early stop) | 3.1233 (+0.038) | 3.6920 (+0.010) | 3.1761 (+0.042) | 2.7403 (+0.050) | 2.8850 (+0.050) | 3.9295 | 0.238 |
+| z10b (ext share 0.8) | 116 | 156 (early stop) | 3.1127 (+0.027) | 3.6773 (−0.005) | 3.1666 (+0.033) | 2.7171 (+0.026) | 2.8897 (+0.055) | 3.8819 | 0.205 |
+
+z10a kept improving slowly until epoch 202, then 20 val points without a new best; z10b peaked at epoch 116. All
+gains are on the three gen dev sets; validation is flat.
+
+Metrics: eval.py (`--jobs 1 --resume`, rms_norm), rows at b9310fe (driver logs/r2_z10e/run.sh, not committed). The
+known native pesq segfault (noisy reference, G_low) hit z10a gen_low once and z10b gen_low twice; resumed, every set
+has 0 PESQ failures. Paired analysis: `python scripts/gen/r2_z10_paired.py test gru_v8p2z10a gru_v8p2z10b` >
+logs/r2_z10_paired.txt.
+
+| set | z9b | z10a | Δ z10a ± SE (z) | z10b | Δ z10b ± SE (z) |
+|---|---|---|---|---|---|
+| validation | 3.6819 / 0.55 | 3.6920 / −0.01 | +0.0101 ± 0.0055 (+1.8) | 3.6773 / 0.11 | −0.0046 ± 0.0051 (−0.9) |
+| val_remix | 3.5346 / 0.48 | 3.5492 / −0.02 | +0.0146 ± 0.0062 (+2.3) | 3.5368 / 0.08 | +0.0022 ± 0.0056 (+0.4) |
+| G_unseen_test (328) | 3.2660 / 0.46 | 3.3066 / −0.03 | +0.0406 ± 0.0065 (+6.2) | 3.3065 / 0.09 | +0.0405 ± 0.0067 (+6.0) |
+| G_unseen2_test (328) | 2.8980 / 0.31 | 2.9493 / 0.05 | +0.0513 ± 0.0062 (+8.3) | 2.9421 / 0.14 | +0.0441 ± 0.0070 (+6.3) |
+| G_multi_test (164) | 2.8542 / 0.30 | 2.8997 / 0.04 | +0.0454 ± 0.0094 (+4.9) | 2.8896 / 0.12 | +0.0353 ± 0.0091 (+3.9) |
+| G_low (328) | 2.3085 / 0.19 | 2.3445 / 0.04 | +0.0360 ± 0.0106 (+3.4) | 2.3278 / 0.09 | +0.0193 ± 0.0096 (+2.0) |
+| **pooled primary (820)** | 3.0364 | **3.0823** | **+0.0459 ± 0.0040 (+11.3)** | 3.0774 | **+0.0409 ± 0.0043 (+9.6)** |
+| probe −30/−20/−10/0 dB | 3.6819 × 4 | 3.6920 × 4 (range 0) | | 3.6773 × 4 (range 0) | |
+| main.py CPU, 164 val files (mean r2-r3) | 100.8 s | 96.5 s | | 91.8 s | |
+
+CPU (logs/cpu_time_r2_v8p2z10.log): the three models alternated in one session on AC power, 3 rounds (r1 warm-up). The
+machine was loaded (66-117 s for the same architecture, 9.20M params), so the models run at the same speed (~0.6 s per
+file here, far below 180 s per 164 files).
+
+Per corpus (Δ vs z9b, z10a / z10b): G_unseen2_test WHAM! 2.723 → 2.785 / 2.777 (+0.062 z 5.1 / +0.054 z 4.0), FSD50K
++0.051 (z 5.5) / +0.040 (z 3.8), US8K +0.041 (z 3.9) / +0.039 (z 3.1); G_unseen_test DEMAND +0.010 (z 1.2) / +0.028
+(z 3.0), ESC-50 +0.064 (z 4.6) / +0.042 (z 3.0), MUSAN +0.048 (z 4.7) / +0.053 (z 4.6); G_multi_test D+E +0.026 /
++0.019, D+M +0.048 / +0.052, E+M +0.063 / +0.035.
+Per SNR (z10a): G_unseen +0.057 / +0.035 / +0.028 / +0.043 at −5 / 0 / 5 / 10 dB; G_unseen2 +0.067 / +0.053 / +0.056 /
++0.030; G_low +0.048 (z 3.0) / +0.024 (z 1.7) at −10 / −5 dB (z9b had no gain at −10 dB over z8w); validation −0.009 /
++0.009 / +0.018 / +0.008 at 0 / 5 / 10 / 15 dB.
+Reading: the broader noise pool helps on every unseen-noise set, including the old DEMAND / ESC-50 / MUSAN corpora it
+already had (the new corpora add babble, traffic and machinery variety). WHAM! babble gains most but stays the weakest
+corpus (2.785). The higher external share (z10b, 0.8) is not better: it loses ~0.01 on validation / val_remix and
+~0.007-0.017 on G_unseen2 / G_multi / G_low; 0.6 keeps more challenge noise in the mix.
+SNR (auxiliary) drops further (validation 0.55 → −0.01 dB for z10a); as for z9b this reflects alignment under
+rms_norm, not noise level, and is not a ranking criterion.
+
+#### Rule (CLAUDE.md round 2 revised 2026-12-02, vs gru_v8p2z9b, plus the cumulative floor vs gru_v8p2z3e)
+| criterion | z10a | z10b |
+|---|---|---|
+| primary: pooled Δ (G_unseen + G_unseen2 + G_multi) > 0, z ≥ 2 | pass (+0.046, z 11.3) | pass (+0.041, z 9.6) |
+| validation Δ ≥ −0.03 | pass (+0.010) | pass (−0.005) |
+| val_remix Δ ≥ −0.02 | pass (+0.015) | pass (+0.002) |
+| G_low Δ ≥ −0.03 | pass (+0.036) | pass (+0.019) |
+| probe flat | pass (range 0) | pass (range 0) |
+| floor: validation ≥ 3.60 / val_remix ≥ 3.46 | pass (3.6920 / 3.5492) | pass (3.6773 / 3.5368) |
+| **decision** | **promoted** (highest pooled primary mean 3.0823) | passes, not chosen (3.0774) |
+
+WiSE-FT: not applicable (it is only for a model that passes the primary but fails a secondary condition or the floor;
+both pass everything).

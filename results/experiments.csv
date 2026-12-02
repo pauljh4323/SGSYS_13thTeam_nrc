@@ -220,3 +220,16 @@ date,git_hash,config,method,pesq_mean,pesq_0db,pesq_5db,pesq_10db,pesq_15db,si_s
 2026-12-01,a50d552-dirty,submission,gru_mask,3.6819,3.0610,3.4966,3.7462,3.9108,-8.984,split=validation n=164 failed=0 snr=0.553 stoi=0.8999 clipped=0 src=pred | e2e main.py outputs
 2026-12-02,1e23763,gru_v8p2z9b,gru_mask,2.8980,2.6724,3.2003,3.5742,nan,-12.152,split=gen_unseen2_test n=328 failed=0 snr=0.313 stoi=0.7980 clipped=0 src=mem16 pesq@-5dB=2.1451
 2026-12-02,1e23763,gru_v8p2zw80,gru_mask,2.8019,2.5901,3.0766,3.4801,nan,-5.542,split=gen_unseen2_test n=328 failed=0 snr=0.703 stoi=0.7974 clipped=0 src=mem16 pesq@-5dB=2.0608
+2026-12-02,b9310fe,gru_v8p2z9b,gru_mask,2.8347,2.7084,3.0754,3.4688,nan,-12.287,split=gen_unseen2_dev n=328 failed=0 snr=0.308 stoi=0.7890 clipped=0 src=mem16 pesq@-5dB=2.0862 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10a,gru_mask,3.6920,3.0520,3.5059,3.7639,3.9192,-14.965,split=validation n=164 failed=0 snr=-0.007 stoi=0.8979 clipped=0 src=mem16 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10a,gru_mask,3.5492,3.0124,3.4485,3.7575,3.9751,-14.853,split=val_remix n=328 failed=0 snr=-0.024 stoi=0.8796 clipped=0 src=mem16 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10a,gru_mask,3.3066,3.1514,3.5940,3.7966,nan,-16.517,split=gen_unseen_test n=328 failed=0 snr=-0.025 stoi=0.8551 clipped=0 src=mem16 pesq@-5dB=2.6843 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10a,gru_mask,2.9493,2.7251,3.2562,3.6040,nan,-16.278,split=gen_unseen2_test n=328 failed=0 snr=0.054 stoi=0.8019 clipped=0 src=mem16 pesq@-5dB=2.2120 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10a,gru_mask,2.8997,2.8997,nan,nan,nan,-16.402,split=gen_multi_test n=164 failed=0 snr=0.042 stoi=0.8128 clipped=0 src=mem16 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10a,gru_mask,2.3445,nan,nan,nan,nan,-18.539,split=gen_low n=328 failed=0 snr=0.036 stoi=0.7141 clipped=0 src=mem16 pesq@-10dB=2.1234 pesq@-5dB=2.5656 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,3.6773,3.0599,3.5047,3.7380,3.9001,-13.262,split=validation n=164 failed=0 snr=0.106 stoi=0.8992 clipped=0 src=mem16 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,3.5368,2.9974,3.4434,3.7439,3.9596,-13.896,split=val_remix n=328 failed=0 snr=0.085 stoi=0.8803 clipped=0 src=mem16 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,3.3065,3.1503,3.5865,3.7862,nan,-14.002,split=gen_unseen_test n=328 failed=0 snr=0.094 stoi=0.8574 clipped=0 src=mem16 pesq@-5dB=2.7029 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,2.9421,2.7310,3.2487,3.6066,nan,-14.276,split=gen_unseen2_test n=328 failed=0 snr=0.137 stoi=0.8042 clipped=0 src=mem16 pesq@-5dB=2.1823 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,2.8896,2.8896,nan,nan,nan,-13.961,split=gen_multi_test n=164 failed=0 snr=0.119 stoi=0.8139 clipped=0 src=mem16 | exp/r2-ext z10 batch
+2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,2.3278,nan,nan,nan,nan,-16.807,split=gen_low n=328 failed=0 snr=0.092 stoi=0.7096 clipped=0 src=mem16 pesq@-10dB=2.0972 pesq@-5dB=2.5584 | exp/r2-ext z10 batch
