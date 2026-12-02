@@ -35,6 +35,25 @@ Still depends on the round-2 notice: every open question below; whether r2-prep 
 `r2-main` from `round1-final` (branch plan step 2); main's e2e_check stays classical-only (no ROUND setting) until round 1 closes;
 and whether README / submissions.md need a round-2 submission row (only after the team confirms a submission).
 
+## Status 2026-12-02: r2-prep submission -> gru_v8p2z10a (z9b + 6-corpus external noise, share 0.6) + rms_norm (tag r2-ready moved)
+- Rule revised before the z10 results (CLAUDE.md): primary = pooled paired delta vs the candidate over G_unseen_test +
+  G_unseen2_test + G_multi_test (820) > 0, z >= 2 (the hidden set is all unseen noise); G_low becomes a secondary guard
+  (>= -0.03); validation / val_remix bounds and the floor vs z3e unchanged.
+- gru_v8p2z10a = gru_v8p2z9b fine-tuned with the same recipe on nrc_ext_z10 (DEMAND / ESC-50 / MUSAN + WHAM! /
+  UrbanSound8K / FSD50K-eval train_pool, external noise share 0.6, corpus uniform), seed 15; selection adds
+  gen_unseen2_dev. Best epoch 202, early stop 242 (sel 3.1233 vs 3.0853 at epoch 0). Same architecture (9,202,965 params,
+  35.1 MiB). Inference code unchanged.
+- vs z9b (paired, eval.py rows b9310fe on exp/r2-ext):
+  - pooled primary (820): +0.0459 ± 0.0040 (z 11.3); G_unseen_test +0.041 (z 6.2), G_unseen2_test +0.051 (z 8.3; WHAM!
+    +0.062), G_multi_test +0.045 (z 4.9); G_low +0.036 (z 3.4);
+  - validation 3.6920 (+0.010), val_remix 3.5492 (+0.015); probe 3.692 at all four levels; SNR 0.55 -> -0.01 dB (auxiliary).
+  - cumulative floor vs z3e: pass.
+  - z10b (share 0.8, seed 16): pooled +0.0409 (z 9.6), passes every condition, lower pooled mean (3.0774 vs 3.0823).
+    No WiSE-FT blend was needed.
+- Promotion via promote/r2-v8p2z10a brings weights/gru_v8p2z10a.pt, configs/dl/gru_v8p2z10a.yaml and the z10 entries of
+  docs/external_data.md / docs/references.md. CPU: same speed as z9b (logs/cpu_time_r2_v8p2z10.log). Fallbacks:
+  gru_v8p2z9b and gru_v5b.
+
 ## Status 2026-12-01: r2-prep submission -> gru_v8p2z9b (z8w + polar complex mask, phase + gain heads) + rms_norm (tag r2-ready moved)
 - gru_v8p2z9b = gru_v8p2z8w with two zero-initialised heads (out_phase, out_gain: Linear(2H -> F)) giving the polar mask
   M = m * g * exp(j phi), phi = pi tanh(.), g = 1 + 0.5 tanh(.) in (0.5, 1.5); function-preserving at init (max |diff| 0 on

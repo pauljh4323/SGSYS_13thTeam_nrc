@@ -62,6 +62,7 @@ Overlap: `scripts/gen/check_overlap_new.py` (log logs/gen_overlap_new.txt).
 ### Use per split (z10)
 - **Training:** the `{wham,us8k,fsd50k}_train_pool.txt` lists, minus the excluded files, form the noise in `nrc_ext_z10`,
   together with the z6 contents (LibriSpeech subset, DEMAND / ESC-50 / MUSAN train_pool).
+- **Round-2 submission:** gru_v8p2z10a (promoted 2026-12-02) was trained on this package (external noise share 0.6).
 - **Model selection:** gen_unseen2_dev, built from the new gen_dev lists (seed 2028), alongside validation,
   gen_unseen_dev and gen_multi_dev.
 - **Never used in training or selection:** the new gen_test lists and G_unseen2_test (seed 2027).
