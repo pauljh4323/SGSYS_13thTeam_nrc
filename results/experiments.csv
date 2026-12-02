@@ -233,3 +233,4 @@ date,git_hash,config,method,pesq_mean,pesq_0db,pesq_5db,pesq_10db,pesq_15db,si_s
 2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,2.9421,2.7310,3.2487,3.6066,nan,-14.276,split=gen_unseen2_test n=328 failed=0 snr=0.137 stoi=0.8042 clipped=0 src=mem16 pesq@-5dB=2.1823 | exp/r2-ext z10 batch
 2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,2.8896,2.8896,nan,nan,nan,-13.961,split=gen_multi_test n=164 failed=0 snr=0.119 stoi=0.8139 clipped=0 src=mem16 | exp/r2-ext z10 batch
 2026-12-02,b9310fe,gru_v8p2z10b,gru_mask,2.3278,nan,nan,nan,nan,-16.807,split=gen_low n=328 failed=0 snr=0.092 stoi=0.7096 clipped=0 src=mem16 pesq@-10dB=2.0972 pesq@-5dB=2.5584 | exp/r2-ext z10 batch
+2026-12-02,45ccf0a,submission,gru_mask,3.6920,3.0520,3.5059,3.7639,3.9192,-14.965,split=validation n=164 failed=0 snr=-0.007 stoi=0.8979 clipped=0 src=pred | e2e main.py outputs
