@@ -559,7 +559,7 @@ candidate over G_unseen_test + G_unseen2_test + G_multi_test (820 files) > 0 wit
 >= -0.03, val_remix >= -0.02, G_low >= -0.03, probe flat; cumulative floor vs z3e unchanged. G_low moved from the primary
 pool to a secondary guard because the hidden set is all unseen noise at moderate SNR (docs/leaderboard.md calibration).
 
-Weights (both load with `weights_only=True` and `load_weights`, committed b9310fe; 9,203,479 float params, 35.12 MiB):
+Weights (both load with `weights_only=True` and `load_weights`, committed b9310fe; 9,202,965 params, 35.12 MiB; promoted z10a = r2-prep 00b339b, submission repo 2056357):
 - z10a `3fdc2f4721db3ee3015ed74ad37e8f121c0b1a6b9d4631a8abb4aaf99f889579`
 - z10b `e0f2fdb0059a80a769168326f54191449e8fde8b3683970f35e16d9fca766158`
 
