@@ -38,6 +38,17 @@ exp/r2-ext ext_mix (gru_v8p2z6a/b; default None = off, no draws). Every sample i
   file uniform, random offset, looped if short) with probability p_ext_noise, else a challenge train noise (valid, other file than the clean, random circular shift); with
   probability p_second a second noise from a different source, drawn the same way, at U(second_rel_db) dB relative
   to the first; the total noise is scaled to SNR U(snr_db) against the clean; then the peak guard and rms_norm.
+exp/r2-aug ext_mix noise options (gru_v8p2z11a/b; each key absent or 0 = off, no extra draws, so the RNG stream and
+the batches equal the version without them). Inside each noise draw (first and second noise alike):
+- p_babble: synthetic babble, 3-8 utterances (each a LibriSpeech package utterance with probability 0.5, random 3 s
+  crop, else a challenge train clean file, random circular shift), never of the target utterance's speaker (same
+  corpus: LibriSpeech speaker id / challenge "speakerNNN"), each at unit RMS, summed;
+- p_syn: synthetic noise nrc.data.synth.synth_noise (coloured, hum, beeps, sweeps, sirens, clicks; random parameters);
+- otherwise the draw above (external / challenge noise);
+- p_shape: noise spectral-shape randomisation nrc.data.synth.shape_eq (3-6 band smooth random EQ within +-12 dB),
+  applied to every non-babble noise with this probability.
+One uniform picks babble / synthetic / the original draw when p_babble + p_syn > 0; then one uniform for p_shape when
+p_shape > 0.
 All randomness comes from the numpy Generator passed in, so batches are reproducible.
 """
 from __future__ import annotations
@@ -50,6 +61,7 @@ import pandas as pd
 from scipy.signal import firwin, kaiserord, resample_poly, sosfilt
 
 from ..io import read_row
+from .synth import shape_eq, synth_noise
 
 RMS_EPS = 1e-6   # = nrc.methods.gru_mask.RMS_EPS (rms_norm denominator floor)
 SPEED_DEN = 200   # speed factor resolution 1/200: 41 factors in [0.9, 1.1] (40 cached filters, ~7 MB),
@@ -129,6 +141,7 @@ class RemixData:
                  p_speed: float = 0.0, speed_range=(0.9, 1.1), p_eq: float = 0.0, eq_low_hz=(150.0, 500.0),
                  eq_high_hz=(2000.0, 5000.0), eq_gain_db=(-6.0, 6.0), ext_mix: dict | None = None):
         self.ext = None
+        self.speakers = None  # challenge train speaker per row (from_manifest); babble excludes the target speaker
         if ext_mix is not None:
             self._init_ext(dict(ext_mix), p_dm)
         self.rms_norm_target = None if rms_norm_target is None else float(rms_norm_target)
@@ -201,7 +214,9 @@ class RemixData:
         if noise_check_csv is not None and Path(noise_check_csv).is_file():
             chk = pd.read_csv(noise_check_csv).set_index("segment_id")["valid"]
             noise_ok = df.segment_id.map(chk).fillna(True).astype(bool).to_numpy()
-        return cls(clean, noisy, noise_ok, **kw)
+        obj = cls(clean, noisy, noise_ok, **kw)
+        obj.speakers = df.segment_id.astype(str).str.split("_").str[0].to_numpy()
+        return obj
 
     def sample(self, rng: np.random.Generator, info: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
         """Return one (clean, noisy) float32 pair. `info` (tests): dynamic-mixing draws are written into it."""
@@ -264,7 +279,7 @@ class RemixData:
 
     # ------------------------------------------------------------------ ext_mix (exp/r2-ext, gru_v8p2z6a/b)
     EXT_KEYS = ("package", "pool", "p_libri", "p_ext_noise", "snr_db", "p_second", "second_rel_db", "crop_tries",
-                "crop_min_rel_rms", "corpora")
+                "crop_min_rel_rms", "corpora", "p_syn", "p_shape", "p_babble")
 
     def _init_ext(self, cfg: dict, p_dm: float) -> None:
         unknown = set(cfg) - set(self.EXT_KEYS)
@@ -284,8 +299,16 @@ class RemixData:
         self.ext_snr_db, self.ext_rel_db = tuple(cfg.get("snr_db", (-10.0, 20.0))), tuple(cfg.get("second_rel_db",
                                                                                                     (-10.0, 0.0)))
         self.ext_crop_tries, self.ext_crop_rel = int(cfg.get("crop_tries", 5)), float(cfg.get("crop_min_rel_rms", 0.1))
+        self.ext_p_syn, self.ext_p_shape = float(cfg.get("p_syn", 0.0)), float(cfg.get("p_shape", 0.0))
+        self.ext_p_babble = float(cfg.get("p_babble", 0.0))
+        if self.ext_p_syn + self.ext_p_babble > 1.0:
+            raise ValueError(f"ext_mix p_syn + p_babble must be <= 1, got {self.ext_p_syn} + {self.ext_p_babble}")
+        self.ext_libri_spk = (np.array([str(r.get("speaker", k)) for k, r in enumerate(pool.clean.rows)])
+                              if self.ext_p_babble > 0 else None)
+        self.last_babble = None  # tests: [(source, speaker), ...] of the last babble draw
         for name, p in (("p_libri", self.ext_p_libri), ("p_ext_noise", self.ext_p_noise),
-                        ("p_second", self.ext_p_second)):
+                        ("p_second", self.ext_p_second), ("p_syn", self.ext_p_syn), ("p_shape", self.ext_p_shape),
+                        ("p_babble", self.ext_p_babble)):
             if not 0.0 <= p <= 1.0:
                 raise ValueError(f"ext_mix {name} must be in [0, 1], got {p}")
         for name, r in (("snr_db", self.ext_snr_db), ("second_rel_db", self.ext_rel_db)):
@@ -296,6 +319,9 @@ class RemixData:
         """Random utterance, random 3 s crop; a crop quieter than crop_min_rel_rms x the utterance RMS is redrawn
         (same utterance, up to crop_tries crops; the last one is kept)."""
         k = int(rng.integers(len(self.ext.clean)))
+        return self._crop_utt(rng, k), k
+
+    def _crop_utt(self, rng: np.random.Generator, k: int) -> np.ndarray:
         u, L = self.ext.clean.get(k), self.length
         thr = self.ext_crop_rel * self.ext.clean_rms[k]
         for _ in range(self.ext_crop_tries):
@@ -303,13 +329,60 @@ class RemixData:
             c = np.asarray(u[o:o + L], np.float64) / 32768.0
             if np.sqrt(np.mean(c ** 2)) >= thr:
                 break
-        return c, k
+        return c
 
-    def _ext_noise(self, rng: np.random.Generator, clean_i: int | None, exclude: tuple | None):
-        """One noise excerpt (float64, self.length) and its source key ("ch", j) / ("ext", k)."""
+    def _target_speaker(self, src: tuple) -> tuple:
+        if src[0] == "libri":
+            return ("libri", self.ext_libri_spk[src[1]] if self.ext_libri_spk is not None else None)
+        return ("ch", self.speakers[src[1]] if self.speakers is not None else f"row{src[1]}")
+
+    def _babble(self, rng: np.random.Generator, target: tuple | None) -> np.ndarray:
+        """3-8 utterances of speakers other than the target's, each at unit RMS, summed (float64, self.length)."""
+        L, z, used = self.length, np.zeros(self.length), []
+        ch_spk = self.speakers if self.speakers is not None else np.array([f"row{j}" for j in range(len(self))])
+        for _ in range(int(rng.integers(3, 9))):
+            for _try in range(20):
+                if rng.random() < 0.5:
+                    k = int(rng.integers(len(self.ext.clean)))
+                    spk = ("libri", self.ext_libri_spk[k])
+                    if spk == target:
+                        continue
+                    u = self._crop_utt(rng, k)
+                else:
+                    j = int(rng.integers(len(self)))
+                    spk = ("ch", ch_spk[j])
+                    if spk == target:
+                        continue
+                    u = np.roll(self.clean[j], int(rng.integers(L))).astype(np.float64)
+                r = float(np.sqrt(np.mean(u ** 2)))
+                if r > 0:
+                    z += u / r
+                    used.append(spk)
+                    break
+        self.last_babble = used
+        return z
+
+    def _ext_noise(self, rng: np.random.Generator, clean_i: int | None, exclude: tuple | None,
+                   target: tuple | None = None):
+        """One noise excerpt (float64, self.length) and its source key ("ch", j) / ("ext", k) / ("syn", kind) /
+        ("babble", None)."""
         L = self.length
         for _ in range(8):
-            if rng.random() < self.ext_p_noise:
+            new = None
+            if self.ext_p_babble + self.ext_p_syn > 0:
+                r = rng.random()
+                new = "babble" if r < self.ext_p_babble else "syn" if r < self.ext_p_babble + self.ext_p_syn else None
+            if new == "babble":
+                key = ("babble", None)
+                if key == exclude:
+                    continue
+                n = self._babble(rng, target)
+            elif new == "syn":
+                n, kind = synth_noise(rng, L)
+                key = ("syn", kind)
+                if key == exclude:
+                    continue
+            elif rng.random() < self.ext_p_noise:
                 corp = self.ext.corpora[int(rng.integers(len(self.ext.corpora)))]
                 k = int(rng.choice(self.ext.noise_by_corpus[corp]))
                 key = ("ext", k)
@@ -325,6 +398,8 @@ class RemixData:
                 j = self._draw_other(rng, ex)
                 key = ("ch", j)
                 n = np.roll(self.noise[j], int(rng.integers(L))).astype(np.float64)
+            if self.ext_p_shape > 0 and new != "babble" and rng.random() < self.ext_p_shape:
+                n = shape_eq(rng, n)
             if float(np.mean(n ** 2)) > 0:
                 return n, key
         raise RuntimeError("ext_mix: 8 silent noise draws in a row")
@@ -337,17 +412,18 @@ class RemixData:
             i = int(rng.integers(len(self)))
             c, src = self.clean[i].astype(np.float64), ("ch", i)
         c = self._clean_aug(c, rng, info)
-        n, n1 = self._ext_noise(rng, i, None)
+        tgt = self._target_speaker(src) if self.ext_p_babble > 0 else None
+        n, n1 = self._ext_noise(rng, i, None, tgt)
         n2, rel = None, None
         if rng.random() < self.ext_p_second:
-            m2, n2 = self._ext_noise(rng, i, n1)
+            m2, n2 = self._ext_noise(rng, i, n1, tgt)
             rel = rng.uniform(*self.ext_rel_db)
             n = n + m2 * np.sqrt(float(np.mean(n ** 2)) / float(np.mean(m2 ** 2)) * 10 ** (rel / 10))
         snr = rng.uniform(*self.ext_snr_db)
         pc, pn = float(np.mean(c ** 2)), float(np.mean(n ** 2))
         scale = np.sqrt(pc / (pn * 10 ** (snr / 10))) if pn > 0 and pc > 0 else 1.0
         if info is not None:
-            info.update(clean_src=src, noise=n1, noise2=n2, rel_db=rel, snr_db=snr)
+            info.update(clean_src=src, noise=n1, noise2=n2, rel_db=rel, snr_db=snr, target_speaker=tgt)
         return self._peak_guard(c, c + n * scale)
 
     def _remix_sample(self, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
