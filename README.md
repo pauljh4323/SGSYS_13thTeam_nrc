@@ -151,10 +151,10 @@ python main.py
 | 팀 | 13조 잡음처리반 |
 | 회차 | 2차 챌린지 (딥러닝 허용) |
 | 태그 / 커밋 | `[태그]` / `[커밋]` (제출 시 기입; 현재 후보 = 태그 `r2-ready`) |
-| 제출 모델 | `gru_v8p2z9b` + 입력 레벨 모드 `rms_norm` (`configs/submission.yaml`, `weights/gru_v8p2z9b.pt`): 직전 후보 `gru_v8p2z8w`(hidden 512, 크기 마스크)에 위상 회전 φ와 크기 보정 g ∈ (0.5, 1.5)를 내는 출력층 두 개를 더해(0으로 초기화, 함수 보존) 극좌표 복소 마스크 M = m · g · e^{jφ}로 바꾸고 같은 외부 음성·잡음으로 이어 학습한 가중치 |
+| 제출 모델 | `gru_v8p2z10a` + 입력 레벨 모드 `rms_norm` (`configs/submission.yaml`, `weights/gru_v8p2z10a.pt`): 직전 후보 `gru_v8p2z9b`(hidden 512, 극좌표 복소 마스크 M = m · g · e^{jφ})를 외부 잡음 코퍼스 6개(DEMAND, ESC-50, MUSAN + WHAM!, UrbanSound8K, FSD50K)로 넓힌 잡음 풀에서 같은 방법으로 이어 학습한 가중치 (구조·파라미터 수는 `gru_v8p2z9b`와 같음) |
 | Python / 설치 / 추론 | Python 3.12, `pip install -r requirements.txt`, `python main.py` (1·2·5절) |
-| 학습 계보 | `gru_v5b` → `gru_v8p2` → `gru_v8p2x` → `gru_v8p2y` → `gru_v8p2z2` → `gru_v8p2z3b` → `gru_v8p2z3d` → `gru_v8p2z3e` → `gru_v8p2z6a` (외부 데이터로 이어 학습); `gru_v8p2zw80` = 0.2 × `gru_v8p2z3e` + 0.8 × `gru_v8p2z6a`; `gru_v8p2z7w` = `gru_v8p2zw80`을 hidden 384로 넓혀 이어 학습; `gru_v8p2z8w` = `gru_v8p2z7w`를 hidden 512로 넓혀 이어 학습; 제출 `gru_v8p2z9b` = `gru_v8p2z8w`에 위상·크기 보정 출력층을 더해 이어 학습 (4절) |
-| Validation PESQ / SNR | **3.6819** / 0.55 dB (164개 파일, `main.py` 출력, `pesq==0.0.4` 광대역; 6절) |
+| 학습 계보 | `gru_v5b` → `gru_v8p2` → `gru_v8p2x` → `gru_v8p2y` → `gru_v8p2z2` → `gru_v8p2z3b` → `gru_v8p2z3d` → `gru_v8p2z3e` → `gru_v8p2z6a` (외부 데이터로 이어 학습); `gru_v8p2zw80` = 0.2 × `gru_v8p2z3e` + 0.8 × `gru_v8p2z6a`; `gru_v8p2z7w` = `gru_v8p2zw80`을 hidden 384로 넓혀 이어 학습; `gru_v8p2z8w` = `gru_v8p2z7w`를 hidden 512로 넓혀 이어 학습; `gru_v8p2z9b` = `gru_v8p2z8w`에 위상·크기 보정 출력층을 더해 이어 학습; 제출 `gru_v8p2z10a` = `gru_v8p2z9b`를 외부 잡음 코퍼스 6개로 이어 학습 (4절) |
+| Validation PESQ / SNR | **3.6920** / −0.01 dB (164개 파일, `main.py` 출력, `pesq==0.0.4` 광대역; 6절) |
 
 **제출 가중치 선택 이유** — 숨겨진 테스트에는 train/validation에 없는 잡음 종류가 포함되므로, 처음 보는 잡음에 대한 일반화를 가장 크게 올리면서
 챌린지 분포(validation, val_remix)의 손실은 정해 둔 범위 안에 두는 가중치를 골랐습니다.
@@ -183,41 +183,56 @@ python main.py
    `gru_v8p2z8w` 대비 대응 차이:
    - `gru_v8p2z9a` (위상만): 일반화 테스트 합산 +0.010 (z 2.35), validation +0.020, val_remix +0.014로 모든 조건을 만족했지만 `gru_v8p2z9b`보다 모든 세트에서 낮습니다.
    - `gru_v8p2z9b` (위상 + 크기 보정): 일반화 테스트 3개 세트 합산(820개) +0.029 (z 5.2). G_unseen_test +0.044 (z 5.3), G_multi_test +0.046 (z 4.2), G_low +0.007 (z 0.7).
-     validation +0.051 (z 8.1), val_remix +0.044 (z 7.5), 입력 레벨 네 단계에서 같은 PESQ로 네 조건과 누적 하한을 모두 만족해 제출 가중치로 골랐습니다.
+     validation +0.051 (z 8.1), val_remix +0.044 (z 7.5), 입력 레벨 네 단계에서 같은 PESQ로 네 조건과 누적 하한을 모두 만족해 직전 후보가 되었습니다.
      외부 잡음 코퍼스 세 개(DEMAND, ESC-50, MUSAN) 모두에서 올랐고 (+0.053 / +0.041 / +0.036), 혼합(WiSE-FT)은 필요하지 않았습니다.
      과목 정의 SNR은 0.94 → 0.55 dB로 내려갔습니다 (위상을 바꾸므로 출력 파형이 clean과 샘플 단위로 덜 맞음; PESQ는 모든 세트에서 오름).
+7. 숨겨진 테스트의 잡음은 모두 처음 보는 종류이고, 기존 외부 잡음(DEMAND, ESC-50, MUSAN)에는 바블(카페·식당)·교통·기계 잡음이 적었습니다.
+   그래서 잡음 코퍼스 세 개(WHAM!, UrbanSound8K, FSD50K eval)를 더하고 (파일·출처 단위로 학습/선택/평가 분할, 챌린지 잡음과 지문 일치 0개),
+   새 코퍼스의 평가 전용 분할로 G_unseen2_test (328개)를 만들었습니다. 결과를 보기 전에 2차 승격 규칙을 숨겨진 테스트에 맞게 바꿨습니다:
+   주 조건 = G_unseen_test + G_unseen2_test + G_multi_test (820개) 합산 차이 > 0, z ≥ 2; 보조 조건에 G_low 차이 ≥ −0.03 추가.
+   `gru_v8p2z9b`에서 시작해 외부 잡음 비율 0.6 (`gru_v8p2z10a`)과 0.8 (`gru_v8p2z10b`)로 이어 학습했습니다. `gru_v8p2z9b` 대비 대응 차이:
+   - `gru_v8p2z10b` (0.8): 합산 +0.041 (z 9.6), validation −0.005, val_remix +0.002로 모든 조건을 만족했지만 합산 평균이 `gru_v8p2z10a`보다 낮습니다 (3.0774 vs 3.0823).
+   - `gru_v8p2z10a` (0.6): 합산 +0.046 (z 11.3). G_unseen_test +0.041 (z 6.2), G_unseen2_test +0.051 (z 8.3), G_multi_test +0.045 (z 4.9), G_low +0.036 (z 3.4).
+     validation +0.010, val_remix +0.015, 입력 레벨 네 단계에서 같은 PESQ로 모든 조건과 누적 하한을 만족해 제출 가중치로 골랐습니다 (합산 평균 최고).
+     가장 약한 WHAM! 바블 잡음에서 +0.062 (z 5.1), 기존 코퍼스 ESC-50 +0.064, MUSAN +0.048에서도 올랐습니다. 혼합(WiSE-FT)은 필요하지 않았습니다.
    일반화 세트(`docs/r2_gen_suite.md`, `exp/r2-gen`)는 학습·선택에 쓰지 않은 잡음(gen_test 목록)과 학습 범위 밖 SNR로 만든 평가 전용 세트입니다. PESQ:
 
-| 모델 | validation (164) | val_remix (328) | G_unseen_test (외부 잡음, 328) | G_multi_test (외부 잡음 2종 합성, 164) | G_low (−5/−10 dB, 328) |
-|---|---|---|---|---|---|
-| `gru_v5b` | 2.696 | 2.517 | 1.914 | 1.339 | 1.465 |
-| `gru_v8p2z3d` + rms_norm | 3.636 | 3.487 | 2.832 | 2.226 | 2.307 |
-| `gru_v8p2z3e` + rms_norm (직전 제출 후보, 예비) | 3.653 | 3.496 | 2.835 | 2.240 | 2.311 |
-| `gru_v8p2z6a` + rms_norm (α = 1) | 3.618 | 3.469 | 3.188 | 2.756 | 2.283 |
-| `gru_v8p2zw80` + rms_norm (α = 0.8, 예비) | 3.639 | 3.491 | 3.173 | 2.741 | 2.306 |
-| `gru_v8p2z7` + rms_norm (hidden 256, 대조군) | 3.618 | 3.474 | 3.173 | 2.752 | 2.299 |
-| `gru_v8p2z7w` + rms_norm (hidden 384, 직전 제출, 예비) | 3.620 | 3.482 | 3.217 | 2.783 | 2.295 |
-| `gru_v8p2z8c` + rms_norm (hidden 384, 챌린지 잡음·낮은 SNR 확대) | 3.618 | 3.480 | 3.201 | 2.776 | 2.286 |
-| `gru_v8p2z8w` + rms_norm (hidden 512, 직전 후보, 예비) | 3.631 | 3.490 | 3.223 | 2.809 | 2.302 |
-| `gru_v8p2z9a` + rms_norm (hidden 512, 위상 마스크) | 3.651 | 3.505 | 3.240 | 2.814 | 2.307 |
-| **`gru_v8p2z9b` + rms_norm (hidden 512, 위상 + 크기 보정 마스크, 제출)** | **3.682** | **3.535** | **3.266** | **2.854** | **2.309** |
+| 모델 | validation (164) | val_remix (328) | G_unseen_test (외부 잡음, 328) | G_multi_test (외부 잡음 2종 합성, 164) | G_low (−5/−10 dB, 328) | G_unseen2_test (새 외부 잡음, 328) |
+|---|---|---|---|---|---|---|
+| `gru_v5b` | 2.696 | 2.517 | 1.914 | 1.339 | 1.465 | – |
+| `gru_v8p2z3d` + rms_norm | 3.636 | 3.487 | 2.832 | 2.226 | 2.307 | – |
+| `gru_v8p2z3e` + rms_norm (직전 제출 후보, 예비) | 3.653 | 3.496 | 2.835 | 2.240 | 2.311 | – |
+| `gru_v8p2z6a` + rms_norm (α = 1) | 3.618 | 3.469 | 3.188 | 2.756 | 2.283 | – |
+| `gru_v8p2zw80` + rms_norm (α = 0.8, 예비) | 3.639 | 3.491 | 3.173 | 2.741 | 2.306 | 2.802 |
+| `gru_v8p2z7` + rms_norm (hidden 256, 대조군) | 3.618 | 3.474 | 3.173 | 2.752 | 2.299 | – |
+| `gru_v8p2z7w` + rms_norm (hidden 384, 직전 제출, 예비) | 3.620 | 3.482 | 3.217 | 2.783 | 2.295 | – |
+| `gru_v8p2z8c` + rms_norm (hidden 384, 챌린지 잡음·낮은 SNR 확대) | 3.618 | 3.480 | 3.201 | 2.776 | 2.286 | – |
+| `gru_v8p2z8w` + rms_norm (hidden 512, 직전 후보, 예비) | 3.631 | 3.490 | 3.223 | 2.809 | 2.302 | – |
+| `gru_v8p2z9a` + rms_norm (hidden 512, 위상 마스크) | 3.651 | 3.505 | 3.240 | 2.814 | 2.307 | – |
+| `gru_v8p2z9b` + rms_norm (hidden 512, 위상 + 크기 보정 마스크, 직전 제출, 예비) | 3.682 | 3.535 | 3.266 | 2.854 | 2.309 | 2.898 |
+| `gru_v8p2z10b` + rms_norm (외부 잡음 6개, 비율 0.8) | 3.677 | 3.537 | 3.307 | 2.890 | 2.328 | 2.942 |
+| **`gru_v8p2z10a` + rms_norm (외부 잡음 6개, 비율 0.6, 제출)** | **3.692** | **3.549** | **3.307** | **2.900** | **2.345** | **2.949** |
 
 ### 외부 자료
 
 출처·버전·라이선스·분할·사용처 전체 기록은 `docs/external_data.md`에 있습니다. `main.py`는 외부 데이터를 읽지 않습니다 (추론 경로 밖).
-- **외부 데이터 (제출 모델 학습에 사용)**: `gru_v8p2z6a`, `gru_v8p2z7w`, `gru_v8p2z8w`와 제출 가중치 `gru_v8p2z9b`의 학습에 같은 방식으로 다음을 썼습니다 (`exp/r2-ext`).
+- **외부 데이터 (제출 모델 학습에 사용)**: `gru_v8p2z6a`, `gru_v8p2z7w`, `gru_v8p2z8w`, `gru_v8p2z9b`와 제출 가중치 `gru_v8p2z10a`의 학습에 같은 방식으로 다음을 썼습니다 (`exp/r2-ext`).
   - clean 음성: LibriSpeech train-clean-100 (Panayotov et al. 2015, https://www.openslr.org/12, CC BY 4.0)의 부분 집합 7,415개 발화 / 223명 / 22.59 h
     (길이 ≥ 3 s, WADA-SNR ≥ 30 dB, 챌린지 train·validation clean과 지문 일치 없음, 화자당 최대 40개). 학습 샘플의 50 %에서 챌린지 train clean 대신 사용.
   - 잡음: DEMAND (CC BY-SA 3.0), ESC-50 (CC BY-NC 3.0), MUSAN noise (CC BY 4.0)의 **train_pool** 분할만 (`splits/gen/*_train_pool.txt`, 1,987개 파일).
     학습 샘플의 60 %에서 챌린지 train 잡음 대신 사용, SNR U(−10, 20) dB.
-  - 분할과 용도: train_pool = 학습, gen_dev (gen_unseen_dev, gen_multi_dev) = 체크포인트 선택과 α 선택, gen_test (G_unseen_test, G_multi_test, G_low) = 최종 승격 판정 전용 (학습·선택에 사용하지 않음).
+  - 잡음 (`gru_v8p2z10a`에서 추가): WHAM! noise (Wichern et al. 2019, CC BY-NC 4.0; 녹음 장소가 겹치지 않는 공식 tr/cv/tt 분할 그대로), UrbanSound8K v1.0.0 (Salamon et al. 2014, CC BY-NC 4.0; street_music 제외),
+    FSD50K v1.0 eval 세트 (Fonseca et al. 2022, 데이터셋 CC BY 4.0, 클립별 CC0 / CC BY / CC BY-NC / Sampling+; 음성·음악 라벨 클립 제외)의 **train_pool** 분할만.
+    여섯 코퍼스 train_pool 합계 16,219개 파일 (`nrc_ext_z10` 패키지), 학습 샘플의 60 %에서 챌린지 train 잡음 대신 사용 (코퍼스 균등, 각 10 %).
+    챌린지 잡음과 지문 일치 0개; 기존 코퍼스와 freesound 중복인 1,308개 파일은 제외했습니다 (`splits/gen/excluded_new.txt`, `exp/r2-ext`).
+  - 분할과 용도: train_pool = 학습, gen_dev (gen_unseen_dev, gen_multi_dev, gen_unseen2_dev) = 체크포인트 선택과 α 선택, gen_test (G_unseen_test, G_unseen2_test, G_multi_test, G_low) = 최종 승격 판정 전용 (학습·선택에 사용하지 않음).
     세 분할은 파일 단위로 겹치지 않으며 로더가 이를 검사합니다 (`nrc.data.extpool.check_noise_rels`).
   - 챌린지 validation은 체크포인트 선택에만 썼습니다. 챌린지 clean 음성은 학습 목표와 평가에만 썼습니다.
 - **공개 코드 (학습에만 사용)**: torch-pesq (audiolabs, 0.1.2, MIT 라이선스)의 `PesqLoss`를 미분 가능한 PESQ 손실로 썼고,
   torch-pesq가 쓰는 TorchAudio 함수(`Spectrogram`, `lfilter`, `Resample`)는 순수 torch로 다시 구현했습니다 (`src/nrc/tpesq.py`, `exp/r2-dpesq`).
   둘 다 추론 경로에 없으며 `requirements.txt`에도 없습니다 (`scripts/e2e_check.py`가 확인).
 - **사전학습 가중치: 사용하지 않았습니다.** 모든 가중치는 챌린지 train split으로 처음부터 학습한 `gru_v5b`에서 이어서 학습했습니다.
-- 가중치 파일은 각각 9.5 MB (hidden 384인 `gru_v8p2z7w`는 19.2 MB, hidden 512인 `gru_v8p2z8w`는 33.1 MB, 제출 `gru_v8p2z9b`는 35.1 MB, 모두 50 MB 미만)로 Git LFS 없이 일반 파일로 커밋했습니다.
+- 가중치 파일은 각각 9.5 MB (hidden 384인 `gru_v8p2z7w`는 19.2 MB, hidden 512인 `gru_v8p2z8w`는 33.1 MB, `gru_v8p2z9b`와 제출 `gru_v8p2z10a`는 35.1 MB, 모두 50 MB 미만)로 Git LFS 없이 일반 파일로 커밋했습니다.
 
 ### 1. 실행 환경
 
@@ -240,7 +255,8 @@ pip install -r requirements.txt
 
 ### 3. 모델 및 가중치 경로
 
-- 모델: `gru_v8p2z9b` — `gru_v8p2z8w`(hidden 512)와 같은 Conv2d 전단 + BiGRU에 출력층 두 개를 더한 극좌표 복소 마스크 모델입니다 (파라미터 9,202,965개 (9.20M); 설정 `mask_type: polar`, `polar_gain: true`).
+- 모델: `gru_v8p2z10a` — `gru_v8p2z9b`와 같은 구조(파라미터 9,202,965개 (9.20M); 설정 `mask_type: polar`, `polar_gain: true`)이며, `gru_v8p2z9b`를 외부 잡음 코퍼스 6개로 넓힌 잡음 풀에서 같은 손실로 이어 학습한 가중치입니다 (4절 17단계).
+- `gru_v8p2z9b` — `gru_v8p2z8w`(hidden 512)와 같은 Conv2d 전단 + BiGRU에 출력층 두 개를 더한 극좌표 복소 마스크 모델입니다.
   기존 sigmoid 크기 마스크 m은 그대로 두고, 위상 회전 φ = π · tanh(Linear(2H → F)), 크기 보정 g = 1 + 0.5 · tanh(Linear(2H → F)) ∈ (0.5, 1.5)를 더해
   향상 STFT = m · g · e^{jφ} × 잡음 STFT로 계산합니다. 두 출력층은 가중치·편향을 0으로 시작하므로(φ = 0, g = 1) 학습 직전 출력이 `gru_v8p2z8w`와 같고, 여기서 같은 외부 데이터·손실로 이어 학습했습니다 (4절 16단계).
   복소 마스크 아이디어는 Williamson, Wang & Wang 2016 (complex ratio mask)을 따르되, 크기 마스크에서 함수 보존으로 이어 학습할 수 있도록 극좌표 형태로 바꿨습니다.
@@ -253,24 +269,24 @@ pip install -r requirements.txt
   `gru_v5b` 가중치를 미분 가능한 PESQ 손실로 미세조정(fine-tuning)한 `gru_v8p2` → `gru_v8p2x` → `gru_v8p2y` → `gru_v8p2z2`(학습 시 `rms_norm` + 동적 혼합) → `gru_v8p2z3b`(clean 음성 쪽 증강: 속도 변환 + 무작위 EQ, 화자 다양성) → `gru_v8p2z3d`(더 강한 증강)를
   같은 손실로, clean 쪽 증강을 한 번 더 강하게(확률·범위 확대) 해서 더 학습한 가중치이고, `gru_v8p2z6a`는 `gru_v8p2z3e`를 외부 음성·잡음으로 이어 학습한 가중치입니다 (아래 4절). 증강은 학습에만 쓰며 추론 경로에는 없습니다.
 - 혼합 재현: `python scripts/wise_ft.py --a weights/gru_v8p2z3e.pt --b weights/gru_v8p2z6a.pt --alpha 0.8 --out weights/gru_v8p2zw80.pt` (α 0 / 1이 두 원본과 출력까지 바이트 단위로 같음을 `--sanity 20`으로 확인).
-- 가중치: `weights/gru_v8p2z9b.pt` (35.1 MB, SHA-256 `51ac5fb38d370e79…`). 텐서와 기본형(str/int/float/dict)만 담긴 체크포인트이며
+- 가중치: `weights/gru_v8p2z10a.pt` (35.1 MB, SHA-256 `3fdc2f4721db3ee3…`). 텐서와 기본형(str/int/float/dict)만 담긴 체크포인트이며
   `torch.load(path, map_location="cpu", weights_only=True)`로 읽습니다 (`src/nrc/models/gru_mask.py`의 `load_weights`; `torch 2.15.0+cpu`에서 확인).
-- 추론 설정: `configs/submission.yaml` (= `configs/dl/gru_v8p2z9b.yaml`). 가중치 경로는 저장소 폴더 기준 상대 경로입니다. 모델 크기(hidden 등)와 마스크 형태(`mask_type`, `polar_gain`)는 체크포인트의 `model_cfg`에서 읽습니다.
+- 추론 설정: `configs/submission.yaml` (= `configs/dl/gru_v8p2z10a.yaml`). 가중치 경로는 저장소 폴더 기준 상대 경로입니다. 모델 크기(hidden 등)와 마스크 형태(`mask_type`, `polar_gain`)는 체크포인트의 `model_cfg`에서 읽습니다.
 - **입력 레벨 모드 `rms_norm`** (`level_norm: true`, `level_mode: rms_norm`, `target_rms: 0.079130`):
   파일 전체 RMS로 이득 g = `target_rms` / max(RMS(noisy), 1e-6)를 구하고, g × noisy를 모델에 넣습니다.
   출력은 정규화된 레벨 그대로 저장합니다 (역이득 없음). 출력 피크가 0.99를 넘으면 파일 전체를 피크 0.99로 줄입니다.
   `target_rms` 0.079130 (−22.03 dBFS)은 train noisy 1296개 파일의 파일 전체 RMS 중앙값입니다 (`scripts/rms_target.py`, 한 번 계산해 설정에 저장).
   PESQ는 레벨에 무관하고 입출력 규칙은 샘플링 주파수·채널 수·샘플 수만 고정하므로, 출력 레벨은 자유롭게 정할 수 있습니다.
-  이 모드에서는 모델 입력이 입력 레벨과 무관해집니다. 그래서 입력 이득 −30/−20/−10/0 dB에서 모두 같은 PESQ (3.682)가 나옵니다.
-  `gru_v8p2z3e`, `gru_v8p2z6a`, `gru_v8p2z7w`, `gru_v8p2z8w`, `gru_v8p2z9b` 모두 학습 때도 같은 `rms_norm`을 적용했으므로 (입력 이득 증강 없음) 이 모드로만 사용합니다.
-- 예비(fallback): 직전 후보 `gru_v8p2z8w` + `rms_norm` (`configs/dl/gru_v8p2z8w.yaml`, `weights/gru_v8p2z8w.pt`, validation PESQ 3.6309 / SNR 0.94 dB)와 `gru_v5b` (`configs/dl/gru_v5b_off.yaml`, `weights/gru_v5b.pt`, validation PESQ 2.6962 / SNR 16.81 dB).
-  그 외 이전 후보 `gru_v8p2z7w` + `rms_norm` (`configs/dl/gru_v8p2z7w.yaml`, `weights/gru_v8p2z7w.pt`, validation PESQ 3.6202 / SNR 1.04 dB), `gru_v8p2zw80` + `rms_norm` (`configs/dl/gru_v8p2zw80.yaml`, `weights/gru_v8p2zw80.pt`, validation PESQ 3.6393 / SNR 1.06 dB), `gru_v8p2z3e` + `rms_norm` (`configs/dl/gru_v8p2z3e.yaml`, `weights/gru_v8p2z3e.pt`, validation PESQ 3.6534 / SNR 1.21 dB), `gru_v8p2z3d` + `rms_norm` (`configs/dl/gru_v8p2z3d.yaml`, `weights/gru_v8p2z3d.pt`, validation PESQ 3.6359 / SNR 1.24 dB),
+  이 모드에서는 모델 입력이 입력 레벨과 무관해집니다. 그래서 입력 이득 −30/−20/−10/0 dB에서 모두 같은 PESQ (3.692)가 나옵니다.
+  `gru_v8p2z3e`, `gru_v8p2z6a`, `gru_v8p2z7w`, `gru_v8p2z8w`, `gru_v8p2z9b`, `gru_v8p2z10a` 모두 학습 때도 같은 `rms_norm`을 적용했으므로 (입력 이득 증강 없음) 이 모드로만 사용합니다.
+- 예비(fallback): 직전 후보 `gru_v8p2z9b` + `rms_norm` (`configs/dl/gru_v8p2z9b.yaml`, `weights/gru_v8p2z9b.pt`, validation PESQ 3.6819 / SNR 0.55 dB)와 `gru_v5b` (`configs/dl/gru_v5b_off.yaml`, `weights/gru_v5b.pt`, validation PESQ 2.6962 / SNR 16.81 dB).
+  그 외 이전 후보 `gru_v8p2z8w` + `rms_norm` (`configs/dl/gru_v8p2z8w.yaml`, `weights/gru_v8p2z8w.pt`, validation PESQ 3.6309 / SNR 0.94 dB), `gru_v8p2z7w` + `rms_norm` (`configs/dl/gru_v8p2z7w.yaml`, `weights/gru_v8p2z7w.pt`, validation PESQ 3.6202 / SNR 1.04 dB), `gru_v8p2zw80` + `rms_norm` (`configs/dl/gru_v8p2zw80.yaml`, `weights/gru_v8p2zw80.pt`, validation PESQ 3.6393 / SNR 1.06 dB), `gru_v8p2z3e` + `rms_norm` (`configs/dl/gru_v8p2z3e.yaml`, `weights/gru_v8p2z3e.pt`, validation PESQ 3.6534 / SNR 1.21 dB), `gru_v8p2z3d` + `rms_norm` (`configs/dl/gru_v8p2z3d.yaml`, `weights/gru_v8p2z3d.pt`, validation PESQ 3.6359 / SNR 1.24 dB),
   `gru_v8p2z3b` + `rms_norm` (`configs/dl/gru_v8p2z3b.yaml`, `weights/gru_v8p2z3b.pt`, validation PESQ 3.6063 / SNR 1.28 dB),
   `gru_v8p2z2` + `rms_norm` (`configs/dl/gru_v8p2z2.yaml`, `weights/gru_v8p2z2.pt`, validation PESQ 3.5452 / SNR 1.35 dB),
   `gru_v8p2y` + `rms_norm` (`configs/dl/gru_v8p2y_rmsn.yaml`, `weights/gru_v8p2y.pt`, validation PESQ 3.5077 / SNR 1.88 dB),
   `weights/gru_v8p2z6a.pt` (`configs/dl/gru_v8p2z6a.yaml`, 혼합의 α = 1 쪽, validation PESQ 3.6179), `weights/gru_v8p2x.pt` (`configs/dl/gru_v8p2x_rmsn.yaml`, validation PESQ 3.4867), `weights/gru_v8p2.pt` (`configs/dl/gru_v8p2.yaml`, validation PESQ 3.3983)도 저장소에 남아 있습니다.
   되돌릴 때는 해당 설정 파일의 `method`/`params`를 `configs/submission.yaml`에 그대로 복사합니다.
-- 추론 코드는 `rms_norm` 모드 추가, 모델 파라미터 상한(`MAX_PARAMS`, 5M → 10M; `gru_v8p2z9b` = 9.20M), 설정으로 켜는 마스크 형태 옵션(`mask_type` `crm`/`polar`, `polar_gain`; 기본값은 꺼짐) 외에는 `gru_v5b`와 같습니다.
+- 추론 코드는 `rms_norm` 모드 추가, 모델 파라미터 상한(`MAX_PARAMS`, 5M → 10M; `gru_v8p2z10a` = 9.20M), 설정으로 켜는 마스크 형태 옵션(`mask_type` `crm`/`polar`, `polar_gain`; 기본값은 꺼짐) 외에는 `gru_v5b`와 같습니다.
   레벨 정규화를 끈 경우의 출력은 바이트 단위로 동일함을 확인했고, 마스크 옵션을 넣은 뒤에도 `gru_v8p2z8w` 출력은 바뀌지 않습니다 (20개 파일 max |diff| 0, `exp/r2-ext`의 `scripts/r2_polar_check.py`).
 - 구현: `src/nrc/models/gru_mask.py` (모델), `src/nrc/methods/gru_mask.py` (추론), `main.py` (입출력).
 - 처리 과정: 잡음 음성 → STFT (n_fft 512, hop 128, periodic Hann) → log1p 크기 + 주파수 bin별 정규화 →
@@ -284,7 +300,7 @@ pip install -r requirements.txt
 `r2-prep`에는 추론 코드와 학습된 가중치만 있습니다. 1–11단계는 챌린지 train split만, 12단계는 여기에 외부 음성·잡음(위 "외부 자료")을 더해 학습했습니다 (사전학습 모델 없음,
 validation은 체크포인트 선택에만 사용, clean 음성은 학습 목표·평가에만 사용). 학습 환경: Google Colab T4 GPU.
 
-제출 가중치 `gru_v8p2z9b`는 15단계 `gru_v8p2z8w`(14단계 `gru_v8p2z7w`를 hidden 512로 넓혀 이어 학습)에 위상·크기 보정 출력층을 더해 16단계에서 이어 학습한 것입니다.
+제출 가중치 `gru_v8p2z10a`는 16단계 `gru_v8p2z9b`(15단계 `gru_v8p2z8w`에 위상·크기 보정 출력층을 더해 이어 학습)를 외부 잡음 코퍼스 6개로 17단계에서 이어 학습한 것입니다.
 1–4단계는 `gru_v5b` 학습(`dl-main`)이고, 5–7단계는 미분 가능한 PESQ 미세조정(`exp/r2-dpesq`), 8단계는 같은 미세조정에 학습 시 `rms_norm`과 동적 혼합을 더한 것,
 9단계는 여기에 clean 쪽 증강(속도 변환 + 무작위 EQ)을 더한 것, 10단계와 11단계는 그 증강을 차례로 더 강하게 한 것입니다 (8–11단계 `exp/r2-dmix`).
 각 단계는 이전 단계의 best 가중치에서 시작합니다 (가중치 + 정규화 버퍼, optimizer/scheduler는 새로 생성).
@@ -306,7 +322,8 @@ validation은 체크포인트 선택에만 사용, clean 음성은 학습 목표
 | 13 | `configs/dl/gru_v8p2zw80.yaml` (`exp/r2-ext`) | `gru_v8p2z3e.pt` + `gru_v8p2z6a.pt` | 학습 없음: 0.2 × 11단계 + 0.8 × 12단계 (WiSE-FT) | – | – | – | α = 0.8 (3.6393) |
 | 14 | `configs/dl/gru_v8p2z7w.yaml` (`exp/r2-ext`) | `gru_v8p2zw80_w384.pt` (13단계를 hidden 384로 확장) | 12단계와 같음 | 5e-5 (고정) | 300 | 188 (조기 종료) | 148 (선택 지표 3.0993; validation 3.6202) |
 | 15 | `configs/dl/gru_v8p2z8w.yaml` (`exp/r2-ext`) | `gru_v8p2z7w_w512.pt` (14단계를 hidden 512로 확장) | 12단계와 같음 | 5e-5 (고정) | 300 | 112 (조기 종료) | 72 (선택 지표 3.1202; validation 3.6309) |
-| 16 | `configs/dl/gru_v8p2z9b.yaml` (`exp/r2-ext`) | `gru_v8p2z8w.pt` (위상·크기 보정 출력층 0 초기화 추가) | 12단계와 같음 (cmag는 m · g · \|X\|에 적용) | 5e-5 (고정) | 300 | 146 (조기 종료) | **106 (선택 지표 3.1688; validation 3.6819)** |
+| 16 | `configs/dl/gru_v8p2z9b.yaml` (`exp/r2-ext`) | `gru_v8p2z8w.pt` (위상·크기 보정 출력층 0 초기화 추가) | 12단계와 같음 (cmag는 m · g · \|X\|에 적용) | 5e-5 (고정) | 300 | 146 (조기 종료) | 106 (선택 지표 3.1688; validation 3.6819) |
+| 17 | `configs/dl/gru_v8p2z10a.yaml` (`exp/r2-ext`) | `gru_v8p2z9b.pt` | 16단계와 같음 (외부 잡음 6개 코퍼스, 비율 0.6; 선택 지표에 gen_unseen2_dev 추가) | 5e-5 (고정) | 300 | 242 (조기 종료) | **202 (선택 지표 3.1233; validation 3.6920)** |
 
 공통 설정: seed 0 (1–9단계; 10·11단계는 앞 단계와 다른 증강 난수를 쓰도록 각각 seed 2, 3, `numpy.random.default_rng(seed)` + `torch.manual_seed(seed)`), batch size 16 (3 s 구간), Adam, grad clip 5.0,
 크기 압축 지수 0.3, MR-STFT 해상도 256/512/1024 (hop 64/128/256), 2 epoch마다 validation 전체 PESQ로 평가,
@@ -316,7 +333,7 @@ ReduceLROnPlateau (factor 0.5, patience 3회, 최소 lr 1e-5), 조기 종료 = 8
 5–6단계도 4단계와 같은 데이터 증강(같은 재조합 배치 흐름)을 씁니다. 7단계는 입력 이득만 모든 샘플(원본 쌍 포함)에 U(−40, +6) dB 하나로 바꿨습니다 (clean·잡음 같은 이득, 피크 0.99 제한).
 8단계는 원본 쌍과 입력 이득 증강을 쓰지 않고 모든 샘플을 동적 혼합으로 만든 뒤 `rms_norm`을 적용합니다 (아래).
 9단계는 8단계와 같은 데이터 흐름에서, 혼합 전에 clean 음성에 속도 변환과 무작위 EQ를 적용합니다 (아래). 10·11단계는 9단계와 같고 증강 확률·범위만 넓혔습니다 (아래).
-선택 가중치까지의 누적 학습량: 148 + 76 + 48 + 8 + 99 + 194 + 153 + 117 + 179 + 139 + 104 = 1265 epoch (`gru_v8p2z3e`), 여기에 12단계 298 epoch (`gru_v8p2z6a`, 81 step/epoch), 13단계 혼합 후 14단계 148 epoch (`gru_v8p2z7w`, 81 step/epoch), 15단계 72 epoch (`gru_v8p2z8w`, 81 step/epoch), 16단계 106 epoch (`gru_v8p2z9b`, 81 step/epoch). GPU 학습은 cuDNN 비결정성 때문에 같은 seed로도 비트 단위 재현은 보장되지 않습니다.
+선택 가중치까지의 누적 학습량: 148 + 76 + 48 + 8 + 99 + 194 + 153 + 117 + 179 + 139 + 104 = 1265 epoch (`gru_v8p2z3e`), 여기에 12단계 298 epoch (`gru_v8p2z6a`, 81 step/epoch), 13단계 혼합 후 14단계 148 epoch (`gru_v8p2z7w`, 81 step/epoch), 15단계 72 epoch (`gru_v8p2z8w`, 81 step/epoch), 16단계 106 epoch (`gru_v8p2z9b`, 81 step/epoch), 17단계 202 epoch (`gru_v8p2z10a`, 81 step/epoch). GPU 학습은 cuDNN 비결정성 때문에 같은 seed로도 비트 단위 재현은 보장되지 않습니다.
 
 **5–11단계: 미분 가능한 PESQ 미세조정 (`gru_v8p2`, `gru_v8p2x`, `gru_v8p2y`, `gru_v8p2z2`, `gru_v8p2z3b`, `gru_v8p2z3d`, `gru_v8p2z3e`)**
 
@@ -381,6 +398,8 @@ ReduceLROnPlateau (factor 0.5, patience 3회, 최소 lr 1e-5), 조기 종료 = 8
   `python scripts/train_dpesq.py --config configs/dl/gru_v8p2z8w.yaml --data-root <데이터 폴더> --ext-package <외부 데이터 패키지>`, `cp outputs/ckpt/gru_v8p2z8w/best.pt weights/gru_v8p2z8w.pt`입니다.
   16단계는 같은 브랜치에서 `python scripts/train_dpesq.py --config configs/dl/gru_v8p2z9b.yaml --data-root <데이터 폴더> --ext-package <외부 데이터 패키지>`
   (설정의 `init_from: weights/gru_v8p2z8w.pt`에서 새 출력층만 0으로 두고 나머지를 읽음), `cp outputs/ckpt/gru_v8p2z9b/best.pt weights/gru_v8p2z9b.pt`입니다.
+  17단계는 같은 브랜치에서 `python scripts/gen/build_ext_package.py --name nrc_ext_z10 --corpora all --dev-sets gen_unseen_dev gen_multi_dev gen_unseen2_dev --libri-from data_ext/pkg/nrc_ext_z6`로 패키지를 만든 뒤
+  `python scripts/train_dpesq.py --config configs/dl/gru_v8p2z10a.yaml --data-root <데이터 폴더> --ext-package <nrc_ext_z10 패키지>`, `cp outputs/ckpt/gru_v8p2z10a/best.pt weights/gru_v8p2z10a.pt`입니다.
 - 12단계 (`gru_v8p2z6a`): `gru_v8p2z3e`에서 시작해(가중치만, optimizer 새로 생성) 같은 손실·학습 시 `rms_norm`·11단계 clean 증강으로 300 epoch × 81 step, seed 7로 학습했습니다.
   동적 혼합 대신 외부 혼합을 씁니다: clean은 확률 0.5로 LibriSpeech 부분 집합(3 s 무작위 구간), 잡음은 확률 0.6으로 외부 train_pool(코퍼스 균등), SNR U(−10, 20) dB, 확률 0.3으로 두 번째 잡음(첫 잡음 대비 U(−10, 0) dB).
   2 epoch마다 validation, gen_unseen_dev, gen_multi_dev 평균 PESQ(선택 지표)로 best를 골랐습니다 (조기 종료 20회, 발동하지 않음, best = 298 epoch). weight EMA 0.999로 학습한 `gru_v8p2z6b`는 차이가 없어 쓰지 않았습니다.
@@ -405,6 +424,11 @@ ReduceLROnPlateau (factor 0.5, patience 3회, 최소 lr 1e-5), 조기 종료 = 8
     g · m > 1인 bin은 0.67 %(평균 1.18배)로 드물어, 크기 보정은 주로 m과 함께 크기를 세밀하게 줄이는 데 쓰입니다.
   - 함께 학습한 `gru_v8p2z9a`(위상 출력층만, seed 13)는 best 40 epoch, 선택 지표 3.1424로 모든 세트에서 `gru_v8p2z9b`보다 낮았습니다.
   - Colab T4에서 epoch당 약 35 s + 2 epoch마다 평가.
+- 17단계 (`gru_v8p2z10a`): 16단계 가중치에서 시작해(모든 키 일치, Adam 새로 생성) 16단계와 같은 손실·학습 시 `rms_norm`·clean 증강으로, 잡음 풀만 6개 코퍼스(`nrc_ext_z10`: DEMAND, ESC-50, MUSAN, WHAM!, UrbanSound8K, FSD50K)로 넓혀
+  최대 300 epoch × 81 step, 조기 종료 20회(40 epoch), seed 15, EMA 없음으로 학습했습니다. 외부 잡음 비율 0.6 (코퍼스당 0.1), 선택 지표 = validation, gen_unseen_dev, gen_multi_dev, gen_unseen2_dev 평균 PESQ.
+  242 epoch에서 조기 종료했고 best는 202 epoch입니다 (선택 지표 3.1233, 16단계 3.0853 대비 +0.038; validation 3.6920, gen_unseen_dev 3.1761, gen_multi_dev 2.7403, gen_unseen2_dev 2.8850; train64 3.930, 차이 0.24).
+  - 외부 잡음 비율 0.8 (seed 16)로 학습한 `gru_v8p2z10b`는 best 116 epoch, 선택 지표 3.1127로 낮았습니다 (validation 3.6773).
+  - Colab T4에서 epoch당 약 37 s + 2 epoch마다 평가.
 
 학습 재현 (`dl-main` 브랜치, 단계 순서대로, 각 단계 best 가중치를 `weights/<이름>.pt`로 복사):
 
@@ -430,7 +454,7 @@ python main.py --input <noisy dir> --output <out dir>
   `output/`에는 입력 WAV와 같은 이름의 파일만 생기며 로그 등 다른 파일은 쓰지 않습니다 (진행 정보는 화면에만 출력).
 - 16 kHz가 아닌 입력·다채널 입력도 처리하며 입력과 같은 샘플링 주파수, 채널 수, 샘플 수로 저장합니다. 처리에 실패한 파일은 원본을 복사합니다.
 - 처리 시간 (2026-11-25, Windows 11 노트북, AC 전원, 다른 앱 종료): validation 164개 파일 CPU **33.2 s** (개발 환경 5회 중앙값, 범위 25.5–44.9 s,
-  `logs/cpu_time_r2_v8p2z3e.log`, 측정 모델 `gru_v8p2z3e`), 새 pip venv (`torch 2.15.0+cpu`) 24.6 s; val_remix 328개 59.4 s. `gru_v8p2zw80`은 구조·파라미터 수가 같아 연산량이 같습니다. `gru_v8p2z7w` (hidden 384): validation 164개 30.6 s (2026-11-30, 개발 환경 3회 중앙값, 범위 28.2–31.0 s, `logs/cpu_time_r2_v8p2z7w.log`). 제출 모델 `gru_v8p2z8w` (hidden 512): validation 164개 **35.1 s** (2026-11-30, 같은 세션에서 `gru_v8p2z7w`와 번갈아 측정, 부하가 없던 2회 34.1 / 35.1 s, 같은 2회의 `gru_v8p2z7w` 28.4 / 27.7 s; 483개 약 1.8분, `logs/cpu_time_r2_v8p2z8w.log`). 제출 모델 `gru_v8p2z9b`: 같은 세션에서 `gru_v8p2z8w`와 번갈아 측정해 약 5 % 느렸습니다 (2026-12-01, 노트북 배터리 전원이라 전체가 약 3배 느린 세션: `gru_v8p2z9b` 99.0 / 103.9 s, `gru_v8p2z8w` 96.9 / 96.0 s; `logs/cpu_time_r2_v8p2z9b.log`). AC 전원 기준으로 환산하면 validation 164개 약 37 s, 483개 약 2분입니다.
+  `logs/cpu_time_r2_v8p2z3e.log`, 측정 모델 `gru_v8p2z3e`), 새 pip venv (`torch 2.15.0+cpu`) 24.6 s; val_remix 328개 59.4 s. `gru_v8p2zw80`은 구조·파라미터 수가 같아 연산량이 같습니다. `gru_v8p2z7w` (hidden 384): validation 164개 30.6 s (2026-11-30, 개발 환경 3회 중앙값, 범위 28.2–31.0 s, `logs/cpu_time_r2_v8p2z7w.log`). 제출 모델 `gru_v8p2z8w` (hidden 512): validation 164개 **35.1 s** (2026-11-30, 같은 세션에서 `gru_v8p2z7w`와 번갈아 측정, 부하가 없던 2회 34.1 / 35.1 s, 같은 2회의 `gru_v8p2z7w` 28.4 / 27.7 s; 483개 약 1.8분, `logs/cpu_time_r2_v8p2z8w.log`). 제출 모델 `gru_v8p2z9b`: 같은 세션에서 `gru_v8p2z8w`와 번갈아 측정해 약 5 % 느렸습니다 (2026-12-01, 노트북 배터리 전원이라 전체가 약 3배 느린 세션: `gru_v8p2z9b` 99.0 / 103.9 s, `gru_v8p2z8w` 96.9 / 96.0 s; `logs/cpu_time_r2_v8p2z9b.log`). AC 전원 기준으로 환산하면 validation 164개 약 37 s, 483개 약 2분입니다. 제출 모델 `gru_v8p2z10a`는 `gru_v8p2z9b`와 구조·파라미터 수가 같아 연산량이 같습니다 (2026-12-02, 같은 세션에서 번갈아 측정한 2·3회 평균: `gru_v8p2z10a` 96.5 s, `gru_v8p2z9b` 100.8 s; 다른 부하로 66–117 s 범위; `logs/cpu_time_r2_v8p2z10.log`).
 
 ### 6. 선택 가중치의 validation 점수
 
@@ -494,8 +518,8 @@ val_remix = validation 쌍만으로 만든 보조 검증 세트 (잡음 재조�
 
 - `main.py` — 제출용 실행 파일 (`input/` → `output/`)
 - `src/nrc/` — 신호 처리 구현 (STFT, 입출력, 지표, `methods/mmse_lsa.py` 등)
-- `configs/` — 방법별 설정 파일 (`main`: `submission.yaml` = `dsp_k.yaml`; `r2-prep`: `submission.yaml` = `dl/gru_v8p2z9b.yaml`, 예비 `dl/gru_v8p2z8w.yaml`, `dl/gru_v8p2z7w.yaml`, `dl/gru_v8p2zw80.yaml`, `dl/gru_v8p2z3e.yaml`, `dl/gru_v8p2z6a.yaml`, `dl/gru_v8p2z3d.yaml`, `dl/gru_v8p2z3b.yaml`, `dl/gru_v8p2z2.yaml`, `dl/gru_v8p2y_rmsn.yaml`, `dl/gru_v5b_off.yaml`), `configs/sweeps/` 그리드 탐색 설정
-- `weights/` — 2차 챌린지 학습 가중치 (`r2-prep`: 제출 `gru_v8p2z8w.pt`, 예비 `gru_v8p2z7w.pt`, `gru_v8p2zw80.pt`, `gru_v8p2z3e.pt`, 혼합 원본 `gru_v8p2z6a.pt`, 그 외 `gru_v8p2z3d.pt`, `gru_v8p2z3b.pt`, `gru_v8p2z2.pt`, `gru_v8p2y.pt`, `gru_v5b.pt`, 그 외 `gru_v8p2x.pt`, `gru_v8p2.pt`)
+- `configs/` — 방법별 설정 파일 (`main`: `submission.yaml` = `dsp_k.yaml`; `r2-prep`: `submission.yaml` = `dl/gru_v8p2z10a.yaml`, 예비 `dl/gru_v8p2z9b.yaml`, `dl/gru_v8p2z8w.yaml`, `dl/gru_v8p2z7w.yaml`, `dl/gru_v8p2zw80.yaml`, `dl/gru_v8p2z3e.yaml`, `dl/gru_v8p2z6a.yaml`, `dl/gru_v8p2z3d.yaml`, `dl/gru_v8p2z3b.yaml`, `dl/gru_v8p2z2.yaml`, `dl/gru_v8p2y_rmsn.yaml`, `dl/gru_v5b_off.yaml`), `configs/sweeps/` 그리드 탐색 설정
+- `weights/` — 2차 챌린지 학습 가중치 (`r2-prep`: 제출 `gru_v8p2z10a.pt`, 예비 `gru_v8p2z9b.pt`, `gru_v8p2z8w.pt`, `gru_v8p2z7w.pt`, `gru_v8p2zw80.pt`, `gru_v8p2z3e.pt`, 혼합 원본 `gru_v8p2z6a.pt`, 그 외 `gru_v8p2z3d.pt`, `gru_v8p2z3b.pt`, `gru_v8p2z2.pt`, `gru_v8p2y.pt`, `gru_v5b.pt`, 그 외 `gru_v8p2x.pt`, `gru_v8p2.pt`)
 - `scripts/` — 평가 (`eval.py`), 가중치 혼합 (`wise_ft.py`), 그리드 탐색 (`sweep.py`), 점검 (`selfcheck.py`, `e2e_check.py`), 보고서·그림 생성
 - `docs/` — validation 결과, 제출 기록, 실험 문서, 참고 문헌, AI 활용 기록, 그림
 - `results/` — 실험 결과 기록 (`experiments.csv`)
