@@ -40,3 +40,4 @@ Current round-2 candidate (r2-prep): gru_v8p2z10a (z9b + 6-corpus external noise
 - After each task append one row to docs/ai_usage_log.md (date | goal | key prompt (summary) | what AI did | verification | references).
 - Add every algorithm source to docs/references.md (title, authors, year, DOI/link) marked pending until the team verifies it.
 - Long outputs -> logs/. Run heavy evals one at a time. No new deps without stating why.
+- Before starting or resuming any eval/training job, list running python processes (eval.py, run_*.sh, enhance.py) and stop or wait for leftovers; after a reported kill, verify the process is really gone.
