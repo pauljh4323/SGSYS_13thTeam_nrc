@@ -730,3 +730,77 @@ The figures show a long-standing artefact: a steady 0.47–0.66 kHz line in the 
 - Level: −57 dBFS in a pause, against −36 dBFS for the file and −44.7 dBFS for the clean background.
 - Present in every model checked, from z3e to z10a.
 - It is only recorded here, not fixed.
+
+## 2026-12-02 (late): the ~0.66 kHz line — diagnosis, inference-only cap (closed), training hypothesis
+**Status: diagnosed; the inference-only `line_cap` loses about 0.3–0.5 PESQ on every dev set and is closed. r2-prep,
+r2-ready, configs/submission.yaml and the submission repo are unchanged.**
+
+### Diagnosis (`python scripts/gen/r2_line_diag.py` > logs/r2_line_diag.txt; arrays logs/r2_line_diag.npz)
+Same input path as inference (rms_norm; v5b with level norm off, as configs/dl/gru_v5b_off.yaml). Non-speech frames =
+energy VAD on the clean reference (STFT frame power < mean of the loudest 50 % of frames − 15 dB). Per bin: total mask
+m · g, and output / input power with the output re-analysed by STFT (so energy that overlap-add moves between bins counts).
+Prominence = bin power over the median of bins ±3.
+
+![per-bin mask and ratio](figures/r2_line_bins.png)
+(docs/figures/r2_line_bins.png, `python scripts/gen/r2_line_figure.py`; gen_unseen2_dev, non-speech frames)
+
+- **Frequency:** bins 21–22 (656–688 Hz), about 2 bins wide. Per-file peak at bin 21 or 22 in 247 / 328 gen_unseen2_dev
+  files (z10a). The pooled output prominence is 7.4 dB on gen_unseen2_dev and 3.2 dB on validation.
+- **Level:** peak-bin pause power is about −28 dB relative to the output speech level (median per file; −33 dB on
+  validation). 75 % of gen_unseen2_dev files have a prominence > 6 dB.
+- **Not in the input or the clean reference:** prominence at bins 21–22 is −0.4 to +0.5 dB in the noisy input and
+  −1.1 to −0.3 dB in the clean.
+- **Leak, not added:** output / input power at bins 21–22 is about −13 dB, so the model adds nothing. The total mask
+  m · g in non-speech frames is ≈ 0.33 / 0.27 (bins 21 / 22), against 0.04–0.13 in bins 17–19 and 23–24. The noise
+  present in those bins is passed about 10 dB less attenuated than its neighbours.
+- **Gain head near its cap:** in bins 20–23 g ≈ 1.15–1.44 (cap 1.5), against g ≈ 0.61–0.74 in bins 16–19.
+- **When it appeared** (output prominence at bins 21–22 on gen_unseen2_dev; m · g at bin 21):
+
+  | model | prominence | m · g (bin 21) | note |
+  |---|---|---|---|
+  | v5b | ≈ 1 dB (no line) | 0.23, flat across bins | no PESQ loss |
+  | z3e | 4.4 dB | 0.16 | first model trained with the PESQ loss (train_dpesq.py) |
+  | zw80 | 5.4 dB | 0.18 | |
+  | z9b | 5.9 dB | 0.33 | polar gain head added: g ≈ 1.47 at bins 21–22 |
+  | z10a | 7.4 dB | 0.33 | |
+
+  This agrees with the figure README's pause measurement: z3e 470 Hz, then 610–660 Hz from zw80 on.
+
+### Inference-only cap (`params.line_cap`, src/nrc/methods/gru_mask.py; default "off" = bit-identical, checked vs HEAD on 20 files)
+The total mask in bins 21–22 is capped at the per-frame median of bins 18–25 (without 21–22), keeping the phase head.
+"always" applies it in every frame; "lowspeech" applies it only in frames whose mean m over all bins is below a
+threshold. Configs: configs/dl/gru_v8p2z10a_lc_{always,low02,low05}.yaml. Eval rows: clean fcf3471 (one
+gen_unseen_dev row for lc_always has hash "unknown": that run was resumed after a low-memory kill).
+Dev rule (fixed beforehand): highest mean of the three dev means. `python scripts/gen/r2_line_paired.py dev`
+> logs/r2_line_dev.txt.
+
+| variant | gen_unseen2_dev | gen_unseen_dev | gen_multi_dev | mean |
+|---|---|---|---|---|
+| z10a | 2.8850 | 3.1761 | 2.7403 | 2.9338 |
+| lc_always | 2.4634 (−0.422, z −22.3) | 2.7860 (−0.390, z −20.7) | 2.2209 (−0.519, z −17.5) | 2.4901 |
+| lc_low02 | 2.5142 (−0.371, z −19.6) | 2.8605 (−0.316, z −16.6) | 2.2212 (−0.519, z −16.2) | 2.5320 |
+| lc_low05 | 2.4676 (−0.417, z −21.6) | 2.7776 (−0.399, z −20.3) | 2.2227 (−0.518, z −17.4) | 2.4893 |
+
+- lc_low02 on validation scored 3.4967 (z10a 3.6920). The gate evals were stopped: no variant can pass, so none was run
+  on the test sets and nothing was promoted.
+- **Why the cap fails:** the leaking bins are also speech bins. Mean m is < 0.05 in 71 % of *speech* frames (most bins
+  are suppressed even in speech), so "lowspeech" is almost "always". On 20 validation files, the cap removes 3.0 dB of
+  speech-frame output energy at 656–688 Hz (6.7 dB in non-speech frames). A 2-bin notch in the first-formant /
+  low-harmonic region costs far more PESQ than the line it removes.
+- Process note: the eval queue was killed by Claude Code for low memory, but its children kept running and finished
+  the dev evals plus lc_low02 validation before they were stopped by hand (the val_remix run was cut off, and no row
+  was written for it).
+
+### Hypothesis for the next training run (not tested; no training here)
+The line appears with the PESQ loss (z3e) and grows with every PESQ-loss continuation, and the gain head (z9b) pushes it
+to its cap. **Hypothesis:** PESQ (P.862) partly compensates a steady frequency response. Before the disturbance is
+computed, it equalises the reference per Bark band by the ratio of degraded to reference power over speech-active
+frames, with a limit. A steady per-band gain on 0.6–0.7 kHz, applied in every frame, is therefore mostly cancelled in
+speech frames. Only its pause part counts, and pauses carry little weight in PESQ's aggregation. The loss then has
+little reason to close the mask there, and keeping it open protects speech harmonics, which PESQ rewards.
+- **Goodhart example for the final report:** the PESQ loss optimises the metric, not the listening experience. The
+  residual line is audible in pauses but almost free under the measure being optimised.
+- **Possible remedies for a future run:**
+  - add a small non-speech-frame energy term (e.g. output power in frames where the clean reference is silent);
+  - or penalise m · g deviating from its neighbours in non-speech frames;
+  - check with this script (logs/r2_line_diag.txt format) that the bin 21–22 prominence falls without a validation loss.
