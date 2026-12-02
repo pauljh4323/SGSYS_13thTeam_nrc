@@ -458,34 +458,36 @@ python main.py --input <noisy dir> --output <out dir>
 
 ### 6. 선택 가중치의 validation 점수
 
-`main.py` 출력 (16-bit WAV), PESQ-WB `pesq==0.0.4` 16 kHz, SNR = 과목 정의. 코드 커밋 ad407fd (`scripts/e2e_check.py`, `torch 2.15.0` 새 venv 출력도 바이트 단위로 동일; `scripts/eval.py` 16-bit 결과 428c67f와 같음).
+`main.py` 출력 (16-bit WAV), PESQ-WB `pesq==0.0.4` 16 kHz, SNR = 과목 정의. 코드 커밋 45ccf0a (`scripts/e2e_check.py`, `torch 2.15.0` 새 venv 출력도 바이트 단위로 동일; `exp/r2-ext`의 `scripts/eval.py` 16-bit 결과 b9310fe와 파일별로 같음).
 val_remix = validation 쌍만으로 만든 보조 검증 세트 (잡음 재조합, 328개, `scripts/make_val_remix.py`); 체크포인트·α 선택에는 쓰지 않았습니다.
 **SNR은 PESQ와 의도적으로 교환했습니다** (4절): 목표가 PESQ-WB이므로 SNR이 입력보다 낮아도 PESQ가 가장 높은 가중치를 골랐습니다.
 `rms_norm`은 출력을 입력 레벨로 되돌리지 않으므로 SNR이 더 낮아집니다.
 
-| 세트 | n | PESQ noisy | PESQ gru_v5b (예비) | PESQ gru_v8p2z3e + rms_norm | PESQ gru_v8p2zw80 + rms_norm | PESQ gru_v8p2z7w + rms_norm | PESQ gru_v8p2z8w + rms_norm (예비) | PESQ gru_v8p2z9b + rms_norm | ΔPESQ (vs noisy) | SNR noisy (dB) | SNR gru_v8p2z8w + rms_norm (dB) | SNR gru_v8p2z9b + rms_norm (dB) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| validation | 164 | 1.3947 | 2.6962 | 3.6534 | 3.6393 | 3.6202 | 3.6309 | **3.6819** | +2.2872 | 9.63 | 0.94 | **0.55** |
-| val_remix | 328 | 1.3620 | 2.5170 | 3.4961 | 3.4907 | 3.4820 | 3.4902 | 3.5346 | +2.1727 | 7.50 | 0.92 | 0.48 |
+| 세트 | n | PESQ noisy | PESQ gru_v5b (예비) | PESQ gru_v8p2z3e + rms_norm | PESQ gru_v8p2zw80 + rms_norm | PESQ gru_v8p2z7w + rms_norm | PESQ gru_v8p2z8w + rms_norm | PESQ gru_v8p2z9b + rms_norm (예비) | PESQ gru_v8p2z10a + rms_norm | ΔPESQ (vs noisy) | SNR noisy (dB) | SNR gru_v8p2z9b + rms_norm (dB) | SNR gru_v8p2z10a + rms_norm (dB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| validation | 164 | 1.3947 | 2.6962 | 3.6534 | 3.6393 | 3.6202 | 3.6309 | 3.6819 | **3.6920** | +2.2974 | 9.63 | 0.55 | **−0.01** |
+| val_remix | 328 | 1.3620 | 2.5170 | 3.4961 | 3.4907 | 3.4820 | 3.4902 | 3.5346 | 3.5492 | +2.1873 | 7.50 | 0.48 | −0.02 |
 
 **목표 SNR별 (validation)**
 
-| 목표 SNR | n | PESQ noisy | PESQ gru_v8p2z9b + rms_norm | ΔPESQ | (gru_v8p2z8w) | SNR noisy (dB) | SNR gru_v8p2z9b + rms_norm (dB) | ΔSNR (dB) |
+| 목표 SNR | n | PESQ noisy | PESQ gru_v8p2z10a + rms_norm | ΔPESQ | (gru_v8p2z9b) | SNR noisy (dB) | SNR gru_v8p2z10a + rms_norm (dB) | ΔSNR (dB) |
 |---|---|---|---|---|---|---|---|---|
-| 0 dB | 15 | 1.0796 | 3.0610 | +1.9814 | 2.9688 | 0.00 | 0.27 | +0.27 |
-| 5 dB | 38 | 1.2181 | 3.4966 | +2.2785 | 3.4409 | 5.00 | 0.56 | −4.44 |
-| 10 dB | 55 | 1.3575 | 3.7462 | +2.3887 | 3.6959 | 10.00 | 0.60 | −9.40 |
-| 15 dB | 56 | 1.6354 | 3.9108 | +2.2754 | 3.8732 | 15.00 | 0.58 | −14.42 |
+| 0 dB | 15 | 1.0796 | 3.0520 | +1.9724 | 3.0610 | 0.00 | −0.00 | −0.00 |
+| 5 dB | 38 | 1.2181 | 3.5059 | +2.2878 | 3.4966 | 5.00 | 0.00 | −5.00 |
+| 10 dB | 55 | 1.3575 | 3.7639 | +2.4064 | 3.7462 | 10.00 | −0.01 | −10.01 |
+| 15 dB | 56 | 1.6354 | 3.9192 | +2.2838 | 3.9108 | 15.00 | −0.01 | −15.01 |
 
 **잡음 난이도별 (validation)**
 
-| 난이도 | n | PESQ noisy | PESQ gru_v8p2z9b + rms_norm | ΔPESQ | (gru_v8p2z8w) | SNR noisy (dB) | SNR gru_v8p2z9b + rms_norm (dB) | ΔSNR (dB) |
+| 난이도 | n | PESQ noisy | PESQ gru_v8p2z10a + rms_norm | ΔPESQ | (gru_v8p2z9b) | SNR noisy (dB) | SNR gru_v8p2z10a + rms_norm (dB) | ΔSNR (dB) |
 |---|---|---|---|---|---|---|---|---|
-| easy | 99 | 1.3112 | 3.6028 | +2.2917 | 3.5477 | 8.23 | 0.52 | −7.71 |
-| moderate | 41 | 1.5161 | 3.7546 | +2.2384 | 3.7099 | 10.85 | 0.54 | −10.31 |
-| hard | 24 | 1.5317 | 3.8841 | +2.3525 | 3.8388 | 13.33 | 0.70 | −12.63 |
+| easy | 99 | 1.3112 | 3.6144 | +2.3033 | 3.6028 | 8.23 | −0.01 | −8.25 |
+| moderate | 41 | 1.5161 | 3.7732 | +2.2571 | 3.7546 | 10.85 | 0.07 | −10.79 |
+| hard | 24 | 1.5317 | 3.8734 | +2.3417 | 3.8841 | 13.33 | −0.11 | −13.44 |
 
 입력 레벨 견고성 (validation, 입력 이득 −30/−20/−10/0 dB):
+- gru_v8p2z10a + rms_norm: 3.692/3.692/3.692/3.692
+- gru_v8p2z10b + rms_norm: 3.677/3.677/3.677/3.677
 - gru_v8p2z9b + rms_norm: 3.682/3.682/3.682/3.682
 - gru_v8p2z8w + rms_norm: 3.631/3.631/3.631/3.631
 - gru_v8p2z7w + rms_norm: 3.620/3.620/3.620/3.620
@@ -496,12 +498,13 @@ val_remix = validation 쌍만으로 만든 보조 검증 세트 (잡음 재조�
 - gru_v8p2y, 레벨 정규화 끔: 2.607/3.181/3.449/3.508
 - gru_v5b: 2.614/2.670/2.684/2.696
 
-선택 규칙 (2차 승격 규칙, CLAUDE.md): 직전 후보 `gru_v8p2z8w` + rms_norm 대비 대응 차이로 다음을 모두 만족해야 합니다.
-- 주 조건: 일반화 테스트 3개 세트(G_unseen_test + G_multi_test + G_low, 820개) 합산 차이 > 0, z ≥ 2 → +0.0292 ± 0.0057, z 5.2
-- validation 차이 ≥ −0.03 → +0.0511; val_remix 차이 ≥ −0.02 → +0.0444; 입력 레벨 견고성 평탄 → 네 레벨 모두 3.682; 전체 e2e PASS
-- 누적 하한 (`gru_v8p2z3e` 기준): validation ≥ 3.60 → 3.6819; val_remix ≥ 3.46 → 3.5346
-- 함께 평가한 `gru_v8p2z9a`(위상 출력층만)도 모든 조건을 통과했으나 (합산 +0.0100, z 2.35) 모든 세트에서 `gru_v8p2z9b`보다 낮아 고르지 않았습니다. 혼합(WiSE-FT)은 필요하지 않았습니다.
-- 직전 승격 (`gru_v8p2z8w`, `gru_v8p2z7w` 대비): 합산 +0.0100 (z 3.1), validation +0.0107, val_remix +0.0082; 함께 평가한 `gru_v8p2z8c`는 주 조건(−0.0110, z −3.0)을 넘지 못했습니다.
+선택 규칙 (2차 승격 규칙, CLAUDE.md, z10 결과를 보기 전인 2026-12-02에 변경): 직전 후보 `gru_v8p2z9b` + rms_norm 대비 대응 차이로 다음을 모두 만족해야 합니다.
+- 주 조건: 처음 보는 잡음 평가 세트 3개(G_unseen_test + G_unseen2_test + G_multi_test, 820개) 합산 차이 > 0, z ≥ 2 → +0.0459 ± 0.0040, z 11.3
+- validation 차이 ≥ −0.03 → +0.0101; val_remix 차이 ≥ −0.02 → +0.0146; G_low 차이 ≥ −0.03 → +0.0360; 입력 레벨 견고성 평탄 → 네 레벨 모두 3.692; 전체 e2e PASS
+- 누적 하한 (`gru_v8p2z3e` 기준): validation ≥ 3.60 → 3.6920; val_remix ≥ 3.46 → 3.5492
+- 함께 평가한 `gru_v8p2z10b`(외부 잡음 비율 0.8)도 모든 조건을 통과했으나 (합산 +0.0409, z 9.6) 합산 평균이 낮아(3.0774 vs 3.0823) 고르지 않았습니다. 혼합(WiSE-FT)은 필요하지 않았습니다.
+- 직전 승격 (`gru_v8p2z9b`, `gru_v8p2z8w` 대비, 이전 규칙: G_unseen_test + G_multi_test + G_low 합산): 합산 +0.0292 (z 5.2), validation +0.0511, val_remix +0.0444; 함께 평가한 `gru_v8p2z9a`는 모든 조건을 통과했으나 모든 세트에서 낮았습니다.
+- 그 전 승격 (`gru_v8p2z8w`, `gru_v8p2z7w` 대비): 합산 +0.0100 (z 3.1), validation +0.0107, val_remix +0.0082; 함께 평가한 `gru_v8p2z8c`는 주 조건(−0.0110, z −3.0)을 넘지 못했습니다.
 - 그 전 승격 (`gru_v8p2z7w`, `gru_v8p2zw80` 대비): 합산 +0.0214 (z 5.4), validation −0.0191, val_remix −0.0087; 함께 평가한 `gru_v8p2z7`(hidden 256)은 주 조건(−0.0007)을 넘지 못했습니다.
 - 그 전 승격 (`gru_v8p2zw80`, `gru_v8p2z3e` 대비): 합산 +0.2334 (z 16.9), validation −0.0141, val_remix −0.0054; 함께 평가한 `gru_v8p2z6a`(α = 1)는 validation −0.035, val_remix −0.027로 보조 조건을 넘지 못했습니다.
 
