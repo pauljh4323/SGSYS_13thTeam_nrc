@@ -98,14 +98,18 @@ def _model(weights: str, device: str):
 def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: str = "cpu",
             level_norm: bool = False, level_measure: str = "active", target_dbfs: float | None = None,
             max_boost_db: float = 30.0, max_cut_db: float = 12.0, level_mode: str = "target",
-            lo_dbfs: float | None = None, hi_dbfs: float | None = None, target_rms: float | None = None):
+            lo_dbfs: float | None = None, hi_dbfs: float | None = None, target_rms: float | None = None,
+            tta_shifts: int = 1):
     """level_norm: scale x by g dB before the model, undo it after.
     level_mode "target": g = clamp(target - level); "range": g moves the level only as far as the
     nearest edge of [lo_dbfs, hi_dbfs] (g = 0 inside it); "range_boost": as "range" above hi, but
     below lo boosts to target_dbfs (train median). All clamped by max_boost/max_cut.
     level_mode "rms_norm": g = target_rms / max(rms(x), RMS_EPS) (whole-file RMS, linear, no clamp;
     target_rms = train noisy median, scripts/rms_target.py); the model runs on g * x and the output is
-    returned at that normalised level (no inverse gain), scaled down as a whole if its peak > 0.99."""
+    returned at that normalised level (no inverse gain), scaled down as a whole if its peak > 0.99.
+    tta_shifts K (exp/r2-ext, time-shift TTA after CHOI JUNYEONG's ensemble/mpsenet_infer.py): K = 1 (default) runs the
+    model once, unchanged; K > 1 runs K copies delayed by round(k hop / K) samples (k = 0..K-1, spread over one STFT hop)
+    in one batch, undoes each delay and averages the K waveforms (before the rms_norm peak cap)."""
     if sr != 16000:
         raise ValueError(f"gru_mask expects 16 kHz input, got {sr}")
     import torch
@@ -117,9 +121,12 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
         rms = float(np.sqrt(np.mean(np.asarray(x, dtype=np.float64) ** 2)))
         gain = float(target_rms) / max(rms, RMS_EPS)
         model = _model(weights, device)
-        with torch.inference_mode():
-            y = model(torch.from_numpy((x * gain).astype(np.float32))[None].to(device))[0]
-        y = y.cpu().double().numpy()
+        if int(tta_shifts) > 1:
+            y = _run_tta(model, (x * gain).astype(np.float32), device, int(tta_shifts))
+        else:
+            with torch.inference_mode():
+                y = model(torch.from_numpy((x * gain).astype(np.float32))[None].to(device))[0]
+            y = y.cpu().double().numpy()
         pk = float(np.max(np.abs(y))) if y.size else 0.0
         return y * (OUT_PEAK / pk) if pk > OUT_PEAK else y
     if level_norm:
@@ -141,6 +148,29 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
             raise ValueError(f"level_mode must be 'target', 'range', 'range_boost' or 'rms_norm', got {level_mode!r}")
     scale = 10.0 ** (g / 20.0)  # g = 0 -> scale exactly 1.0 -> bit-identical to level_norm off
     model = _model(weights, device)
+    if int(tta_shifts) > 1:
+        return _run_tta(model, (x * scale).astype(np.float32), device, int(tta_shifts)) / scale
     with torch.inference_mode():
         y = model(torch.from_numpy((x * scale).astype(np.float32))[None].to(device))[0]
     return y.cpu().double().numpy() / scale
+
+
+def tta_offsets(hop: int, k: int) -> list[int]:
+    """K delays spread over one hop: round(i hop / K), i = 0..K-1 (K=2, hop 128: 0, 64; K=4: 0, 32, 64, 96)."""
+    if k < 1:
+        raise ValueError(f"tta_shifts must be >= 1, got {k}")
+    return [int(round(i * hop / k)) for i in range(k)]
+
+
+def _run_tta(model, x: np.ndarray, device: str, k: int) -> np.ndarray:
+    """Time-shift TTA: delay copy i by s_i samples (zeros in front, zeros after to a common length T + max s),
+    one batched forward, take each output's samples [s_i, s_i + T) and average (float64)."""
+    import torch
+    shifts = tta_offsets(int(model.hop), k)
+    t, pad = x.size, max(shifts)
+    xb = np.zeros((k, t + pad), np.float32)
+    for i, s in enumerate(shifts):
+        xb[i, s:s + t] = x
+    with torch.inference_mode():
+        yb = model(torch.from_numpy(xb).to(device)).cpu().double().numpy()
+    return np.mean([yb[i, s:s + t] for i, s in enumerate(shifts)], axis=0)
