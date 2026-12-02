@@ -1,0 +1,11 @@
+# 2026-12-02 main.py, validation/noisy 164 files, conda nrc, Windows 11 laptop; z9b / z10a / z10b alternated in one session (exp/r2-ext code); r1 = warm-up; Win32_Battery status 2 (AC)
+r1 gru_v8p2z9b main.py: processed=164 failed=0 clipped_samples=0 total=83.6s
+r1 gru_v8p2z10a main.py: processed=164 failed=0 clipped_samples=0 total=99.7s
+r1 gru_v8p2z10b main.py: processed=164 failed=0 clipped_samples=0 total=105.7s
+r2 gru_v8p2z9b main.py: processed=164 failed=0 clipped_samples=0 total=108.1s
+r2 gru_v8p2z10a main.py: processed=164 failed=0 clipped_samples=0 total=107.3s
+r2 gru_v8p2z10b main.py: processed=164 failed=0 clipped_samples=0 total=117.0s
+r3 gru_v8p2z9b main.py: processed=164 failed=0 clipped_samples=0 total=93.4s
+r3 gru_v8p2z10a main.py: processed=164 failed=0 clipped_samples=0 total=85.6s
+r3 gru_v8p2z10b main.py: processed=164 failed=0 clipped_samples=0 total=66.5s
+# same architecture (9.20M params); spread is machine load (66-117 s for the same model); all far below 180 s. Mean of r2-r3: z9b 100.8 s, z10a 96.5 s, z10b 91.8 s (~0.6 s per file)
