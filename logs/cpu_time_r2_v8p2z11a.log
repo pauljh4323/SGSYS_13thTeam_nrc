@@ -1,0 +1,7 @@
+# 2026-12-03 main.py, validation/noisy 164 files, conda nrc, Windows 11 laptop; z10a / z11a alternated in one session (promote/r2-v8p2z11a 6f4d76e); r1 = warm-up; AC status 1
+r1 gru_v8p2z10a main.py: processed=164 failed=0 clipped_samples=0 total=162.8s
+r1 gru_v8p2z11a main.py: processed=164 failed=0 clipped_samples=0 total=161.3s
+r2 gru_v8p2z10a main.py: processed=164 failed=0 clipped_samples=0 total=166.1s
+r2 gru_v8p2z11a main.py: processed=164 failed=0 clipped_samples=0 total=152.8s
+r3 gru_v8p2z10a main.py: processed=164 failed=0 clipped_samples=0 total=152.9s
+r3 gru_v8p2z11a main.py: processed=164 failed=0 clipped_samples=0 total=150.9s
