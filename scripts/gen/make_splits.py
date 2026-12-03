@@ -12,8 +12,12 @@ exp/r2-ext z10 corpora (--corpora all):
           (the subset prepare_corpora.py keeps is 14 / 2 / 4 h, i.e. 70 / 10 / 20).
   US8K    by freesound source id (fsID), sha1 mod 100 as MUSAN.
   FSD50K  by freesound uploader, sha1 mod 100 as MUSAN.
-Files in splits/gen/excluded.txt (scripts/gen/check_overlap.py) and splits/gen/excluded_new.txt
-(scripts/gen/check_overlap_new.py) are left out of every split. The old corpora's lists must not change (asserted).
+exp/r2-final z12 corpora (also --corpora all):
+  CochlScene  by contributing user, sha1 mod 100 as MUSAN.
+  TAU 2020    by recording location (scene + city-location id), sha1 mod 100 as MUSAN.
+Files in splits/gen/excluded.txt (scripts/gen/check_overlap.py), splits/gen/excluded_new.txt and
+splits/gen/excluded_z12.txt (scripts/gen/check_overlap_new.py [--tag z12]) are left out of every split. The lists of
+the corpora that existed before (DEMAND / ESC-50 / MUSAN and, if present, the z10 corpora) must not change (asserted).
 Writes splits/gen/<corpus>_<split>.txt (paths relative to data_ext/) and splits/gen/summary.csv.
 Run: python -I scripts/gen/make_splits.py [--corpora all]   (z10: all; the old 9 lists are re-derived and must match)
 """
@@ -26,7 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from noiselib import ALL_CORPORA, CORPORA, REPO, list_corpus  # noqa: E402
+from noiselib import ALL_CORPORA, CORPORA, CORPORA_NEW, REPO, list_corpus  # noqa: E402
 
 SPLITS = ("train_pool", "gen_dev", "gen_test")
 OUT = REPO / "splits" / "gen"
@@ -73,10 +77,10 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     corpora = ALL_CORPORA if args.corpora == "all" else CORPORA
     excluded = set()
-    for name in ("excluded.txt", "excluded_new.txt"):
+    for name in ("excluded.txt", "excluded_new.txt", "excluded_z12.txt"):
         if (OUT / name).is_file():
             excluded |= set((OUT / name).read_text(encoding="utf-8").split())
-    old_lists = {p.name: p.read_bytes() for c in CORPORA for p in OUT.glob(f"{c}_*.txt")}
+    old_lists = {p.name: p.read_bytes() for c in CORPORA + CORPORA_NEW for p in OUT.glob(f"{c}_*.txt")}
     OUT.mkdir(parents=True, exist_ok=True)
     summary = []
     for corpus in corpora:

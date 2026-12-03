@@ -15,6 +15,13 @@ exp/r2-ext z10: python -I scripts/gen/build_ext_package.py --name nrc_ext_z10 --
 copies z6's librispeech/ byte-identical (hash-checked against z6's MANIFEST.json), rebuilds noise_pool/ over the six
 corpora' train_pool (deterministic: the DEMAND / ESC-50 / MUSAN rows equal z6's), and refuses if the z10 corpora's
 noise would exceed NEW_NOISE_MAX_GB.
+
+exp/r2-final z12: python -I scripts/gen/build_ext_package.py --name nrc_ext_z12 --corpora all
+    --dev-sets gen_unseen_dev gen_multi_dev gen_unseen2_dev gen_unseen3_dev --libri-from data_ext/pkg/nrc_ext_z10
+    --same-rows-as data_ext/pkg/nrc_ext_z10
+--corpora all = the eight corpora (z10's six + CochlScene + TAU; z10 = the six). The z12 rows are appended after the
+z10 rows, and --same-rows-as asserts that every row of the given package's noise index is in the new index at the same
+position with sample-identical audio. Noise budgets per corpus group: NOISE_MAX_GB.
 """
 from __future__ import annotations
 
@@ -33,12 +40,28 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "src")]
 from noiselib import EXT, REPO, SR, active_noise, read_noise  # noqa: E402
 
-from nrc.data.extpool import CORPORA, SPLITS_DIR, ExtPool, ShardWriter, check_noise_rels, split_sets  # noqa: E402
+from nrc.data.extpool import (CORPORA, EXCLUDED_LISTS, SPLITS_DIR, ExtPool, ShardStore, ShardWriter,  # noqa: E402
+                               check_noise_rels, split_sets)
 
 PKG = EXT / "pkg" / "nrc_ext_z6"
 DEV_SETS = ("gen_unseen_dev", "gen_multi_dev")
 OLD_CORPORA = ("demand", "esc50", "musan")
-NEW_NOISE_MAX_GB = 4.0
+Z10_CORPORA = ("wham", "us8k", "fsd50k")
+Z12_CORPORA = ("cochl", "tau")
+CORPORA_SETS = {"old": OLD_CORPORA, "z10": OLD_CORPORA + Z10_CORPORA, "all": CORPORA}
+NOISE_MAX_GB = {Z10_CORPORA: 4.0, Z12_CORPORA: 3.0}  # noise_pool int16 bytes per corpus group (after activity trim)
+
+
+def same_rows(new_dir: Path, ref_dir: Path) -> int:
+    """Assert every row of ref_dir's noise index sits at the same position of new_dir's, with identical samples."""
+    a, b = ShardStore(new_dir), ShardStore(ref_dir)
+    assert len(a) >= len(b), (len(a), len(b))
+    for k in range(len(b)):
+        ra, rb = a.rows[k], b.rows[k]
+        assert (ra["corpus"], ra["rel"], ra["status"], ra["orig_len"]) == \
+               (rb["corpus"], rb["rel"], rb["status"], rb["orig_len"]), (k, ra, rb)
+        assert np.array_equal(a.get(k), b.get(k)), f"row {k} ({rb['rel']}): samples differ"
+    return len(b)
 
 
 def sha256(path: Path) -> str:
@@ -65,15 +88,16 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--pkg", default=None, help="package dir (default data_ext/pkg/<name>)")
     ap.add_argument("--name", default="nrc_ext_z6")
-    ap.add_argument("--corpora", choices=("old", "all"), default="old")
+    ap.add_argument("--corpora", choices=tuple(CORPORA_SETS), default="old")
     ap.add_argument("--dev-sets", nargs="+", default=list(DEV_SETS))
     ap.add_argument("--libri-from", default=None, help="copy librispeech/ from this package (hash-checked)")
+    ap.add_argument("--same-rows-as", default=None, help="assert this package's noise rows are kept unchanged")
     ap.add_argument("--verify", action="store_true")
     args = ap.parse_args(argv)
     pkg = Path(args.pkg) if args.pkg else EXT / "pkg" / args.name
     if args.verify:
         return verify(pkg)
-    corpora = OLD_CORPORA if args.corpora == "old" else CORPORA
+    corpora = CORPORA_SETS[args.corpora]
     if args.libri_from:
         src = Path(args.libri_from)
         src_man = json.loads((src / "MANIFEST.json").read_text(encoding="utf-8"))["files"]
@@ -91,7 +115,7 @@ def main(argv=None) -> int:
 
     # noise train_pool
     excluded = set()
-    for name in ("excluded.txt", "excluded_new.txt"):
+    for name in EXCLUDED_LISTS:
         if (SPLITS_DIR / name).is_file():
             excluded |= {ln.strip() for ln in (SPLITS_DIR / name).read_text(encoding="utf-8").splitlines()
                          if ln.strip()}
@@ -114,9 +138,14 @@ def main(argv=None) -> int:
             continue
         wr.add(to_int16(y), corpus=rel.split("/")[0], rel=rel, status=st, orig_len=x.size)
     rows = wr.close()
-    new_gb = sum(2 * r["length"] for r in rows if r["corpus"] not in OLD_CORPORA) / 1e9
-    if new_gb > NEW_NOISE_MAX_GB:
-        raise RuntimeError(f"z10 corpora noise {new_gb:.2f} GB > {NEW_NOISE_MAX_GB} GB: reduce the WHAM! train hours")
+    for group, cap in NOISE_MAX_GB.items():
+        gb = sum(2 * r["length"] for r in rows if r["corpus"] in group) / 1e9
+        if gb > cap:
+            raise RuntimeError(f"{'/'.join(group)} noise {gb:.2f} GB > {cap} GB: reduce the selected hours")
+    if args.same_rows_as:
+        n_same = same_rows(nd, Path(args.same_rows_as) / "noise_pool")
+        print(f"noise rows: the {n_same} rows of {args.same_rows_as} are unchanged (same position, same samples)",
+              flush=True)
 
     # dev sets
     gd = pkg / "gen"

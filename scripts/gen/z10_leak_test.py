@@ -17,7 +17,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from nrc.data.extpool import CORPORA, REPO_ROOT, SPLITS_DIR, ExtPool, ShardWriter  # noqa: E402
+from nrc.data.extpool import CORPORA as _ALL, REPO_ROOT, SPLITS_DIR, ExtPool, ShardWriter  # noqa: E402
+
+CORPORA = _ALL[:6]  # the z10 corpora (exp/r2-final appended cochl / tau; scripts/gen/z12_leak_test.py covers all 8)
 
 
 def first(path: Path) -> str | None:

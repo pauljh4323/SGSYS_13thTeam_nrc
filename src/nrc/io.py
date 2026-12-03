@@ -18,6 +18,7 @@ EXTRA_SPLITS = {"val_remix": REPO_ROOT / "data" / "val_remix",  # scripts/make_v
                 **{s: REPO_ROOT / "data" / "gen" / s  # scripts/gen/make_gen_sets.py (exp/r2-gen)
                    for s in ("gen_unseen_dev", "gen_unseen_test", "gen_multi_dev", "gen_multi_test", "gen_low",
                              "gen_unseen2_dev", "gen_unseen2_test",  # gen_unseen2_*: exp/r2-ext z10
+                             "gen_unseen3_dev", "gen_unseen3_test",  # gen_unseen3_*: exp/r2-final z12
                              "v3_dev", "v3_test", "stress")}}  # exp/r2-ext CJY review (scripts/gen/make_v3_sets.py)
 ALL_SPLITS = SPLITS + tuple(EXTRA_SPLITS)
 REQUIRED_COLUMNS = {

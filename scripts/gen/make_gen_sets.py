@@ -9,6 +9,8 @@ Sets (data/gen/<set>/{clean,noisy}/ + samples.csv with the official manifest col
                              -10 dB (_gl1). Test only.
   gen_unseen2_{dev,test} 328  (exp/r2-ext z10) as gen_unseen but over the z10 corpora WHAM! / UrbanSound8K /
                              FSD50K-eval (corpus balanced 1/3 each); test seed 2027, dev seed 2028.
+  gen_unseen3_{dev,test} 328  (exp/r2-final z12) as gen_unseen but over CochlScene / TAU 2020 Mobile (people-rich
+                             scenes; corpus balanced 1/2 each); test seed 2029, dev seed 2030.
 dev sets draw from the gen_dev noise lists with seed 2027, test sets from gen_test with seed 2026
 (splits/gen/<corpus>_<split>.txt). Noise files are made active first (scripts/gen/noiselib.py active_noise:
 clips with an inactive run >= 0.5 s keep only 20 ms frames above -40 dB re their loudest frame,
@@ -29,14 +31,18 @@ import pandas as pd
 import soundfile as sf
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "src")]
-from noiselib import CORPORA, CORPORA_NEW, REPO, active_noise, list_corpus, loop_excerpt, read_noise  # noqa: E402
+from noiselib import (CORPORA, CORPORA_NEW, CORPORA_Z12, REPO, active_noise, list_corpus, loop_excerpt,  # noqa: E402
+                      read_noise)
 from nrc.io import EXTRA_SPLITS, load_manifest, read_row, resolve_data_root, to_pcm16  # noqa: E402
 
 SETS = ("gen_unseen_dev", "gen_unseen_test", "gen_multi_dev", "gen_multi_test", "gen_low", "gen_unseen2_dev",
-        "gen_unseen2_test")
+        "gen_unseen2_test", "gen_unseen3_dev", "gen_unseen3_test")
 SEEDS = {"gen_dev": 2027, "gen_test": 2026}
-SET_SEEDS = {"gen_unseen2_test": 2027, "gen_unseen2_dev": 2028}  # z10 sets; the old sets keep SEEDS[pool]
-SET_CORPORA = {"gen_unseen2_dev": CORPORA_NEW, "gen_unseen2_test": CORPORA_NEW}  # default: CORPORA
+SET_SEEDS = {"gen_unseen2_test": 2027, "gen_unseen2_dev": 2028,   # z10 sets; the old sets keep SEEDS[pool]
+             "gen_unseen3_test": 2029, "gen_unseen3_dev": 2030}   # z12 sets
+SET_CORPORA = {"gen_unseen2_dev": CORPORA_NEW, "gen_unseen2_test": CORPORA_NEW,  # default: CORPORA
+               "gen_unseen3_dev": CORPORA_Z12, "gen_unseen3_test": CORPORA_Z12}
+POOL_TAGS = {CORPORA: "", CORPORA_NEW: "_z10", CORPORA_Z12: "_z12"}  # activity-log file suffix
 UNSEEN_SNRS = (-5.0, 0.0, 5.0, 10.0)
 PAIRS = (("demand", "esc50"), ("demand", "musan"), ("esc50", "musan"))
 PEAK = 0.99
@@ -55,7 +61,7 @@ def load_pool(pool: str, log: list, corpora: tuple = CORPORA) -> dict[str, list[
             if x is not None:
                 out[c].append((rel, cls[rel], x))
     st = pd.DataFrame(stat_rows)
-    tag = "" if corpora == CORPORA else "_z10"
+    tag = POOL_TAGS[corpora]
     st.to_csv(REPO / "logs" / f"gen_activity_{pool}{tag}.csv", index=False)
     log.append(f"[{pool}] activity: " + st.groupby(["corpus", "status"]).size().to_string().replace("\n", "; "))
     return out
@@ -90,7 +96,7 @@ def build(name: str, df: pd.DataFrame, clean: list, noisy_val: list, pools: dict
     pool = pools.get((pool_name, corpora))
     n_clean = len(df)
     jobs = []  # (copy, i, snr, meta, noise)
-    if kind in ("unseen", "unseen2"):
+    if kind in ("unseen", "unseen2", "unseen3"):
         k = 2
         corp = rng.permutation(np.resize(np.array(corpora), k * n_clean))
         snrs = rng.permutation(np.repeat(UNSEEN_SNRS, k * n_clean // len(UNSEEN_SNRS)))
@@ -118,7 +124,7 @@ def build(name: str, df: pd.DataFrame, clean: list, noisy_val: list, pools: dict
                                             "noise_category": r.noise_category, "noise_file": "own",
                                             "orig_difficulty": r.noise_difficulty,
                                             "orig_snr_db": float(r.target_snr_db)}, noisy_val[i] - clean[i]))
-    tag = {"unseen": "gu", "unseen2": "gu2", "multi": "gm", "low": "gl"}[kind]
+    tag = {"unseen": "gu", "unseen2": "gu2", "unseen3": "gu3", "multi": "gm", "low": "gl"}[kind]
     rows, n_guard = [], 0
     for copy, i, snr, meta, n in jobs:
         r = df.iloc[i]
@@ -134,7 +140,8 @@ def build(name: str, df: pd.DataFrame, clean: list, noisy_val: list, pools: dict
         rows.append({"segment_id": sid, "clean_path": crel, "noisy_path": nrel, "sample_rate_hz": 16000,
                      "num_samples": int(c.size), "noise_category": meta["noise_category"],
                      "noise_collection": meta["noise_collection"],
-                     "noise_code": (r.noise_code if kind == "low" else Path(code).stem if kind in ("unseen", "unseen2")
+                     "noise_code": (r.noise_code if kind == "low" else Path(code).stem
+                                    if kind in ("unseen", "unseen2", "unseen3")
                                     else code),
                      "noise_difficulty": kind, "target_snr_db": snr, "split": name, "clean_id": r.segment_id,
                      **{k2: v for k2, v in meta.items() if k2 not in ("noise_collection", "noise_category")}})

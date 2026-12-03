@@ -13,6 +13,11 @@ byte-identical); a new-new match excludes both. Positive control: 40 random new-
 at 15 dB SNR must match their own file.
 Writes splits/gen/overlap_matches_new.csv, splits/gen/excluded_new.txt, logs/gen_overlap_new.txt.
 Run: python -I scripts/gen/check_overlap_new.py
+
+exp/r2-final z12 (--tag z12): "old" = the six z10 corpora (DEMAND / ESC-50 / MUSAN / WHAM! / US8K / FSD50K, all
+splits including gen_dev / gen_test / excluded files), "new" = CochlScene + TAU 2020 Mobile. Same index, queries A and
+B (same-recording skip: CochlScene user, TAU location) and exclusion rule; query C (freesound ids) has no z12 rows.
+Writes splits/gen/overlap_matches_z12.csv, splits/gen/excluded_z12.txt, logs/gen_overlap_z12.txt.
 """
 from __future__ import annotations
 
@@ -26,7 +31,12 @@ import pandas as pd
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "src")]
 from check_overlap import BER_MAX, MAX_HITS, MIN_FRAMES, TOP, Index, windows  # noqa: E402
-from noiselib import CORPORA, CORPORA_NEW, REPO, ber, fingerprint, list_corpus, read_noise  # noqa: E402
+from noiselib import CORPORA, CORPORA_NEW, CORPORA_Z12, REPO, ber, fingerprint, list_corpus, read_noise  # noqa: E402
+
+TAGS = {  # tag -> (old corpora, new corpora, output suffix)
+    "z10": (CORPORA, CORPORA_NEW, "new"),
+    "z12": (CORPORA + CORPORA_NEW, CORPORA_Z12, "z12"),
+}
 from nrc.io import load_manifest, read_row, resolve_data_root  # noqa: E402
 
 
@@ -68,13 +78,20 @@ def recording(f: dict) -> str:
         return f"wham:{f['fold']}"             # File ID
     if f["corpus"] in ("esc50", "us8k"):
         return f"{f['corpus']}:{f['group']}"   # freesound source id
+    if f["corpus"] in CORPORA_Z12:
+        return f"{f['corpus']}:{f['group']}"   # CochlScene user / TAU recording location
     return f"{f['corpus']}:{f['rel']}"
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--tag", choices=tuple(TAGS), default="z10")
+    args = ap.parse_args(argv)
+    old_corpora, new_corpora, suffix = TAGS[args.tag]
     t0 = time.time()
-    old = [f for c in CORPORA for f in list_corpus(c)]
-    new = [f for c in CORPORA_NEW for f in list_corpus(c)]
+    old = [f for c in old_corpora for f in list_corpus(c)]
+    new = [f for c in new_corpora for f in list_corpus(c)]
     files = old + new
     n_old = len(old)
     rec_names = [recording(f) for f in files]
@@ -147,7 +164,7 @@ def main() -> int:
         if len(corp) < 2:
             continue
         for f in fs:
-            if f["corpus"] in CORPORA_NEW:
+            if f["corpus"] in new_corpora:
                 other = next(g for g in fs if g["corpus"] != f["corpus"])
                 rows.append({"query": f["rel"], "query_kind": "freesound_id", "query_meta": f["corpus"],
                              "match": other["rel"], "match_corpus": other["corpus"], "ber": 0.0, "frames": 0,
@@ -158,15 +175,15 @@ def main() -> int:
     out = REPO / "splits" / "gen"
     m = pd.DataFrame(rows, columns=["query", "query_kind", "query_meta", "match", "match_corpus", "ber", "frames",
                                     "offset"])
-    m.to_csv(out / "overlap_matches_new.csv", index=False, float_format="%.4f")
+    m.to_csv(out / f"overlap_matches_{suffix}.csv", index=False, float_format="%.4f")
     new_rels = {f["rel"] for f in new}
     excl = ({r for r in m["query"] if r in new_rels} | {r for r in m["match"] if r in new_rels})
-    (out / "excluded_new.txt").write_text("".join(f"{e}\n" for e in sorted(excl)), encoding="utf-8")
+    (out / f"excluded_{suffix}.txt").write_text("".join(f"{e}\n" for e in sorted(excl)), encoding="utf-8")
     log.append(f"excluded new-corpus files: {len(excl)} " + str(dict(Counter(e.split('/')[0] for e in excl))))
     if len(m):
         log.append(m.groupby(["query_kind", "query_meta", "match_corpus"]).size().to_string())
     text = "\n".join(log)
-    (REPO / "logs" / "gen_overlap_new.txt").write_text(text + "\n", encoding="utf-8")
+    (REPO / "logs" / f"gen_overlap_{suffix}.txt").write_text(text + "\n", encoding="utf-8")
     print(text)
     return 0
 

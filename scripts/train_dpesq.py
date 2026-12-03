@@ -27,12 +27,26 @@ exp/r2-ext (gru_v8p2z6a/b; all default off = unchanged behaviour):
 - train.ema_decay d: an EMA of the weights (ema = d ema + (1 - d) w after every optimizer step, buffers copied,
   initialised from init_from); validation and best.pt use the EMA weights; last.pt stores it for resume.
 - train.steps_per_epoch: fixed steps per epoch (default ceil(len(train) / batch_size)).
+exp/r2-final (gru_v8p2z12b; both default off = constant lr, unchanged behaviour):
+- train.lr_schedule {type: sgdr, cycle_epochs C, lr_max, lr_min}: cosine annealing with warm restarts (Loshchilov &
+  Hutter 2017, T_mult = 1). Per optimizer step s (global, 0-based): t = s mod (C * steps_per_epoch),
+  lr = lr_min + (lr_max - lr_min) (1 + cos(pi t / (T - 1))) / 2 with T = C * steps_per_epoch, so the first step of a
+  cycle uses lr_max and its last step lr_min. Stateless (from the step counter), so --resume continues exactly.
+- train.swa {last_cycles K}: stochastic weight averaging (Izmailov et al. 2018) of the weights at the end of each of
+  the last K cycles (equal weights; float32 running mean m += (w - m) / n, stored in last.pt for resume). Buffers
+  (feat / aux normalisation statistics, fixed during fine-tuning) must be equal in every snapshot. The model must use
+  GroupNorm (no BatchNorm statistics to recompute). After each snapshot <ckpt-dir>/swa.pt (inference weights, loads with
+  weights_only=True) is rewritten; after the last epoch the SWA weights are scored on the selection sets
+  (<ckpt-dir>/swa_eval.json). best.pt (selection) and last.pt are kept as before. Requires sgdr, epochs = a multiple of
+  C, K <= epochs / C, no early stop (patience_val_points unset) and no EMA.
+- train.select_sets may also include gen_unseen3_dev (CochlScene / TAU dev noise; log column gu3_dev_pesq).
 """
 from __future__ import annotations
 
 import argparse
 import copy
 import csv
+import json
 import math
 import os
 import time
@@ -51,12 +65,81 @@ from nrc.methods.gru_mask import OUT_PEAK, RMS_EPS
 
 LOG_FIELDS = ("epoch", "step", "loss", "l_cmag", "l_mrstft", "l_sisdr", "l_pesq", "tpesq_mos", "pesq_rows_dropped",
               "pesq_nonfinite", "train64_pesq", "val_pesq", "val_snr", "gap", "val_failed", "lr", "epoch_s", "val_s",
-              "best_pesq", "early_stop", "gu_dev_pesq", "gm_dev_pesq", "sel_pesq", "gu2_dev_pesq")
+              "best_pesq", "early_stop", "gu_dev_pesq", "gm_dev_pesq", "sel_pesq", "gu2_dev_pesq", "gu3_dev_pesq")
 SET_COLUMNS = {"validation": "val_pesq", "gen_unseen_dev": "gu_dev_pesq", "gen_multi_dev": "gm_dev_pesq",
-               "gen_unseen2_dev": "gu2_dev_pesq"}  # gen_unseen2_dev: exp/r2-ext z10 (WHAM! / US8K / FSD50K dev noise)
+               "gen_unseen2_dev": "gu2_dev_pesq",  # gen_unseen2_dev: exp/r2-ext z10 (WHAM! / US8K / FSD50K dev noise)
+               "gen_unseen3_dev": "gu3_dev_pesq"}  # gen_unseen3_dev: exp/r2-final z12 (CochlScene / TAU dev noise)
 SILENT = 1e-8
 MAX_NONFINITE = 5
 TRAIN_SUBSET = 64
+
+
+# ---------------------------------------------------------------- SGDR + SWA (exp/r2-final, gru_v8p2z12b)
+def sgdr_lr(step: int, cycle_steps: int, lr_max: float, lr_min: float) -> float:
+    """lr of optimizer step `step` (0-based, global): cosine from lr_max (first step of a cycle) to lr_min (last)."""
+    t = step % cycle_steps
+    frac = t / (cycle_steps - 1) if cycle_steps > 1 else 1.0
+    return lr_min + 0.5 * (lr_max - lr_min) * (1.0 + math.cos(math.pi * frac))
+
+
+def parse_schedule(tcfg: dict, epochs: int, patience, ema_d, conv_norm: str) -> tuple[dict | None, dict | None]:
+    """(lr_schedule, swa) from the train config, validated; (None, None) = constant lr, no SWA."""
+    sched, swa = tcfg.get("lr_schedule"), tcfg.get("swa")
+    if sched is not None:
+        unknown = set(sched) - {"type", "cycle_epochs", "lr_max", "lr_min"}
+        if unknown or sched.get("type") != "sgdr":
+            raise ValueError(f"train.lr_schedule: only type sgdr with cycle_epochs / lr_max / lr_min ({sched})")
+        sched = {"type": "sgdr", "cycle_epochs": int(sched["cycle_epochs"]), "lr_max": float(sched["lr_max"]),
+                 "lr_min": float(sched["lr_min"])}
+        if sched["cycle_epochs"] < 1 or not 0.0 <= sched["lr_min"] < sched["lr_max"]:
+            raise ValueError(f"train.lr_schedule: need cycle_epochs >= 1 and 0 <= lr_min < lr_max ({sched})")
+    if swa is not None:
+        if set(swa) - {"last_cycles"}:
+            raise ValueError(f"train.swa: only last_cycles ({swa})")
+        swa = {"last_cycles": int(swa["last_cycles"])}
+        if sched is None:
+            raise ValueError("train.swa needs train.lr_schedule (sgdr): snapshots are taken at cycle ends")
+        n_cycles, rem = divmod(epochs, sched["cycle_epochs"])
+        if rem or not 1 <= swa["last_cycles"] <= n_cycles:
+            raise ValueError(f"train.swa: epochs {epochs} must be a multiple of cycle_epochs "
+                             f"{sched['cycle_epochs']} and 1 <= last_cycles <= {n_cycles}")
+        if patience is not None or ema_d is not None:
+            raise ValueError("train.swa: early stop (patience_val_points) and ema_decay must be off")
+        if conv_norm != "group":
+            raise ValueError(f"train.swa: conv_norm {conv_norm!r} would need BatchNorm statistics recomputed")
+        swa["epochs"] = [sched["cycle_epochs"] * c for c in range(n_cycles - swa["last_cycles"] + 1, n_cycles + 1)]
+    return sched, swa
+
+
+def swa_update(acc: dict | None, state: dict, param_keys: set[str]) -> dict:
+    """Add one snapshot (a state dict) to the running SWA mean. acc = {"n", "mean": {param: float32 cpu},
+    "buffers": {buffer: cpu tensor}}; parameters are averaged with equal weights, buffers must be equal."""
+    state = {k: v.detach().cpu() for k, v in state.items()}
+    if acc is None:
+        return {"n": 1, "mean": {k: v.clone().float() for k, v in state.items() if k in param_keys},
+                "buffers": {k: v.clone() for k, v in state.items() if k not in param_keys}}
+    if set(acc["mean"]) | set(acc["buffers"]) != set(state):
+        raise ValueError("SWA snapshot keys differ")
+    for k, v in acc["buffers"].items():
+        if not torch_equal(v, state[k]):
+            raise ValueError(f"SWA: buffer {k} changed between snapshots")
+    n = acc["n"] + 1
+    for k, m in acc["mean"].items():
+        m.add_((state[k].float() - m) / n)
+    acc["n"] = n
+    return acc
+
+
+def swa_state(acc: dict, like: dict) -> dict:
+    """The averaged state dict, with the dtypes of `like` (a model state dict)."""
+    out = {k: v.to(like[k].dtype) for k, v in acc["mean"].items()}
+    out.update(acc["buffers"])
+    return out
+
+
+def torch_equal(a, b) -> bool:
+    import torch
+    return a.shape == b.shape and a.dtype == b.dtype and bool(torch.equal(a, b))
 
 
 def pesq_term(loss_fn, clean_t, est_wave):
@@ -287,8 +370,21 @@ def main(argv=None) -> int:
     steps_per_epoch = int(tcfg.get("steps_per_epoch") or math.ceil(len(data) / bs))
     clip, epochs, val_every = float(tcfg.get("grad_clip", 5.0)), int(tcfg["epochs"]), int(tcfg.get("val_every", 1))
     patience = int(tcfg["patience_val_points"]) if tcfg.get("patience_val_points") else None
+    sched, swa_cfg = parse_schedule(tcfg, epochs, patience, ema_d, model.config.get("conv_norm", "group"))
+    cycle_steps = sched["cycle_epochs"] * steps_per_epoch if sched else None
+    param_keys = {k for k, _ in model.named_parameters()}
+    swa_acc = None
+    if swa_cfg is not None and args.resume and last_path.is_file():
+        swa_acc = ck.get("swa")
+    swa_path = ckpt_dir / "swa.pt"
+    lr_text = ("(constant)" if sched is None else
+               f"SGDR: cosine {sched['lr_max']:.1e} -> {sched['lr_min']:.1e} per {sched['cycle_epochs']}-epoch cycle "
+               f"({cycle_steps} steps), warm restarts")
     print(f"loss = {lw['cmag']} cmag + {lw['mrstft']} MR-STFT + {lw['sisdr']} (-SI-SDR) + {lam} PESQ; "
-          f"lr {opt.param_groups[0]['lr']:.1e} (constant); {epochs} epochs x {steps_per_epoch} steps", flush=True)
+          f"lr {opt.param_groups[0]['lr']:.1e} {lr_text}; {epochs} epochs x {steps_per_epoch} steps", flush=True)
+    if swa_cfg is not None:
+        print(f"SWA: mean of the weights at the end of epochs {swa_cfg['epochs']} (last {swa_cfg['last_cycles']} "
+              f"cycles) -> {swa_path}; snapshots so far {0 if swa_acc is None else swa_acc['n']}", flush=True)
     new_log = not log_path.is_file()
     model.train()
     vb = int(tcfg.get("val_batch", 16))
@@ -316,6 +412,10 @@ def main(argv=None) -> int:
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
+                if sched is not None:
+                    lr_now = sgdr_lr(step, cycle_steps, sched["lr_max"], sched["lr_min"])
+                    for g in opt.param_groups:
+                        g["lr"] = lr_now
                 opt.step()
                 if ema is not None:
                     with torch.no_grad():
@@ -362,12 +462,24 @@ def main(argv=None) -> int:
                     else:
                         since_best += 1
                     early = patience is not None and since_best >= patience
+            if swa_cfg is not None and not stop and epoch + 1 in swa_cfg["epochs"]:
+                swa_acc = swa_update(swa_acc, model.state_dict(), param_keys)
+                swa_model = copy.deepcopy(model)
+                swa_model.load_state_dict(swa_state(swa_acc, model.state_dict()))
+                done = [e for e in swa_cfg["epochs"] if e <= epoch + 1]
+                tmp = swa_path.with_suffix(".pt.tmp")
+                save_weights(tmp, swa_model, epoch=epoch + 1, pesq=float("nan"), config=cfg["name"],
+                             swa_n=swa_acc["n"], swa_epochs=",".join(map(str, done)))
+                os.replace(tmp, swa_path)
+                del swa_model
+                print(f"SWA snapshot {swa_acc['n']}/{len(swa_cfg['epochs'])} at epoch {epoch + 1} "
+                      f"(lr {opt.param_groups[0]['lr']:.2e}) -> {swa_path}", flush=True)
             _atomic_save({"model": model.state_dict(), "optimizer": opt.state_dict(), "epoch": epoch + 1,
                           "step": step, "best_pesq": best, "best_epoch": best_epoch, "since_best": since_best,
                           "early_stopped": early, "np_rng": rng.bit_generator.state,
                           "torch_rng": torch.get_rng_state(),
                           "cuda_rng": torch.cuda.get_rng_state_all() if device == "cuda" else None,
-                          "ema": None if ema is None else ema.state_dict(), "cfg": cfg}, last_path)
+                          "ema": None if ema is None else ema.state_dict(), "cfg": cfg, "swa": swa_acc}, last_path)
             mean = {k: (float(np.nanmean(v)) if len(v) and np.isfinite(v).any() else float("nan"))
                     for k, v in acc.items()}
             row = {"epoch": epoch + 1, "step": step, "loss": _fmt(mean["loss"]), "l_cmag": _fmt(mean["cmag"]),
@@ -380,7 +492,8 @@ def main(argv=None) -> int:
                    "gu_dev_pesq": _fmt(set_pesq.get("gen_unseen_dev", float("nan")), 4),
                    "gm_dev_pesq": _fmt(set_pesq.get("gen_multi_dev", float("nan")), 4),
                    "sel_pesq": _fmt(sel_v, 4) if extra else "",
-                   "gu2_dev_pesq": _fmt(set_pesq.get("gen_unseen2_dev", float("nan")), 4)}
+                   "gu2_dev_pesq": _fmt(set_pesq.get("gen_unseen2_dev", float("nan")), 4),
+                   "gu3_dev_pesq": _fmt(set_pesq.get("gen_unseen3_dev", float("nan")), 4)}
             log.writerow(row)
             logf.flush()
             print(f"epoch {epoch + 1}/{epochs} step {step} loss {row['loss']} l_pesq {row['l_pesq']} "
@@ -388,6 +501,7 @@ def main(argv=None) -> int:
                   f"(gap {row['gap']}) val_snr {row['val_snr']}"
                   + (f" gu_dev {row['gu_dev_pesq']} gm_dev {row['gm_dev_pesq']}"
                      + (f" gu2_dev {row['gu2_dev_pesq']}" if "gen_unseen2_dev" in extra else "")
+                     + (f" gu3_dev {row['gu3_dev_pesq']}" if "gen_unseen3_dev" in extra else "")
                      + f" sel {row['sel_pesq']}" if extra else "")
                   + f" best {best:.4f} (ep {best_epoch}) "
                   f"[{epoch_s:.1f}s + val {val_s:.1f}s, {epoch_s / max(1, len(acc['loss'])):.3f}s/step]", flush=True)
@@ -396,6 +510,20 @@ def main(argv=None) -> int:
                       flush=True)
             if stop or early:
                 break
+        if swa_cfg is not None and swa_acc is not None and swa_acc["n"] == len(swa_cfg["epochs"]):
+            # score the final SWA weights on the selection sets (same evaluation as best.pt)
+            swa_model = copy.deepcopy(model)
+            swa_model.load_state_dict(swa_state(swa_acc, model.state_dict()))
+            res = {"validation": run_val(swa_model, val, device, vb, pool)[0]}
+            for s, d in extra.items():
+                res[s] = run_val(swa_model, d, device, vb, pool)[0]
+            res = {"swa_epochs": swa_cfg["epochs"], "swa_n": swa_acc["n"], "select_sets": sel_sets,
+                   **{SET_COLUMNS[s]: v for s, v in res.items()},
+                   "sel_pesq": float(np.mean([res[s] for s in sel_sets])),
+                   "best_sel_pesq": best, "best_epoch": best_epoch}
+            (ckpt_dir / "swa_eval.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+            print("SWA weights: " + ", ".join(f"{k} {v:.4f}" for k, v in res.items() if k.endswith("_pesq"))
+                  + f" (best.pt selection {best:.4f} at epoch {best_epoch}); {swa_path}", flush=True)
     sel_name = "selection (" + " + ".join(sel_sets) + ")" if extra else "val"
     print(f"done: best {sel_name} PESQ {best:.4f} at epoch {best_epoch}; weights {best_path}")
     return 0

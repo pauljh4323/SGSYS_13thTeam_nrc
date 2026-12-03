@@ -9,8 +9,8 @@ Shards are opened with mmap_mode="r", so only the drawn excerpts are paged in; i
 
 Leakage guard: every noise `rel` must be listed in splits/gen/<corpus>_train_pool.txt and in none of the
 <corpus>_gen_dev.txt / <corpus>_gen_test.txt lists or splits/gen/excluded{,_new}.txt; check_noise_rels raises otherwise.
-Corpora: DEMAND / ESC-50 / MUSAN (z6) and, from z10 on, WHAM! / UrbanSound8K / FSD50K-eval. A corpus whose split lists
-are absent is skipped, so the z6 package loads as before.
+Corpora: DEMAND / ESC-50 / MUSAN (z6), from z10 on WHAM! / UrbanSound8K / FSD50K-eval, from z12 (exp/r2-final) on
+CochlScene / TAU 2020 Mobile. A corpus whose split lists are absent is skipped, so older packages load as before.
 ExtPool runs it on load, and the package builder runs it before writing.
 """
 from __future__ import annotations
@@ -22,8 +22,10 @@ import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SPLITS_DIR = REPO_ROOT / "splits" / "gen"
-CORPORA = ("demand", "esc50", "musan", "wham", "us8k", "fsd50k")
-EXCLUDED_LISTS = ("excluded.txt", "excluded_new.txt")
+# exp/r2-final z12 appends CochlScene ("cochl") and TAU 2020 Mobile ("tau"): appended, so a package's z10 noise rows
+# keep their order and index (the z10 draw stream is unchanged when ext_mix.corpora lists the six z10 corpora).
+CORPORA = ("demand", "esc50", "musan", "wham", "us8k", "fsd50k", "cochl", "tau")
+EXCLUDED_LISTS = ("excluded.txt", "excluded_new.txt", "excluded_z12.txt")
 SHARD_SAMPLES = 128 * 1024 * 1024  # 256 MiB of int16 per shard
 
 
@@ -33,9 +35,10 @@ def _read_list(path: Path) -> set[str]:
 
 def split_sets(splits_dir: Path = SPLITS_DIR) -> tuple[set[str], set[str]]:
     """(allowed = union of train_pool lists, forbidden = gen_dev + gen_test + excluded)."""
-    allowed, forbidden = set(), _read_list(splits_dir / "excluded.txt")
-    if (splits_dir / "excluded_new.txt").is_file():
-        forbidden |= _read_list(splits_dir / "excluded_new.txt")
+    allowed, forbidden = set(), _read_list(splits_dir / EXCLUDED_LISTS[0])
+    for name in EXCLUDED_LISTS[1:]:
+        if (splits_dir / name).is_file():
+            forbidden |= _read_list(splits_dir / name)
     for c in CORPORA:
         names = [f"{c}_{s}.txt" for s in ("train_pool", "gen_dev", "gen_test")]
         present = [(splits_dir / n).is_file() for n in names]

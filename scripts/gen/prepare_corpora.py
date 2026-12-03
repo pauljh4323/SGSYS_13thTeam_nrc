@@ -7,6 +7,12 @@
 Archives are untrusted: members are checked to stay inside the target (zip) / tarfile filter="data" (tar),
 and only the needed members are extracted. Writes data_ext/inventory.json (archive SHA-256, sizes,
 file counts, hours). Run: python -I scripts/gen/prepare_corpora.py [--corpus demand esc50 musan]
+exp/r2-final z12 (people-rich scenes):
+  --corpus cochl_select tau_select   selection lists from the remote central directories (remote_zip.py list-split /
+                                     list), round-robin over CochlScene users / TAU recording locations, capped per class
+  (fetch: remote_zip.py fetch-split ... CochlScene.zip 6 data_ext/dl_cochl/selected.txt data_ext/dl_cochl;
+          remote_zip.py fetch ...audio.<k>.zip data_ext/dl_tau/selected_<k>.txt data_ext/dl_tau)
+  --corpus cochl tau                 -> data_ext/{cochl,tau}/<class>/<name>.wav (16 kHz, 16-bit) + meta.csv
 """
 from __future__ import annotations
 
@@ -286,17 +292,146 @@ def fsd50k(inv: dict) -> None:
                      "resample": "44100 -> 16000 resample_poly(160, 441)"}
 
 
+# ---------------------------------------------------------------- z12 corpora (exp/r2-final)
+# Scenes with many people. Clips are 10 s; the selection is capped per class (hours) and spread round-robin over the
+# split units (CochlScene: contributing user; TAU: recording location), so every unit contributes before any repeats.
+COCHL_URL = "https://zenodo.org/records/7080122/files/CochlScene.zip"   # + .z01 .. .z05 (6 parts)
+COCHL_CLASSES = ("Cafe", "Restaurant", "CrowdedIndoor", "SubwayStation", "Street")
+COCHL_HOURS = 3.0
+TAU_URL = "https://zenodo.org/records/3819968/files/TAU-urban-acoustic-scenes-2020-mobile-development.audio.{k}.zip"
+TAU_SCENES = ("airport", "shopping_mall", "metro_station", "street_pedestrian", "public_square")
+TAU_HOURS = 2.0
+CLIP_S = 10.0
+
+
+def _round_robin(items: list[tuple[str, str]], n: int) -> list[str]:
+    """items (unit, name) -> n names: rank within unit by crc32(name), then units ordered by crc32(unit)."""
+    by = {}
+    for u, nm in items:
+        by.setdefault(u, []).append(nm)
+    rows = [(rank, _crc(u), u, nm) for u, nms in by.items() for rank, nm in enumerate(sorted(nms, key=_crc))]
+    return [r[3] for r in sorted(rows)[:n]]
+
+
+def _cochl_parse(member: str) -> dict:
+    p = PurePosixPath(member)  # CochlScene/<Train|Val|Test>/<Class>/<Class>_<user>_<submission>_<seg>.wav
+    cls, user, sub, seg = p.stem.rsplit("_", 3)
+    assert cls == p.parts[2] and user.startswith("user"), member
+    return {"official_split": p.parts[1], "cls": cls, "user": user, "submission": sub, "seg": seg}
+
+
+def cochl_select(inv: dict) -> None:
+    """data_ext/dl_cochl/members.csv (remote_zip.py list-split) -> data_ext/dl_cochl/selected.txt."""
+    import pandas as pd
+    d = EXT / "dl_cochl"
+    mem = pd.read_csv(d / "members.csv")
+    mem = mem[mem.name.str.endswith(".wav")]
+    n = int(round(COCHL_HOURS * 3600 / CLIP_S))
+    names = []
+    for c in COCHL_CLASSES:
+        items = [(_cochl_parse(m)["user"], m) for m in mem.name if PurePosixPath(m).parts[2] == c]
+        names += _round_robin(items, n)
+    (d / "selected.txt").write_text("".join(f"{x}\n" for x in names), encoding="utf-8")
+    print(f"cochl selected {len(names)} clips ({len(COCHL_CLASSES)} classes x {n}), "
+          f"{mem.set_index('name').loc[names, 'compress_size'].sum() / 1e9:.2f} GB to fetch")
+
+
+def cochl(inv: dict) -> None:
+    """data_ext/dl_cochl/CochlScene/... (fetched by remote_zip.py fetch-split) -> data_ext/cochl/<Class>/<name>.wav
+    (44.1 -> 16 kHz resample_poly 160/441, 16-bit) + data_ext/cochl/meta.csv."""
+    import pandas as pd
+    d, out = EXT / "dl_cochl", EXT / "cochl"
+    rows = []
+    for m in (d / "selected.txt").read_text(encoding="utf-8").split():
+        p = safe_name(m)
+        x, sr = sf.read(str(d / p), dtype="float64", always_2d=True)
+        assert sr == 44100 and x.shape[1] == 1, (m, sr, x.shape)
+        meta = _cochl_parse(m)
+        rel = f"cochl/{meta['cls']}/{p.name}"
+        write16(EXT / rel, resample_poly(x[:, 0], 160, 441))
+        rows.append({"rel": rel, **meta})
+    pd.DataFrame(rows).sort_values("rel").to_csv(out / "meta.csv", index=False)
+    files = [EXT / r["rel"] for r in rows]
+    inv["cochl"] = {"archives": {"CochlScene.{z01..z05,zip}": {"url": COCHL_URL, "parts": 6, "bytes": 53860075228,
+                                                               "note": "members read by HTTP range (remote_zip.py "
+                                                                       "fetch-split), CRC-32 checked"}},
+                    "files": len(files), "hours": hours(files), "classes": list(COCHL_CLASSES),
+                    "hours_per_class": COCHL_HOURS, "resample": "44100 -> 16000 resample_poly(160, 441)"}
+
+
+def _tau_meta():
+    import pandas as pd
+    with zipfile.ZipFile(EXT / "dl_tau" / "meta.zip") as zf:
+        m = [x for x in zf.namelist() if safe_name(x).name == "meta.csv" and "evaluation_setup" not in x]
+        assert len(m) == 1, m
+        return pd.read_csv(io.BytesIO(zf.read(m[0])), sep="\t")
+
+
+def tau_select(inv: dict) -> None:
+    """TAU 2020 Mobile dev, device A only: data_ext/dl_tau/{meta.zip, members_<k>.csv} -> selected_<k>.txt per part."""
+    import pandas as pd
+    d = EXT / "dl_tau"
+    meta = _tau_meta()
+    meta = meta[(meta.source_label == "a") & meta.scene_label.isin(TAU_SCENES)]
+    n = int(round(TAU_HOURS * 3600 / CLIP_S))
+    names = []
+    for s in TAU_SCENES:
+        sub = meta[meta.scene_label == s]
+        names += _round_robin([(f"{s}-{i}", f) for f, i in zip(sub.filename, sub.identifier)], n)
+    part = {}
+    for k in range(1, 17):
+        for nm in pd.read_csv(d / f"members_{k}.csv").name:
+            part[str(PurePosixPath(nm).relative_to(PurePosixPath(nm).parts[0]))] = (k, nm)  # audio/<file> -> member
+    per = {}
+    for f in names:
+        k, nm = part[f]
+        per.setdefault(k, []).append(nm)
+    for k in range(1, 17):
+        (d / f"selected_{k}.txt").write_text("".join(f"{x}\n" for x in per.get(k, [])), encoding="utf-8")
+    print(f"tau selected {len(names)} segments ({len(TAU_SCENES)} scenes x {n}) from {len(per)} parts, "
+          f"{len(set(meta[meta.filename.isin(names)].identifier))} locations")
+
+
+def tau(inv: dict) -> None:
+    """data_ext/dl_tau/TAU-.../audio/*.wav (fetched by remote_zip.py fetch, 24-bit 44.1 kHz mono)
+    -> data_ext/tau/<scene>/<name>.wav (16 kHz, 16-bit) + data_ext/tau/meta.csv."""
+    import pandas as pd
+    d, out = EXT / "dl_tau", EXT / "tau"
+    meta = _tau_meta().set_index("filename")
+    rows = []
+    for k in range(1, 17):
+        for m in (d / f"selected_{k}.txt").read_text(encoding="utf-8").split():
+            p = safe_name(m)
+            x, sr = sf.read(str(d / p), dtype="float64", always_2d=True)
+            assert sr == 44100 and x.shape[1] == 1, (m, sr, x.shape)
+            r = meta.loc[f"audio/{p.name}"]
+            assert r.source_label == "a", m
+            rel = f"tau/{r.scene_label}/{p.name}"
+            write16(EXT / rel, resample_poly(x[:, 0], 160, 441))
+            rows.append({"rel": rel, "scene": r.scene_label, "location": f"{r.scene_label}-{r.identifier}",
+                         "city": r.identifier.split("-")[0], "part": k})
+    pd.DataFrame(rows).sort_values("rel").to_csv(out / "meta.csv", index=False)
+    files = [EXT / r["rel"] for r in rows]
+    inv["tau"] = {"archives": {"TAU-urban-acoustic-scenes-2020-mobile-development.audio.{1..16}.zip":
+                               {"url": TAU_URL, "record": "zenodo 3819968 (v2)",
+                                "note": "members read by HTTP range (remote_zip.py fetch), CRC-32 checked"}},
+                  "files": len(files), "hours": hours(files), "scenes": list(TAU_SCENES), "device": "a",
+                  "hours_per_scene": TAU_HOURS, "resample": "44100 -> 16000 resample_poly(160, 441)"}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--corpus", nargs="+", default=["demand", "esc50", "musan"],
-                    choices=["demand", "esc50", "musan", "wham_select", "wham", "us8k", "fsd50k"])
+                    choices=["demand", "esc50", "musan", "wham_select", "wham", "us8k", "fsd50k", "cochl_select",
+                             "cochl", "tau_select", "tau"])
     args = ap.parse_args(argv)
     inv_path = EXT / "inventory.json"
     inv = json.loads(inv_path.read_text()) if inv_path.is_file() else {}
     for c in args.corpus:
         {"demand": demand, "esc50": esc50, "musan": musan, "wham_select": wham_select, "wham": wham, "us8k": us8k,
-         "fsd50k": fsd50k}[c](inv)
-        if c == "wham_select":
+         "fsd50k": fsd50k, "cochl_select": cochl_select, "cochl": cochl, "tau_select": tau_select,
+         "tau": tau}[c](inv)
+        if c.endswith("_select"):
             continue
         inv_path.write_text(json.dumps(inv, indent=2))
         print(c, {k: v for k, v in inv[c].items() if k != "archives"})
