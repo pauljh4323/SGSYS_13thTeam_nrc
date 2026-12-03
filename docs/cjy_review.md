@@ -79,3 +79,6 @@ Logged in docs/external_data.md (team-internal code, no new external data).
   - Quiet input is not a problem (3.37).
 - **Training follow-ups on exp/r2-aug:** gru_v8p2z11a (synthetic noise + spectral-shape randomisation) and
   gru_v8p2z11b (synthetic babble), both continued from z10a on Colab.
+  - Result 2026-12-03 (docs/exp_r2_ext.md, tenth batch): z11a passes the imported-idea rule (pooled primary +0.0177,
+    z 4.8; validation −0.003, val_remix −0.003, G_low −0.010) and is promoted; z11b failed on dev (best selection
+    3.1060 < z10a 3.1233 at epoch 6, declining after) and has no test evals.

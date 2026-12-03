@@ -804,3 +804,79 @@ little reason to close the mask there, and keeping it open protects speech harmo
   - add a small non-speech-frame energy term (e.g. output power in frames where the clean reference is silent);
   - or penalise m · g deviating from its neighbours in non-speech frames;
   - check with this script (logs/r2_line_diag.txt format) that the bin 21–22 prominence falls without a validation loss.
+
+## Tenth batch results 2026-12-03 (exp/r2-aug): gru_v8p2z11a promoted, gru_v8p2z11b failed on dev
+Two Colab continuations of the candidate gru_v8p2z10a with training ideas from the CJY-noise-reduction review
+(docs/cjy_review.md; loader options in `src/nrc/data/synth.py`, default off = bit-identical):
+- **z11a** = (a) synthetic noise source p_syn 0.15 (coloured / hum + harmonics / beeps / sweeps / sirens / clicks) +
+  (b) noise spectral-shape randomisation p_shape 0.5 (3–6 band smooth random EQ within ±12 dB); seed 17.
+- **z11b** = (c) synthetic babble p_babble 0.15 (3–8 utterances of other speakers); seed 18.
+
+Rule (fixed before any z11 metric, stricter for imported ideas): primary = pooled paired PESQ Δ vs z10a over
+G_unseen_test + G_unseen2_test + G_multi_test (820 files) > 0 with **z ≥ 2.5**; secondary = validation ≥ −0.03,
+val_remix ≥ −0.02, G_low ≥ −0.03, probe flat (range ≤ 0.02); cumulative floor vs z3e: validation ≥ 3.60, val_remix ≥ 3.46.
+
+Weights (both load with `weights_only=True`, committed b11e334; same architecture as z10a, 9,202,965 params, 35.12 MiB):
+- z11a `23de5ec475a223b812ad1fb787d2d42991b3085588216d3259bed8ab15f3333d`
+- z11b `4df4e976347dc9385561aac36b7a27e43c25874c3b443de10b70c0f5334f68fc`
+
+### Training (logs/train_log_v8p2z11{a,b}.csv; ~41 s per epoch on T4)
+Selection = mean of validation, G_unseen_dev, G_multi_dev, G_unseen2_dev PESQ; z10a (epoch 0) = 3.1233.
+
+| run | best epoch | stopped | sel | val | G_unseen_dev | G_multi_dev | G_unseen2_dev | train64 | gap |
+|---|---|---|---|---|---|---|---|---|---|
+| z10a (epoch 0) | | | 3.1233 | 3.6920 | 3.1761 | 2.7403 | 2.8850 | 3.9295 | 0.238 |
+| z11a (syn + shape) | 62 | 102 (early stop) | **3.1359 (+0.013)** | 3.6893 (−0.003) | 3.1925 (+0.016) | 2.7615 (+0.021) | 2.9004 (+0.015) | 3.9079 | 0.219 |
+| z11b (babble) | 6 | 46 (early stop) | 3.1060 (−0.017) | 3.6923 (+0.000) | 3.1587 (−0.017) | 2.7045 (−0.036) | 2.8683 (−0.017) | 3.9146 | 0.222 |
+
+**z11b failed on dev and was closed without test evals:** its best selection (epoch 6) is already below z10a, and it
+declined afterwards (epoch 46: sel 3.0741, G_multi_dev 2.6710). The synthetic babble (other LibriSpeech / challenge
+speakers mixed at noise level) seems to conflict with the target speech; the external WHAM! babble already in the pool
+is real cafe babble. No test-set number exists for z11b.
+
+### z11a vs z10a (eval.py `--jobs 1 --resume`, rms_norm; rows at b11e334 and 5c6fef4)
+Driver logs/r2_z11/run.sh (not committed). The known native pesq segfault hit z11a gen_low once (resumed). gen_low and
+v3_test rows were first written as `b11e334-dirty` (an analysis-script edit was uncommitted while they ran); they were
+rescored from the same per-file CSVs at clean 5c6fef4 (`--resume` reuses every row, no file recomputed) and the dirty
+rows dropped. Every set has 0 PESQ failures. Paired analysis: `python scripts/gen/r2_z11_paired.py test gru_v8p2z11a` >
+logs/r2_z11_paired.txt.
+
+| set | z10a | z11a | Δ ± SE (z) |
+|---|---|---|---|
+| validation | 3.6920 / −0.01 | 3.6893 / −0.15 | −0.0027 ± 0.0064 (−0.4) |
+| val_remix | 3.5492 / −0.02 | 3.5459 / −0.11 | −0.0033 ± 0.0058 (−0.6) |
+| G_unseen_test (328) | 3.3066 / −0.03 | 3.3283 / −0.12 | +0.0217 ± 0.0052 (+4.2) |
+| G_unseen2_test (328) | 2.9493 / 0.05 | 2.9625 / 0.03 | +0.0132 ± 0.0060 (+2.2) |
+| G_multi_test (164) | 2.8997 / 0.04 | 2.9182 / 0.03 | +0.0186 ± 0.0095 (+1.9) |
+| G_low (328) | 2.3445 / 0.04 | 2.3348 / 0.02 | −0.0097 ± 0.0088 (−1.1) |
+| **pooled primary (820)** | 3.0823 | **3.1000** | **+0.0177 ± 0.0037 (+4.8)** |
+| probe −30/−20/−10/0 dB | 3.6920 × 4 | 3.6893 × 4 (range 0) | |
+
+Per corpus (Δ): DEMAND +0.015 (z 1.8), ESC-50 +0.029 (z 2.9), MUSAN +0.021 (z 2.5); WHAM! 2.785 → 2.801 (+0.016,
+z 1.6), US8K +0.016 (z 1.5), FSD50K +0.008 (z 0.7); G_multi D+E +0.030, D+M +0.011, E+M +0.015.
+Per SNR: G_unseen +0.021 / +0.017 / +0.028 / +0.021 at −5 / 0 / 5 / 10 dB; G_unseen2 +0.003 / +0.038 / −0.003 / +0.014;
+G_low −0.019 (z −1.4) / −0.000 at −10 / −5 dB; validation +0.002 / −0.012 / +0.003 / −0.004 at 0 / 5 / 10 / 15 dB.
+
+v3_test (information only; **not a clean test for z11a**, which trains on synthetic noise of related kinds;
+`python scripts/gen/r2_v3_report.py gru_v8p2z10a gru_v8p2z11a v3_test` > logs/r2_z11_v3_report.txt): 3.0919 → 3.1222
+(+0.030, z 3.9). Largest gains on the tonal kinds the synthesiser covers: siren +0.198 (z 2.9), hum +0.123 (z 4.1),
+beeps +0.064, clicks +0.056, engine +0.045; speech-shaped −0.077 (z −1.7); babble +0.014; −10 dB +0.017, −5 dB +0.063.
+Stress set skipped.
+
+#### Rule (vs gru_v8p2z10a, plus the cumulative floor vs gru_v8p2z3e)
+| criterion | z11a |
+|---|---|
+| primary: pooled Δ > 0, z ≥ 2.5 | pass (+0.0177, z 4.8) |
+| validation Δ ≥ −0.03 | pass (−0.003) |
+| val_remix Δ ≥ −0.02 | pass (−0.003) |
+| G_low Δ ≥ −0.03 | pass (−0.010) |
+| probe flat | pass (range 0) |
+| floor: validation ≥ 3.60 / val_remix ≥ 3.46 | pass (3.6893 / 3.5459) |
+| **decision** | **promoted** |
+
+WiSE-FT: not needed (z11a passes every condition).
+
+Reading: the spectral-shape and synthetic-noise augmentation gives a smaller but consistent gain on all three unseen
+test sets (every corpus Δ ≥ 0); the gain is largest on the old ESC-50 / MUSAN corpora and on tonal kinds, as intended.
+Validation, val_remix and G_low are flat within noise (G_low −0.010, z −1.1, mostly at −10 dB). WHAM! babble stays the
+weakest corpus (2.801), and synthetic babble (z11b) did not help it.
