@@ -35,6 +35,21 @@ Still depends on the round-2 notice: every open question below; whether r2-prep 
 `r2-main` from `round1-final` (branch plan step 2); main's e2e_check stays classical-only (no ROUND setting) until round 1 closes;
 and whether README / submissions.md need a round-2 submission row (only after the team confirms a submission).
 
+## Status 2026-12-03: r2-prep submission -> gru_v8p2z11a (z10a + synthetic noise + noise shape randomisation) + rms_norm (tag r2-ready moved)
+- gru_v8p2z11a = gru_v8p2z10a fine-tuned with the same recipe plus two noise-side augmentations (ideas from the
+  team-internal CJY-noise-reduction branch, our code src/nrc/data/synth.py on exp/r2-aug): synthetic noise source
+  p_syn 0.15 and noise spectral-shape randomisation p_shape 0.5; seed 17. Best epoch 62, early stop 102 (sel 3.1359 vs
+  3.1233 at epoch 0). Same architecture and inference path as z10a (9,202,965 params, 35.1 MiB).
+- Rule as revised 2026-12-02, with the primary bar raised to z >= 2.5 for imported ideas (fixed before the results).
+- vs z10a (paired, eval.py rows b11e334 / 5c6fef4 on exp/r2-aug; docs/exp_r2_ext.md tenth batch):
+  - pooled primary (820): +0.0177 ± 0.0037 (z 4.8); G_unseen_test +0.022 (z 4.2), G_unseen2_test +0.013 (z 2.2),
+    G_multi_test +0.019 (z 1.9); G_low −0.010 (z −1.1);
+  - validation 3.6893 (−0.003), val_remix 3.5459 (−0.003); probe 3.689 at all four levels; floor vs z3e: pass.
+  - z11b (synthetic babble, seed 18): failed on dev (best sel 3.1060 < 3.1233 at epoch 6, declining), no test evals.
+    No WiSE-FT blend was needed.
+- Promotion via promote/r2-v8p2z11a brings weights/gru_v8p2z11a.pt, configs/dl/gru_v8p2z11a.yaml and the CJY entries of
+  docs/external_data.md / docs/references.md. Fallbacks: gru_v8p2z10a and gru_v5b.
+
 ## Status 2026-12-02: r2-prep submission -> gru_v8p2z10a (z9b + 6-corpus external noise, share 0.6) + rms_norm (tag r2-ready moved)
 - Rule revised before the z10 results (CLAUDE.md): primary = pooled paired delta vs the candidate over G_unseen_test +
   G_unseen2_test + G_multi_test (820) > 0, z >= 2 (the hidden set is all unseen noise); G_low becomes a secondary guard
