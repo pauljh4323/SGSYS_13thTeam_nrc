@@ -1,7 +1,7 @@
 # CLAUDE.md — Speech Noise Reduction Challenge 1 (traditional DSP)
 ## Objective
 Maximize PESQ-WB (pesq==0.0.4, 16 kHz) on the hidden test; auxiliary metric SNR. Round 2 ends 2026-12-13 KST.
-Current round-2 candidate (r2-prep): gru_v8p2z11a (z10a + synthetic noise + noise shape randomisation) + rms_norm / val PESQ 3.6893, SNR -0.15 dB / tag r2-ready (submission repo pending export; last submitted sub-20261201 = gru_v8p2z9b) (round 1: dsp_k 1.9884 / 12.84 dB, dsp-v7, sub-20261116).
+Current round-2 candidate (r2-prep): gru_v8p2z11a (z10a + synthetic noise + noise shape randomisation) + rms_norm / val PESQ 3.6893, SNR -0.15 dB / tag r2-ready (submission repo 074f2a1; last submitted sub-20261201 = gru_v8p2z9b) (round 1: dsp_k 1.9884 / 12.84 dB, dsp-v7, sub-20261116).
 ## Rounds
 - Round 1 (classical DSP only, no ML/DL) ends 2026-11-17 23:59 KST; round 2 (DL) starts 2026-11-18 KST.
 - main stays classical until tag round1-final; DL work stays on dl-main until then. Round-2 plan: docs/round2_plan.md.
