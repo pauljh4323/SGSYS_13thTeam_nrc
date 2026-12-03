@@ -76,3 +76,16 @@ Overlap: `scripts/gen/check_overlap_new.py` (log logs/gen_overlap_new.txt).
 - `MANIFEST.json`: 1,672 files.
 
 **Total 6.934 GB.** Upload to `MyDrive/nrc_ext_z10`.
+
+## exp/r2-ext / exp/r2-aug (2026-12-02): team-internal code from the CJY-noise-reduction branch (no new external data)
+- **Source:** CHOI JUNYEONG (team 13), branch `CJY-noise-reduction` of the submission repo, commit e1ce987; team-internal,
+  used with attribution (review: docs/cjy_review.md). Fetched read-only as `refs/remotes/cjy/CJY-noise-reduction`.
+- **Ported:** `experiments/scripts/make_ood_eval_v3.py` (16 synthetic noise formulas + noise reverb) →
+  `scripts/gen/make_v3_sets.py`. Ideas only (our code): time-shift TTA (`ensemble/mpsenet_infer.py`), stress-test types
+  (HISTORY.md §5), synthetic noise / spectral shaping / babble mixing (`experiments/scripts/train_mpsenet_ft.py`).
+- **Data:** none new. v3_dev (164, seed 3031) / v3_test (328, seed 3030) are synthetic noise on the 164 challenge
+  validation clean files; stress (280, seed 3032) uses the validation clean and the existing gen_test noise lists only.
+  All three are **evaluation only** (information, never for gating, selection or training). v3 is not a clean test
+  for gru_v8p2z11a, which trains on synthetic noise of related kinds.
+- **Training (exp/r2-aug):** gru_v8p2z11a synthesises noise on the fly (no files); gru_v8p2z11b's babble draws
+  LibriSpeech utterances already in nrc_ext_z10 and challenge train clean. The Drive package is unchanged.
