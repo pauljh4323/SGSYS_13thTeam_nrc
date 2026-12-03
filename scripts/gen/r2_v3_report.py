@@ -1,5 +1,6 @@
 """exp/r2-ext CJY review: v3_test (16 synthetic noise kinds) and stress (7 types) breakdowns, information only.
 Run from the repo root: python scripts/gen/r2_v3_report.py gru_v8p2z9b gru_v8p2z10a > logs/r2_v3_report.txt
+Optional third argument: comma-separated sets (default v3_test,stress), e.g. v3_test for the exp/r2-aug z11a report.
 Per set: overall, per kind / type (sorted by the second model's PESQ, weakest first), per SNR, dry vs reverb (v3),
 paired delta second - first with SE and z. Not used for any gate."""
 import sys
@@ -35,9 +36,12 @@ def table(a, b, key, ma, mb):
         print(f'  {str(k):18s} {n:4d}  {pa:8.3f} / {sa:6.2f} dB  {pb:8.3f} / {sb:6.2f} dB  {dd}')
 
 
-def main(ma, mb):
-    for s, keys in (('v3_test', ('noise_category', 'target_snr_db', 'noise_code')),
-                    ('stress', ('noise_category', 'target_snr_db'))):
+KEYS = {'v3_test': ('noise_category', 'target_snr_db', 'noise_code'), 'stress': ('noise_category', 'target_snr_db')}
+
+
+def main(ma, mb, sets=('v3_test', 'stress')):
+    for s in sets:
+        keys = KEYS[s]
         a, b = load(ma, s), load(mb, s)
         assert a.index.sort_values().equals(b.index.sort_values()), s
         print(f'##### {s} (n {len(b)}): {ma} {a.pesq.mean():.4f} / {a.snr_db.mean():.2f} dB, '
@@ -49,4 +53,4 @@ def main(ma, mb):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], *([sys.argv[3].split(',')] if len(sys.argv) > 3 else []))
