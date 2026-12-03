@@ -16,3 +16,9 @@ gen_unseen2_test: 328 files, peak-guarded 91, max |SNR err| 0.0002 dB; SNR {-5.0
 v3_dev: 164 files; SNR {-10.0: 23, -5.0: 24, 0.0: 24, 5.0: 24, 10.0: 23, 15.0: 23, 20.0: 23}; category {'am_pink': 10, 'babble': 10, 'beeps': 10, 'brown': 11, 'clicks': 10, 'engine': 10, 'high_band': 10, 'hum': 10, 'low_band': 10, 'music_like': 10, 'pink': 11, 'rain': 10, 'siren': 10, 'speech_shaped': 10, 'violet': 11, 'white': 11}; max |SNR err| 0.0002 dB; peak-guarded 34
 v3_test: 328 files; SNR {-10.0: 46, -5.0: 47, 0.0: 47, 5.0: 47, 10.0: 47, 15.0: 47, 20.0: 47}; category {'am_pink': 20, 'babble': 20, 'beeps': 21, 'brown': 21, 'clicks': 20, 'engine': 20, 'high_band': 20, 'hum': 21, 'low_band': 21, 'music_like': 20, 'pink': 21, 'rain': 20, 'siren': 21, 'speech_shaped': 20, 'violet': 21, 'white': 21}; max |SNR err| 0.0002 dB; peak-guarded 72
 stress: 280 files; SNR {-15.0: 18, -10.0: 22, -5.0: 11, 0.0: 88, 5.0: 86, 10.0: 55}; category {'clipping': 40, 'quiet': 40, 'real_noise_tone': 40, 'short_noise': 40, 'telephone': 40, 'two_noises': 40, 'very_low_snr': 40}; max |SNR err| (float, 200 files) 0.0000 dB
+[gen_dev] activity: corpus  status ; cochl   kept       541;         trimmed      3; tau     kept       323
+[gen_test] activity: corpus  status; cochl   kept      1106; tau     kept       707
+[gen_dev] usable files: {'cochl': 544, 'tau': 323}
+[gen_test] usable files: {'cochl': 1106, 'tau': 707}
+gen_unseen3_dev: 328 files, peak-guarded 62, max |SNR err| 0.0004 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'cochl': 164, 'tau': 164}
+gen_unseen3_test: 328 files, peak-guarded 61, max |SNR err| 0.0002 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'tau': 164, 'cochl': 164}
