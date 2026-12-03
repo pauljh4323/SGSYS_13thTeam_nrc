@@ -1,0 +1,16 @@
+gru_v8p2z10a_tta4 (gru_mask) | gen_unseen2_dev n=328 | in-memory 16-bit | jobs=1 | 302.5s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+  all 328       0     2.8823    0.8044      1.7030 -16.9778 0.7947 -0.0098       -2.5098
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+       -5.0000 82       0     2.1192    0.6757      1.0313 -19.1424 0.6674  0.0215        5.0215
+        0.0000 82       0     2.7706    0.6735      1.6648 -16.5694 0.7894  0.0025        0.0025
+        5.0000 82       0     3.1308    0.6427      1.9444 -15.0560 0.8403 -0.0224       -5.0224
+       10.0000 82       0     3.5083    0.4771      2.1716 -17.1433 0.8816 -0.0408      -10.0408
+
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+         unseen2 328       0     2.8823    0.8044      1.7030 -16.9778 0.7947 -0.0098       -2.5098

@@ -1,0 +1,19 @@
+gru_v8p2z10a_tta2 (gru_mask) | validation n=164 | in-memory 16-bit | PROBE input-gain -10 dB | jobs=1 | 126.5s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+  all 164       0     3.6962    0.5242      2.3016 -14.7813 0.8983 -0.0084       -3.1265
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+        0.0000 15       0     3.0922    0.6692      2.0126 -15.9110 0.8399 -0.0052       -2.4678
+        5.0000 38       0     3.4935    0.5887      2.2754 -13.5611 0.8877  0.0203       -3.0003
+       10.0000 55       0     3.7706    0.3725      2.4131 -14.4747 0.9019 -0.0217       -3.2293
+       15.0000 56       0     3.9226    0.3811      2.2872 -15.6080 0.9175 -0.0156       -3.2875
+
+[by noise_difficulty]
+noise_difficulty  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+            easy 99       0     3.6178    0.5850      2.3067 -14.3919 0.8931 -0.0098       -3.0636
+            hard 24       0     3.8794    0.3818      2.3477 -18.3256 0.9091 -0.1301       -3.3829
+        moderate 41       0     3.7784    0.3939      2.2622 -13.6471 0.9045  0.0661       -3.1281
+(probe run: not appended to results/experiments.csv)

@@ -15,6 +15,7 @@ SILENCE_DBFS = -80.0    # at or below this measured level the input is left unsc
 TARGET_DBFS = {"active": -19.60, "rms": -22.03}  # train-split noisy medians (scripts/level_stats.py)
 RANGE_DBFS = {"active": (-27.88, -15.27), "rms": (-30.58, -17.25)}  # train-split p5 / p95
 RMS_EPS = 1e-6          # rms_norm: denominator floor (-120 dBFS)
+LINE_CAP_MODES = ("off", "always", "lowspeech")
 OUT_PEAK = 0.99         # rms_norm: output peak cap (whole output scaled down if exceeded)
 
 
@@ -99,7 +100,8 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
             level_norm: bool = False, level_measure: str = "active", target_dbfs: float | None = None,
             max_boost_db: float = 30.0, max_cut_db: float = 12.0, level_mode: str = "target",
             lo_dbfs: float | None = None, hi_dbfs: float | None = None, target_rms: float | None = None,
-            tta_shifts: int = 1):
+            tta_shifts: int = 1, line_cap: str = "off", line_cap_bins=(21, 22), line_cap_nb=(18, 25),
+            line_cap_thr: float = 0.2):
     """level_norm: scale x by g dB before the model, undo it after.
     level_mode "target": g = clamp(target - level); "range": g moves the level only as far as the
     nearest edge of [lo_dbfs, hi_dbfs] (g = 0 inside it); "range_boost": as "range" above hi, but
@@ -109,12 +111,22 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
     returned at that normalised level (no inverse gain), scaled down as a whole if its peak > 0.99.
     tta_shifts K (exp/r2-ext, time-shift TTA after CHOI JUNYEONG's ensemble/mpsenet_infer.py): K = 1 (default) runs the
     model once, unchanged; K > 1 runs K copies delayed by round(k hop / K) samples (k = 0..K-1, spread over one STFT hop)
-    in one batch, undoes each delay and averages the K waveforms (before the rms_norm peak cap)."""
+    in one batch, undoes each delay and averages the K waveforms (before the rms_norm peak cap).
+    line_cap (exp/r2-ext, fixed-bin mask leak at ~0.66 kHz, docs/exp_r2_ext.md): "off" (default) runs model(x) unchanged;
+    "always" caps the total mask a = m * g in line_cap_bins at the per-frame median of a over bins line_cap_nb[0] ..
+    line_cap_nb[1] without line_cap_bins (phase head unchanged); "lowspeech" does so only in frames whose mean m over all
+    bins is below line_cap_thr. Not combined with tta_shifts > 1."""
     if sr != 16000:
         raise ValueError(f"gru_mask expects 16 kHz input, got {sr}")
     import torch
     x = as_waveform(noisy)
     g = 0.0
+    if line_cap not in LINE_CAP_MODES:
+        raise ValueError(f"line_cap must be one of {LINE_CAP_MODES}, got {line_cap!r}")
+    if line_cap != "off" and int(tta_shifts) > 1:
+        raise ValueError("line_cap is not combined with tta_shifts > 1")
+    cap = None if line_cap == "off" else (line_cap, tuple(int(b) for b in line_cap_bins),
+                                          tuple(int(b) for b in line_cap_nb), float(line_cap_thr))
     if level_norm and level_mode == "rms_norm":
         if target_rms is None or not float(target_rms) > 0:
             raise ValueError(f"level_mode 'rms_norm' needs target_rms > 0, got {target_rms!r}")
@@ -125,7 +137,8 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
             y = _run_tta(model, (x * gain).astype(np.float32), device, int(tta_shifts))
         else:
             with torch.inference_mode():
-                y = model(torch.from_numpy((x * gain).astype(np.float32))[None].to(device))[0]
+                w = torch.from_numpy((x * gain).astype(np.float32))[None].to(device)
+                y = (model(w) if cap is None else _forward_capped(model, w, *cap))[0]
             y = y.cpu().double().numpy()
         pk = float(np.max(np.abs(y))) if y.size else 0.0
         return y * (OUT_PEAK / pk) if pk > OUT_PEAK else y
@@ -151,7 +164,8 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
     if int(tta_shifts) > 1:
         return _run_tta(model, (x * scale).astype(np.float32), device, int(tta_shifts)) / scale
     with torch.inference_mode():
-        y = model(torch.from_numpy((x * scale).astype(np.float32))[None].to(device))[0]
+        w = torch.from_numpy((x * scale).astype(np.float32))[None].to(device)
+        y = (model(w) if cap is None else _forward_capped(model, w, *cap))[0]
     return y.cpu().double().numpy() / scale
 
 
@@ -174,3 +188,41 @@ def _run_tta(model, x: np.ndarray, device: str, k: int) -> np.ndarray:
     with torch.inference_mode():
         yb = model(torch.from_numpy(xb).to(device)).cpu().double().numpy()
     return np.mean([yb[i, s:s + t] for i, s in enumerate(shifts)], axis=0)
+
+
+def line_cap_mask(m, g, bins, nb, mode: str, thr: float):
+    """Total mask a = m * g (B, F, T) with a[bins] capped at the per-frame median of a over bins nb[0]..nb[1] minus
+    bins (torch.median: lower middle value for an even count); mode "lowspeech" only where mean_F m < thr."""
+    import torch
+    a = m if g is None else m * g
+    ref = [k for k in range(nb[0], nb[1] + 1) if k not in bins]
+    med = a[:, ref, :].median(dim=1).values                        # (B, T)
+    sel = a[:, list(bins), :]
+    capped = torch.minimum(sel, med[:, None, :])
+    if mode == "lowspeech":
+        capped = torch.where((m.mean(dim=1) < thr)[:, None, :], capped, sel)
+    a = a.clone()
+    a[:, list(bins), :] = capped
+    return a
+
+
+def _forward_capped(model, wave, mode: str, bins, nb, thr: float):
+    """model.forward with line_cap_mask applied to the total mask (polar or mag models, no noise_aware)."""
+    import torch
+    if model.noise_aware or model.mask_type == "crm":
+        raise ValueError("line_cap supports mask_type 'polar' / 'mag' without noise_aware")
+    n = wave.shape[-1]
+    x = wave if n > model.n_fft else torch.nn.functional.pad(wave, (0, model.n_fft + 1 - n))
+    spec = model.stft(x)
+    if model.mask_type == "polar":
+        m, g, phi = model.polar_masks(spec.abs())
+    else:
+        m, g, phi = model.mask(spec.abs()), None, None
+    a = line_cap_mask(m, g, bins, nb, mode, thr)
+    if phi is None:
+        out = a * spec
+    else:
+        c, s = torch.cos(phi), torch.sin(phi)
+        yr, yi = spec.real, spec.imag
+        out = torch.complex(a * (c * yr - s * yi), a * (c * yi + s * yr))
+    return model.istft(out, length=x.shape[-1])[..., :n]

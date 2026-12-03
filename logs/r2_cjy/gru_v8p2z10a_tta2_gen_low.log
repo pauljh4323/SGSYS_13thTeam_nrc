@@ -1,0 +1,1 @@
+ERROR conda.cli.main_run:execute(149): `conda run python scripts/eval.py --config configs/dl/gru_v8p2z10a_tta2.yaml --split gen_low --jobs 1 --resume --notes exp/r2-ext CJY review` failed. (See above for error)
