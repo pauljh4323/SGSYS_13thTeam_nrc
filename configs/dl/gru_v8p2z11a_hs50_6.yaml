@@ -1,0 +1,12 @@
+# exp/r2-ideas A4 (inference only): gru_v8p2z11a + rms_norm (method/params of configs/dl/gru_v8p2z11a.yaml verbatim)
+# plus a zero-phase high-frequency shelf of -6 dB at and above 5000 Hz (src/nrc/methods/gru_mask.py apply_hf_shelf;
+# 257-tap linear-phase FIR, 500 Hz raised-cosine transition below f0). Dev selection: scripts/gen/r2_a4_shelf.py.
+method: gru_mask
+params:
+  weights: weights/gru_v8p2z11a.pt
+  device: cpu
+  level_norm: true
+  level_mode: rms_norm
+  target_rms: 0.079130
+  hf_shelf_db: -6.0
+  hf_shelf_hz: 5000.0

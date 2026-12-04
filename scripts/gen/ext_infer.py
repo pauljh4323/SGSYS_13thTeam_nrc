@@ -13,6 +13,11 @@ level-invariant), counted as rescaled_files in <split>_meta.json. Score with eva
            (RMS normalisation, compressed mag/phase STFT 400/100/400, inverse, de-normalisation).
   cmgan    CMGAN official src/best_ckpt/ckpt (VoiceBank+DEMAND), steps of src/evaluation.py
            enhance_one_track on CPU (torch.stft return_complex + view_as_real: same numbers as the old API).
+  mossformergan  ClearerVoice-Studio MossFormerGAN_SE_16K (exp/r2-ideas A0), the README demo path unchanged:
+           ClearVoice(task='speech_enhancement', model_names=['MossFormerGAN_SE_16K']) on the noisy wav file,
+           then ClearVoice.write (float * 32768 -> astype(int16), no clip, no rescale), i.e. what a team running
+           the demo zero-shot would submit. Checkpoint from huggingface alibabasglab/MossFormerGAN_SE_16K into
+           <repo>/checkpoints (the package resolves it relative to its cwd).
 Run: python scripts/gen/ext_infer.py --model <m> --split <split> [--repo data_ext/repos/<repo>] [--threads 4]
 """
 from __future__ import annotations
@@ -30,7 +35,8 @@ import torch
 from scipy.signal import resample_poly
 
 REPO = Path(__file__).resolve().parents[2]
-REPOS = {"mpsenet": REPO / "data_ext" / "repos" / "MP-SENet", "cmgan": REPO / "data_ext" / "repos" / "CMGAN" / "src"}
+REPOS = {"mpsenet": REPO / "data_ext" / "repos" / "MP-SENet", "cmgan": REPO / "data_ext" / "repos" / "CMGAN" / "src",
+         "mossformergan": REPO / "data_ext" / "repos" / "ClearerVoice-Studio" / "clearvoice"}
 
 
 def split_files(split: str) -> tuple[Path, pd.DataFrame]:
@@ -124,17 +130,41 @@ def load_cmgan(repo: Path):
     return model, run, {"checkpoint": str(ckpt.relative_to(REPO).as_posix()), "sr_model": 16000}
 
 
+def load_mossformergan(repo: Path):
+    import os
+    os.chdir(repo)  # checkpoint_dir "checkpoints/MossFormerGAN_SE_16K" is relative to the cwd
+    sys.path.insert(0, str(repo))
+    from clearvoice import ClearVoice  # noqa: E402  (repo code)
+    cv = ClearVoice(task="speech_enhancement", model_names=["MossFormerGAN_SE_16K"])
+    m = cv.models[0]
+    info = {"checkpoint": "huggingface alibabasglab/MossFormerGAN_SE_16K -> "
+                          + (Path(m.args.checkpoint_dir) / open(Path(m.args.checkpoint_dir) / "last_best_checkpoint")
+                             .readline().strip()).as_posix(),
+            "sr_model": 16000, "write": "ClearVoice.write (float*32768 astype int16, no clip)",
+            "one_time_decode_length": m.args.one_time_decode_length, "decode_window": m.args.decode_window}
+
+    def run_file(src: Path, dst: Path) -> np.ndarray:
+        y = cv(input_path=str(src), online_write=False)  # (1, T) float, scaled back by the reader's scalar
+        cv.write(y, output_path=str(dst))
+        return np.asarray(y, dtype=np.float64).reshape(-1)
+    return m.model, run_file, info
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--model", required=True, choices=("dfn3", "mpsenet", "cmgan"))
+    ap.add_argument("--model", required=True, choices=("dfn3", "mpsenet", "cmgan", "mossformergan"))
     ap.add_argument("--split", required=True)
     ap.add_argument("--repo", default=None)
     ap.add_argument("--threads", type=int, default=4)
     args = ap.parse_args(argv)
     torch.set_num_threads(args.threads)
     torch.manual_seed(0)
+    run_file = None
     if args.model == "dfn3":
         model, run, info = load_dfn3()
+    elif args.model == "mossformergan":
+        repo = Path(args.repo) if args.repo else REPOS[args.model]
+        model, run_file, info = load_mossformergan(repo.resolve())
     else:
         repo = Path(args.repo) if args.repo else REPOS[args.model]
         model, run, info = (load_mpsenet if args.model == "mpsenet" else load_cmgan)(repo.resolve())
@@ -155,6 +185,20 @@ def main(argv=None) -> int:
         x, sr = sf.read(str(root / r.noisy_path), dtype="float64")
         assert sr == 16000 and x.ndim == 1
         t0 = time.process_time(); w0 = time.perf_counter()
+        if run_file is not None:  # the package writes the file itself (its own int16 conversion)
+            with torch.inference_mode():
+                y = run_file((root / r.noisy_path).resolve(), dst)
+            cpu, wall = time.process_time() - t0, time.perf_counter() - w0
+            info_w = sf.info(str(dst))
+            assert info_w.samplerate == 16000 and info_w.channels == 1 and info_w.frames == x.size, info_w
+            assert info_w.subtype == "PCM_16", info_w.subtype
+            over = int(np.count_nonzero((y * 32768.0 > 32767) | (y * 32768.0 < -32768)))  # wrapped by astype
+            timing = [t for t in timing if t["file"] != name] + [
+                {"file": name, "seconds_audio": x.size / 16000, "cpu_s": cpu, "wall_s": wall,
+                 "len_diff": int(y.size - x.size), "clipped": over, "rescaled": 0,
+                 "peak": float(np.max(np.abs(y))) if y.size else 0.0}]
+            pd.DataFrame(timing).to_csv(tpath, index=False)
+            continue
         with torch.inference_mode():
             y = run(x)
         cpu, wall = time.process_time() - t0, time.perf_counter() - w0

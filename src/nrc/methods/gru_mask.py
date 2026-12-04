@@ -81,6 +81,32 @@ def level_gain_range_boost_db(x, measure: str, lo_dbfs: float, hi_dbfs: float, t
     return float(np.clip(g, -max_cut_db, max_boost_db))
 
 
+HF_SHELF_TAPS = 257      # hf_shelf: odd symmetric FIR (zero phase after centring), 16 ms
+HF_SHELF_TRANS_HZ = 500  # hf_shelf: raised-cosine transition (in dB) from f0 - 500 Hz (0 dB) to f0 (full gain)
+_SHELF_FIR: dict = {}
+
+
+def hf_shelf_fir(sr: int, f0_hz: float, gain_db: float, taps: int = HF_SHELF_TAPS) -> np.ndarray:
+    """Linear-phase FIR (scipy.signal.firwin2, Hann window): 0 dB below f0 - 500 Hz, gain_db at and above f0."""
+    key = (int(sr), float(f0_hz), float(gain_db), int(taps))
+    if key not in _SHELF_FIR:
+        from scipy.signal import firwin2
+        nyq = sr / 2.0
+        f = np.linspace(0.0, nyq, 1025)
+        t = np.clip((f - (f0_hz - HF_SHELF_TRANS_HZ)) / HF_SHELF_TRANS_HZ, 0.0, 1.0)
+        g_db = gain_db * 0.5 * (1.0 - np.cos(np.pi * t))
+        _SHELF_FIR[key] = firwin2(int(taps), f / nyq, 10.0 ** (g_db / 20.0), window="hann")
+    return _SHELF_FIR[key]
+
+
+def apply_hf_shelf(y: np.ndarray, sr: int, f0_hz: float, gain_db: float) -> np.ndarray:
+    """Zero-phase high-frequency shelf: symmetric FIR centred by np.convolve(mode="same"); length unchanged,
+    no other level change. gain_db == 0 returns y itself (bit-identical)."""
+    if float(gain_db) == 0.0:
+        return y
+    return np.convolve(np.asarray(y, dtype=np.float64), hf_shelf_fir(sr, f0_hz, gain_db), mode="same")
+
+
 def _model(weights: str, device: str):
     path = Path(weights)
     if not path.is_absolute():  # relative to the repo root (dir of main.py), never the cwd
@@ -101,7 +127,7 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
             max_boost_db: float = 30.0, max_cut_db: float = 12.0, level_mode: str = "target",
             lo_dbfs: float | None = None, hi_dbfs: float | None = None, target_rms: float | None = None,
             tta_shifts: int = 1, line_cap: str = "off", line_cap_bins=(21, 22), line_cap_nb=(18, 25),
-            line_cap_thr: float = 0.2):
+            line_cap_thr: float = 0.2, hf_shelf_db: float = 0.0, hf_shelf_hz: float = 5000.0):
     """level_norm: scale x by g dB before the model, undo it after.
     level_mode "target": g = clamp(target - level); "range": g moves the level only as far as the
     nearest edge of [lo_dbfs, hi_dbfs] (g = 0 inside it); "range_boost": as "range" above hi, but
@@ -115,7 +141,10 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
     line_cap (exp/r2-ext, fixed-bin mask leak at ~0.66 kHz, docs/exp_r2_ext.md): "off" (default) runs model(x) unchanged;
     "always" caps the total mask a = m * g in line_cap_bins at the per-frame median of a over bins line_cap_nb[0] ..
     line_cap_nb[1] without line_cap_bins (phase head unchanged); "lowspeech" does so only in frames whose mean m over all
-    bins is below line_cap_thr. Not combined with tta_shifts > 1."""
+    bins is below line_cap_thr. Not combined with tta_shifts > 1.
+    hf_shelf_db / hf_shelf_hz (exp/r2-ideas A4, inference only): hf_shelf_db = 0 (default) is bit-identical; otherwise
+    the model output gets a zero-phase linear-phase FIR shelf (apply_hf_shelf: 0 dB below hf_shelf_hz - 500 Hz,
+    hf_shelf_db at and above hf_shelf_hz), before the rms_norm peak cap / the inverse level gain."""
     if sr != 16000:
         raise ValueError(f"gru_mask expects 16 kHz input, got {sr}")
     import torch
@@ -140,6 +169,7 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
                 w = torch.from_numpy((x * gain).astype(np.float32))[None].to(device)
                 y = (model(w) if cap is None else _forward_capped(model, w, *cap))[0]
             y = y.cpu().double().numpy()
+        y = apply_hf_shelf(y, sr, hf_shelf_hz, hf_shelf_db)
         pk = float(np.max(np.abs(y))) if y.size else 0.0
         return y * (OUT_PEAK / pk) if pk > OUT_PEAK else y
     if level_norm:
@@ -162,11 +192,12 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v1.pt", device: 
     scale = 10.0 ** (g / 20.0)  # g = 0 -> scale exactly 1.0 -> bit-identical to level_norm off
     model = _model(weights, device)
     if int(tta_shifts) > 1:
-        return _run_tta(model, (x * scale).astype(np.float32), device, int(tta_shifts)) / scale
+        return apply_hf_shelf(_run_tta(model, (x * scale).astype(np.float32), device, int(tta_shifts)),
+                              sr, hf_shelf_hz, hf_shelf_db) / scale
     with torch.inference_mode():
         w = torch.from_numpy((x * scale).astype(np.float32))[None].to(device)
         y = (model(w) if cap is None else _forward_capped(model, w, *cap))[0]
-    return y.cpu().double().numpy() / scale
+    return apply_hf_shelf(y.cpu().double().numpy(), sr, hf_shelf_hz, hf_shelf_db) / scale
 
 
 def tta_offsets(hop: int, k: int) -> list[int]:
