@@ -150,12 +150,32 @@ def load_mossformergan(repo: Path):
     return m.model, run_file, info
 
 
+def free_mb() -> int:
+    """Free physical memory in MB (Windows GlobalMemoryStatusEx; elsewhere /proc/meminfo MemAvailable)."""
+    if sys.platform == "win32":
+        import ctypes
+
+        class MS(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + [
+                (n, ctypes.c_ulonglong) for n in ("tot", "avail", "totpf", "availpf", "totv", "availv", "ext")]
+        m = MS(); m.dwLength = ctypes.sizeof(MS)
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+        return int(m.avail // 2**20)
+    for line in open("/proc/meminfo"):
+        if line.startswith("MemAvailable"):
+            return int(line.split()[1]) // 1024
+    return 1 << 30
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--model", required=True, choices=("dfn3", "mpsenet", "cmgan", "mossformergan"))
     ap.add_argument("--split", required=True)
     ap.add_argument("--repo", default=None)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--max-files", type=int, default=0, help="stop after this many new files (0 = all); rerun resumes")
+    ap.add_argument("--mem-every", type=int, default=20, help="check free memory every N new files")
+    ap.add_argument("--min-free-mb", type=int, default=1536, help="stop cleanly (exit 3) below this free memory")
     args = ap.parse_args(argv)
     torch.set_num_threads(args.threads)
     torch.manual_seed(0)
@@ -177,11 +197,17 @@ def main(argv=None) -> int:
     timing = pd.read_csv(tpath).to_dict("records") if tpath.is_file() else []
     # A row written before peak rescaling existed (no "rescaled" field) that clipped was hard-clipped: redo it.
     seen = {r["file"] for r in timing if not (pd.isna(r.get("rescaled", np.nan)) and r.get("clipped", 0) > 0)}
+    n_new = 0
     for _, r in man.iterrows():
         name = Path(r.noisy_path).name
         dst = out / name
         if dst.is_file() and name in seen:
             continue
+        if args.max_files and n_new >= args.max_files:
+            print(f"stop: --max-files {args.max_files} reached ({len(timing)} files done)"); return 0
+        if n_new % args.mem_every == 0 and (fm := free_mb()) < args.min_free_mb:
+            print(f"STOP: free memory {fm} MB < {args.min_free_mb} MB after {n_new} new files"); return 3
+        n_new += 1
         x, sr = sf.read(str(root / r.noisy_path), dtype="float64")
         assert sr == 16000 and x.ndim == 1
         t0 = time.process_time(); w0 = time.perf_counter()

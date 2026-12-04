@@ -7,7 +7,7 @@
                            eval.py --config <config> --split <split> --from-outputs.
   dev <cfg> ...            dev table: paired PESQ delta vs z11a on gen_unseen_dev, gen_unseen2_dev, gen_unseen3_dev,
                            gen_multi_dev (outputs/<cfg>/eval_<split>_outputs.csv vs outputs/gru_v8p2z11a/eval_<split>_outputs.csv).
-                           Choice rule (fixed before scoring): the highest pooled dev delta (1312 files); none if <= 0.
+                           Choice rule (fixed before scoring): the highest pooled dev delta (1148 files); none if <= 0.
   test <cfg>               gate (in-memory eval.py rows, outputs/<cfg>/eval_<split>.csv) vs z11a (results/perfile/
                            gru_v8p2z11a/<split>.csv; val_remix from outputs/gru_v8p2z11a/eval_val_remix.csv):
                            primary = pooled gen_unseen_test + gen_unseen2_test + gen_unseen3_test + gen_multi_test (1148)
