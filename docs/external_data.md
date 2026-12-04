@@ -105,7 +105,20 @@ The index holds all 8 corpora (every split, including gen_dev / gen_test / exclu
   gen_multi_dev and gen_unseen2_dev.
 - **Never used in training or selection:** the new gen_test lists and G_unseen3_test (328, seed 2029; cochl/tau 164/164,
   SNR −5/0/5/10). `check_noise_rels` refuses any gen_dev / gen_test / excluded rel of all 8 corpora
-  (`scripts/gen/z12_leak_test.py`).
+  (`scripts/gen/z12_leak_test.py`; logs/r2_z12/leak_test.log: 28 cases, 0 failures).
+
+### Drive package `data_ext/pkg/nrc_ext_z12` (logs/r2_z12/package.log, logs/r2_ext_package_z12.txt)
+Built 2026-12-04 at cab4d4f, streamed file by file with a free-memory check between corpora (min 3.42 GB free):
+`python -I scripts/gen/build_ext_package.py --name nrc_ext_z12 --corpora all --dev-sets gen_unseen_dev gen_multi_dev
+gen_unseen2_dev gen_unseen3_dev --libri-from data_ext/pkg/nrc_ext_z10 --same-rows-as data_ext/pkg/nrc_ext_z10`.
+- `librispeech/` (copy of z10, hash-checked): 2.602 GB.
+- `noise_pool/`: 6.191 GB, 22,523 files over 8 corpora (z10's 16,219 rows unchanged at the same positions, same
+  samples; + cochl 3,734 files / 10.37 h, tau 2,570 files / 7.14 h = 2.017 GB, under the 3.0 GB budget).
+- `gen/` (4 dev sets): 0.221 GB.
+- `MANIFEST.json`: 2,337 files; `--verify`: 0 bad (logs/r2_z12/package_verify.log).
+
+**Total 9.015 GB (8.396 GiB).** Upload to `MyDrive/nrc_ext_z12` (account A, gru_v8p2z12a). Account B (gru_v8p2z12b)
+uses `MyDrive/nrc_ext_z10` + `MyDrive/nrc_dev_z12` (`data_ext/pkg/nrc_dev_z12`, 63.1 MB, gen_unseen3_dev only).
 
 ## exp/r2-ext / exp/r2-aug (2026-12-02): team-internal code from the CJY-noise-reduction branch (no new external data)
 - **Source:** CHOI JUNYEONG (team 13), branch `CJY-noise-reduction` of the submission repo, commit e1ce987; team-internal,

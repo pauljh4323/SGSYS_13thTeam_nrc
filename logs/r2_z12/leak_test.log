@@ -1,0 +1,31 @@
+[1] real package OK (8 corpora): ext pool D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z12: LibriSpeech 7415 utts / 223 speakers / 22.6 h; noise demand 12 files 1.00 h, esc50 1355 files 1.56 h, musan 620 files 3.53 h, wham 4842 files 14.01 h, us8k 4844 files 4.80 h, fsd50k 4546 files 11.32 h, cochl 3734 files 10.37 h, tau 2570 files 7.14 h
+[2] demand  train_pool demand/DLIVING/ch01.wav: loaded -> OK
+[2] demand  gen_dev    demand/DKITCHEN/ch01.wav: refused -> OK
+[2] demand  gen_test   demand/TBUS/ch01.wav: refused -> OK
+[2] esc50   train_pool esc50/audio/1-100032-A-0.wav: loaded -> OK
+[2] esc50   gen_dev    esc50/audio/4-107117-A-33.wav: refused -> OK
+[2] esc50   gen_test   esc50/audio/4-209698-A-37.wav: refused -> OK
+[2] musan   train_pool musan/noise/free-sound/noise-free-sound-0000.wav: loaded -> OK
+[2] musan   gen_dev    musan/noise/free-sound/noise-free-sound-0005.wav: refused -> OK
+[2] musan   gen_test   musan/noise/free-sound/noise-free-sound-0001.wav: refused -> OK
+[2] wham    train_pool wham/tr/011a0104_2.3915_20fa010n_-2.3915.wav: loaded -> OK
+[2] wham    gen_dev    wham/cv/011a010j_1.0084_401c0215_-1.0084.wav: refused -> OK
+[2] wham    gen_test   wham/tt/050a0502_1.3461_440o030j_-1.3461.wav: refused -> OK
+[2] us8k    train_pool us8k/audio/fold1/101415-3-0-2.wav: loaded -> OK
+[2] us8k    gen_dev    us8k/audio/fold1/138031-2-0-13.wav: refused -> OK
+[2] us8k    gen_test   us8k/audio/fold1/102106-3-0-0.wav: refused -> OK
+[2] fsd50k  train_pool fsd50k/audio/100030.wav: loaded -> OK
+[2] fsd50k  gen_dev    fsd50k/audio/110315.wav: refused -> OK
+[2] fsd50k  gen_test   fsd50k/audio/100.wav: refused -> OK
+[2] cochl   train_pool cochl/Cafe/Cafe_user0010_15394290_005.wav: loaded -> OK
+[2] cochl   gen_dev    cochl/Cafe/Cafe_user0001_15440940_000.wav: refused -> OK
+[2] cochl   gen_test   cochl/Cafe/Cafe_user0002_15508228_001.wav: refused -> OK
+[2] tau     train_pool tau/airport/airport-barcelona-0-0-a.wav: loaded -> OK
+[2] tau     gen_dev    tau/airport/airport-barcelona-203-6122-a.wav: refused -> OK
+[2] tau     gen_test   tau/airport/airport-lyon-1041-40053-a.wav: refused -> OK
+[2] esc50   excluded   esc50/audio/1-115921-A-22.wav: refused -> OK
+[2] fsd50k  excluded   fsd50k/audio/100032.wav: refused -> OK
+[2] cochl   excluded   cochl/Cafe/Cafe_user0510_15519089_005.wav: refused -> OK
+[3] gru_v8p2z12b batch stream, 20 batches: data_ext/pkg/nrc_ext_z12 vs data_ext/pkg/nrc_ext_z10 bit-identical -> OK
+z12 leak test: 28 cases, 0 failures
+exit 0

@@ -1,6 +1,7 @@
 # exp/r2-final: last round-2 training batch, gru_v8p2z12a / gru_v8p2z12b (from gru_v8p2z11a)
 
-**Status 2026-12-04: prepared, not trained.** The candidate is still gru_v8p2z11a (sub-20261203; val 3.689, val_remix
+**Status 2026-12-04: prepared, not trained; z12b (account B, nrc_ext_z10 + nrc_dev_z12) can start now, z12a after
+nrc_ext_z12 is uploaded.** The candidate is still gru_v8p2z11a (sub-20261203; val 3.689, val_remix
 3.546, G_unseen_test 3.329, G_unseen2_test 2.962, G_multi_test 2.919, G_low 2.335). Branch exp/r2-final = exp/r2-aug +
 r2-prep. Promotion uses the round-2 rule in CLAUDE.md (pooled G_unseen_test + G_unseen2_test + G_multi_test, z ≥ 2, plus
 the secondary bounds); G_unseen3_test is reported alongside as information.
@@ -36,7 +37,20 @@ easiest public_square 3.430 (logs/r2_z12/baseline_z11a_gu3_by_corpus.txt). G_uns
 (2.962) and lands on exactly the babble gap z12a targets.
 
 ### Drive package nrc_ext_z12 (logs/r2_z12/package.log)
-PACKAGE_SUMMARY
+Rebuilt 2026-12-04 at cab4d4f after deleting a partial folder: the builder now streams every noise file straight to
+disk (`StreamShardWriter`, .npy bytes identical to the old writer, tested), compares the z10 rows by seek + read instead
+of memory maps, and checks free memory before every corpus and stage (stop at < 1.5 GB with exit 3, no MANIFEST).
+Lowest free memory during the build: 3.42 GB.
+
+| part | size | content |
+|---|---|---|
+| librispeech/ | 2.602 GB | copy of nrc_ext_z10 (hash-checked) |
+| noise_pool/ | 6.191 GB | 22,523 files, 8 corpora; z10's 16,219 rows unchanged (same position, same samples); cochl 3,734 / 10.37 h, tau 2,570 / 7.14 h |
+| gen/ | 0.221 GB | gen_unseen_dev, gen_multi_dev, gen_unseen2_dev, gen_unseen3_dev |
+| **total** | **9.015 GB (8.396 GiB)**, 2,337 files | `--verify` (separate step): 0 bad (logs/r2_z12/package_verify.log) |
+
+Upload `data_ext/pkg/nrc_ext_z12` → `MyDrive/nrc_ext_z12` (account A). Account B: `data_ext/pkg/nrc_dev_z12` (63.1 MB)
+→ `MyDrive/nrc_dev_z12`, next to its existing `MyDrive/nrc_ext_z10`.
 
 ## Runs (notebooks/colab_train.ipynb; account A z12a, account B z12b)
 Order (changed 2026-12-04): **z12b starts first** on account B from Drive `nrc_ext_z10` (already there) + `nrc_dev_z12`
@@ -73,4 +87,11 @@ gen_unseen2_dev, gen_unseen3_dev.
   the six z10 corpora; SGDR 5e-5 → 1e-6 per 2430-step cycle, SWA epochs [90, 120, 150, 180]; selection columns for all
   five sets (gu3_dev from data/gen/gen_unseen3_dev); best.pt / last.pt written.
 
-TESTS_SUMMARY
+- z12a CPU smoke (logs/r2_z12a_smoke.log; same flags, `--ext-package data_ext/pkg/nrc_ext_z12`): exit 0; pool = all
+  eight corpora (cochl 3,734 / tau 2,570 files); constant lr 5e-5, 300 epochs; selection columns for all five sets.
+- Loader leak + stream test (logs/r2_z12/leak_test.log; `python -I scripts/gen/z12_leak_test.py --batches 20`):
+  28 cases, 0 failures: the real nrc_ext_z12 loads with eight corpora; for every corpus a train_pool rel loads and a
+  gen_dev / gen_test rel is refused, as is the first rel of each excluded list; the gru_v8p2z12b batch stream (seed 20,
+  20 batches) is bit-identical from nrc_ext_z12 and nrc_ext_z10.
+- tests/test_r2_final.py: 5 tests pass (SGDR, schedule parsing, SWA identity / mean, SWA checkpoint weights-only,
+  streamed shard writer byte-identical to ShardWriter).

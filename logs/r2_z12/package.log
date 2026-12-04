@@ -1,0 +1,27 @@
+[mem] start: 5.04 GB free
+librispeech copied from data_ext\pkg\nrc_ext_z10: 12 files, hashes equal to its MANIFEST
+[mem] before demand (12 files): 4.00 GB free
+noise demand: 12 files read, 12 rows so far, shard 0
+[mem] before esc50 (1359 files): 3.86 GB free
+noise esc50: 1359 files read, 1367 rows so far, shard 1
+[mem] before musan (629 files): 3.70 GB free
+noise musan: 629 files read, 1987 rows so far, shard 2
+[mem] before wham (4842 files): 3.45 GB free
+noise wham: 4842 files read, 6829 rows so far, shard 8
+[mem] before us8k (4874 files): 3.65 GB free
+noise us8k: 4874 files read, 11673 rows so far, shard 10
+[mem] before fsd50k (4601 files): 3.42 GB free
+noise fsd50k: 4601 files read, 16219 rows so far, shard 15
+[mem] before cochl (3734 files): 4.01 GB free
+noise cochl: 3734 files read, 19953 rows so far, shard 20
+[mem] before tau (2570 files): 4.05 GB free
+noise tau: 2570 files read, 22523 rows so far, shard 23
+[mem] before --same-rows-as: 4.42 GB free
+noise rows: the 16219 rows of data_ext/pkg/nrc_ext_z10 are unchanged (same position, same samples)
+[mem] before dev sets: 4.87 GB free
+[mem] before index check + MANIFEST: 4.70 GB free
+package D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z12
+ext pool D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z12: LibriSpeech 7415 utts / 223 speakers / 22.6 h; noise demand 12 files 1.00 h, esc50 1355 files 1.56 h, musan 620 files 3.53 h, wham 4842 files 14.01 h, us8k 4844 files 4.80 h, fsd50k 4546 files 11.32 h, cochl 3734 files 10.37 h, tau 2570 files 7.14 h
+noise status {'kept': 20320, 'trimmed': 2203, 'silent': 98}; per corpus {'demand': 12, 'esc50': 1355, 'musan': 620, 'wham': 4842, 'us8k': 4844, 'fsd50k': 4546, 'cochl': 3734, 'tau': 2570}
+sizes (GB): librispeech 2.602, noise_pool 6.191, gen 0.221; total 9.015 GB (8.396 GiB), 2337 files
+exit 0
