@@ -77,6 +77,36 @@ Overlap: `scripts/gen/check_overlap_new.py` (log logs/gen_overlap_new.txt).
 
 **Total 6.934 GB.** Upload to `MyDrive/nrc_ext_z10`.
 
+## z12 corpora (exp/r2-final, gru_v8p2z12a; 2026-12-04; pending verification)
+Real recordings of people-rich places, to fill the babble / crowd gap. Prepared with
+`python -I scripts/gen/prepare_corpora.py --corpus cochl_select cochl tau_select tau` → 16 kHz mono 16-bit
+(44.1 kHz → resample_poly 160/441) under data_ext/{cochl,tau}/ with meta.csv. Only the selected archive members were read
+by HTTP range (`scripts/gen/remote_zip.py fetch-split` for the Info-ZIP split archive, `fetch` for the TAU parts),
+each member's CRC-32 and size checked; log logs/r2_z12/download.log.
+
+| corpus | URL / version | licence | archive(s) | kept | files / hours | split (unit) → train_pool / gen_dev / gen_test |
+|---|---|---|---|---|---|---|
+| CochlScene v1.0.0 (Jeong & Park, APSIPA ASC 2022) | https://zenodo.org/records/7080122 | CC BY-SA 3.0 (Zenodo record) | CochlScene.z01–.z05 (10,737,418,240 B each) + .zip (172,984,028 B; md5 492b955f…), whole archive not downloaded | classes Cafe, Restaurant, CrowdedIndoor, SubwayStation, Street (crowdsourced smartphone recordings, Korea, 831 users), 3.0 h each, clips round-robin over submissions (crc32 order) | 5,400 / 15.0 h | user ID, sha1 mod 100 → 3,734 / 544 / 1,106 |
+| TAU Urban Acoustic Scenes 2020 Mobile, development (Heittola, Mesaros & Virtanen, DCASE 2020) | https://zenodo.org/records/3819968 | Tampere University licence: non-commercial / academic research use only (Zenodo "other-nc") | TAU-urban-acoustic-scenes-2020-mobile-development.audio.1–16.zip (md5 = Zenodo) + meta.zip; selected members only | device a only; scenes airport, shopping_mall, metro_station, street_pedestrian, public_square, 2.0 h each (720 × 10 s), round-robin over recording locations | 3,600 / 10.0 h | recording location `scene-city-loc`, sha1 mod 100 → 2,570 / 323 / 707 |
+
+Overlap: `python -I scripts/gen/check_overlap_new.py --tag z12` (logs/gen_overlap_z12.txt, logs/r2_z12/overlap.log).
+The index holds all 8 corpora (every split, including gen_dev / gen_test / excluded files): 33,268 files.
+- Challenge noise vs the new files: 1,460 queries, 0 matches (best BER 0.443).
+- New-file windows vs everything (other users / locations only): 27,000 windows, 16 matches, all CochlScene vs CochlScene
+  across different user IDs (8 pairs). Both members of each pair are excluded (splits/gen/excluded_z12.txt,
+  overlap_matches_z12.csv); TAU 0. Positive control 33/40.
+- The 18 older split lists are unchanged (asserted by make_splits.py).
+
+### Use per split (z12)
+- **Training:** `{cochl,tau}_train_pool.txt` minus the excluded files, in `nrc_ext_z12` (gru_v8p2z12a only;
+  gru_v8p2z12b draws the six z10 corpora only and runs from `nrc_ext_z10` + `nrc_dev_z12`, which holds only
+  gen_unseen3_dev, 657 files / 63.1 MB, built with `build_ext_package.py --name nrc_dev_z12 --dev-only`).
+- **Model selection:** gen_unseen3_dev (328, seed 2030) from the new gen_dev lists, alongside validation, gen_unseen_dev,
+  gen_multi_dev and gen_unseen2_dev.
+- **Never used in training or selection:** the new gen_test lists and G_unseen3_test (328, seed 2029; cochl/tau 164/164,
+  SNR −5/0/5/10). `check_noise_rels` refuses any gen_dev / gen_test / excluded rel of all 8 corpora
+  (`scripts/gen/z12_leak_test.py`).
+
 ## exp/r2-ext / exp/r2-aug (2026-12-02): team-internal code from the CJY-noise-reduction branch (no new external data)
 - **Source:** CHOI JUNYEONG (team 13), branch `CJY-noise-reduction` of the submission repo, commit e1ce987; team-internal,
   used with attribution (review: docs/cjy_review.md). Fetched read-only as `refs/remotes/cjy/CJY-noise-reduction`.

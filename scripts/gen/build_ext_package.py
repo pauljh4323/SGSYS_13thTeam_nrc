@@ -22,6 +22,9 @@ exp/r2-final z12: python -I scripts/gen/build_ext_package.py --name nrc_ext_z12 
 --corpora all = the eight corpora (z10's six + CochlScene + TAU; z10 = the six). The z12 rows are appended after the
 z10 rows, and --same-rows-as asserts that every row of the given package's noise index is in the new index at the same
 position with sample-identical audio. Noise budgets per corpus group: NOISE_MAX_GB.
+
+exp/r2-final z12b: python -I scripts/gen/build_ext_package.py --name nrc_dev_z12 --dev-only --dev-sets gen_unseen3_dev
+writes only gen/gen_unseen3_dev + MANIFEST.json (~62 MB); on Colab gru_v8p2z12b uses nrc_ext_z10 + nrc_dev_z12.
 """
 from __future__ import annotations
 
@@ -84,6 +87,22 @@ def verify(pkg: Path) -> int:
     return 1 if bad else 0
 
 
+def dev_only(pkg: Path, name: str, dev_sets: list[str]) -> int:
+    """Selection sets only (exp/r2-final: nrc_dev_z12 = gen_unseen3_dev, next to nrc_ext_z10 for gru_v8p2z12b)."""
+    if pkg.exists():
+        shutil.rmtree(pkg)
+    for s in dev_sets:
+        shutil.copytree(REPO / "data" / "gen" / s, pkg / "gen" / s)
+    files = {p.relative_to(pkg).as_posix(): [sha256(p), p.stat().st_size]
+             for p in sorted(pkg.rglob("*")) if p.is_file()}
+    git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    man = {"package": name, "builder_git": git, "dev_sets": list(dev_sets),
+           "total_bytes": sum(n for _, n in files.values()), "files": files}
+    (pkg / "MANIFEST.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8")
+    print(f"dev package {pkg}: {', '.join(dev_sets)}; {len(files)} files, {man['total_bytes'] / 1e6:.1f} MB")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--pkg", default=None, help="package dir (default data_ext/pkg/<name>)")
@@ -93,10 +112,13 @@ def main(argv=None) -> int:
     ap.add_argument("--libri-from", default=None, help="copy librispeech/ from this package (hash-checked)")
     ap.add_argument("--same-rows-as", default=None, help="assert this package's noise rows are kept unchanged")
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--dev-only", action="store_true", help="only gen/<dev sets> + MANIFEST.json (no pools)")
     args = ap.parse_args(argv)
     pkg = Path(args.pkg) if args.pkg else EXT / "pkg" / args.name
     if args.verify:
         return verify(pkg)
+    if args.dev_only:
+        return dev_only(pkg, args.name, args.dev_sets)
     corpora = CORPORA_SETS[args.corpora]
     if args.libri_from:
         src = Path(args.libri_from)

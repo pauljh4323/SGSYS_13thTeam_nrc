@@ -1,5 +1,6 @@
 # gru_v8p2z12b (exp/r2-final): continuation of the candidate gru_v8p2z11a with data and loss exactly as z11a (the six
-# z10 corpora only; runs from nrc_ext_z12, whose z10 rows are unchanged, or from nrc_ext_z10 via --ext-package) and a
+# z10 corpora only; runs from nrc_ext_z10 + the small dev folder nrc_dev_z12 (gen_unseen3_dev), so it need not wait for
+# nrc_ext_z12; nrc_ext_z12's z10 rows are identical, so both packages give the same batches) and a
 # different schedule: SGDR (cosine annealing with warm restarts, Loshchilov & Hutter 2017; 6 cycles of 30 epochs,
 # lr 5e-5 -> 1e-6, T_mult 1) + SWA (Izmailov et al. 2018) = equal-weight mean of the weights at the end of the last
 # 4 cycles (epochs 90 / 120 / 150 / 180). Outputs: best.pt (selection), swa.pt (SWA), last.pt; swa_eval.json scores swa.pt
@@ -51,7 +52,7 @@ train:
   select_sets: [validation, gen_unseen_dev, gen_multi_dev, gen_unseen2_dev, gen_unseen3_dev]  # as gru_v8p2z12a
   rms_norm_target: 0.079130       # train-time rms_norm (= params.target_rms); gain augmentation off
   ext_mix:
-    package: data_ext/pkg/nrc_ext_z12  # Colab: --ext-package <Colab copy of the package> (notebooks/colab_train.ipynb)
+    package: data_ext/pkg/nrc_ext_z10  # Colab: --ext-package /content/nrc_ext_z10 (notebooks/colab_train.ipynb)
     p_libri: 0.5                  # clean: LibriSpeech subset (random 3 s crop) vs challenge train clean
     p_ext_noise: 0.6              # noise: external train_pool (corpus uniform over the 6 z10 corpora) vs challenge noise
     corpora: [demand, esc50, musan, wham, us8k, fsd50k]  # = z11a; the z12 corpora in the package are not drawn
