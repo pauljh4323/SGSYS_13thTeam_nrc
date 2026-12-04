@@ -7,7 +7,7 @@ import time
 
 from _common import add_common_args, load_config, output_path
 
-from nrc.io import load_manifest, read_row, resolve_data_root, stratified_subset, write_wav_pcm16
+from nrc.io import load_manifest, read_row, resolve_data_root, split_root, stratified_subset, write_wav_pcm16
 from nrc.methods import get_method
 
 
@@ -18,6 +18,7 @@ def main(argv=None) -> int:
     cfg = load_config(args.config)
     root = resolve_data_root(args.data_root)
     manifest = stratified_subset(load_manifest(root, args.split), args.subset)
+    root = split_root(root, args.split)  # derived splits (val_remix, gen_*): rows are relative to their own folder
     method = get_method(cfg["method"], **cfg["params"])
 
     started = time.perf_counter()
