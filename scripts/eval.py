@@ -5,6 +5,8 @@ Sources (mutually exclusive):
   --float        enhance in memory, score the unquantized float64 output (course notebook)
   --from-outputs score the 16-bit wavs written by scripts/enhance.py
   --pred-dir DIR score existing wavs in DIR, matched to the manifest by noisy filename
+  --from-perfile CSV  no audio: re-summarize an existing per-file CSV written by eval.py (same split, every manifest
+                 segment exactly once) and append the row at the current commit; the per-file CSV is not rewritten
 The method only ever sees the noisy waveform; clean audio is read afterwards for scoring.
 
 --shift-start F (robustness probe, in-memory sources only): circularly shift noisy AND clean by
@@ -107,6 +109,8 @@ def main(argv=None) -> int:
                      help="score outputs/<config>/<split>/ wavs instead of enhancing in memory")
     src.add_argument("--pred-dir", default=None,
                      help="score existing wavs in DIR, matched by noisy filename")
+    src.add_argument("--from-perfile", default=None,
+                     help="re-summarize an existing per-file eval CSV (no enhancement, no scoring)")
     parser.add_argument("--notes", default="")
     parser.add_argument("--shift-start", type=float, default=0.0,
                         help="robustness probe: circular shift fraction (e.g. 0.4); "
@@ -127,8 +131,10 @@ def main(argv=None) -> int:
     get_method(cfg["method"], **cfg["params"])  # fail fast on bad config
     import pesq  # noqa: F401  # fail fast if PESQ is missing; never silently omit it
 
-    source = ("outputs" if args.from_outputs else "pred" if args.pred_dir
+    source = ("outputs" if args.from_outputs else "pred" if args.pred_dir else "perfile" if args.from_perfile
               else "memfloat" if args.float else "mem16")
+    if args.subset and source == "perfile":
+        parser.error("--from-perfile re-summarizes a full per-file CSV; --subset is not supported")
     if args.shift_start and source not in ("mem16", "memfloat"):
         parser.error("--shift-start needs in-memory enhancement (not --from-outputs/--pred-dir)")
     if args.input_gain_db is not None and source not in ("mem16", "memfloat"):
@@ -161,7 +167,15 @@ def main(argv=None) -> int:
         f"_gain{args.input_gain_db:g}dB" if args.input_gain_db is not None else "")
     partial = out_dir / f"eval_{args.split}{tag}{sfx}_partial.csv"
     started = time.perf_counter()
-    if args.jobs > 1:
+    if source == "perfile":
+        perfile = Path(args.from_perfile).resolve()
+        rows = pd.read_csv(perfile).to_dict("records")
+        ids = [r["segment_id"] for r in rows]
+        want = manifest.segment_id.tolist()
+        if len(ids) != len(set(ids)) or set(ids) != set(want):
+            raise RuntimeError(f"{perfile}: segment_ids do not match the {args.split} manifest exactly once")
+        rows.sort(key=lambda r: want.index(r["segment_id"]))
+    elif args.jobs > 1:
         with ProcessPoolExecutor(max_workers=args.jobs) as pool:
             rows = list(pool.map(evaluate_row, tasks, chunksize=4))
     else:
@@ -186,7 +200,8 @@ def main(argv=None) -> int:
     detail = pd.DataFrame(rows)
     if len(detail) != len(manifest):
         raise RuntimeError("Not every manifest entry was evaluated.")
-    detail.to_csv(out_dir / f"eval_{args.split}{tag}{sfx}.csv", index=False)
+    if source != "perfile":
+        detail.to_csv(out_dir / f"eval_{args.split}{tag}{sfx}.csv", index=False)
     if partial.exists():
         partial.unlink()
 
@@ -196,7 +211,8 @@ def main(argv=None) -> int:
     n_failed = int(detail.pesq.isna().sum())
     n_clipped = int(detail.n_clipped.sum())
     label = {"mem16": "in-memory 16-bit", "memfloat": "in-memory float",
-             "outputs": "16-bit outputs", "pred": f"pred-dir {args.pred_dir}"}[source] + (
+             "outputs": "16-bit outputs", "pred": f"pred-dir {args.pred_dir}",
+             "perfile": f"per-file CSV {args.from_perfile} (not recomputed)"}[source] + (
         f" | PROBE shift-start {args.shift_start:g}" if args.shift_start else "") + (
         f" | PROBE input-gain {args.input_gain_db:g} dB" if args.input_gain_db is not None else "")
     header = (f"{cfg['name']} ({cfg['method']}) | {args.split} n={len(detail)} | {label} | "

@@ -18,10 +18,11 @@ Metric: PESQ-WB (pesq==0.0.4, 16 kHz) on the hidden test set.
 Hidden test (per the sheet, round 2): 483 files whose noise sources do not overlap train/validation; the TA may
 replace the set if its noise diversity turns out to be low.
 
-## Our status (as of 2026-12-01 23:27 KST)
+## Our status (as of 2026-12-04; round-2 rows as of 2026-12-01 23:27 KST)
 
 | item | value |
 |---|---|
+| round-1 final | sub-20261116 = dsp-v7 (dsp_k), hidden PESQ 2.0334, rank 12 |
 | round-2 board entry | sub-20261129 = gru_v8p2zw80 + rms_norm, hidden PESQ 3.0931 |
 | round-2 rank | 2nd of 11 teams |
 | gap to #1 | -0.0570 PESQ (3.0931 vs 7조 3.1501) |
@@ -53,6 +54,14 @@ Round 2
 Sheet note: the hidden set is 483 files whose noise sources do not overlap train/validation, and may be replaced if
 noise diversity is low.
 
+### Round 1 final (round 1 closed 2026-11-17; recorded 2026-12-04)
+
+Only our own row was recorded.
+
+| rank | team | PESQ |
+|---|---|---|
+| 12 | 13조 (us; sub-20261116 = dsp-v7 = dsp_k) | 2.0334 |
+
 ### 2026-11-11 16:02 KST
 
 Round 1
@@ -78,6 +87,7 @@ Our own submissions (fill in after each confirmed submission):
 
 | version | date | val PESQ | leaderboard PESQ | difference (LB - val) |
 |---|---|---|---|---|
+| sub-20261116 = dsp_k (dsp-v7, round 1) | 2026-11-16 | 1.9884 | 2.0334 | +0.0450 |
 | sub-20261129 = gru_v8p2zw80 + rms_norm | 2026-11-29 | 3.6393 | 3.0931 | -0.5462 |
 
 Round 2, gru_v8p2zw80 hidden 3.0931 vs our held-out sets (results/experiments.csv, exp/r2-ext d1dc567 rows and the
