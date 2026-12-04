@@ -132,3 +132,13 @@ uses `MyDrive/nrc_ext_z10` + `MyDrive/nrc_dev_z12` (`data_ext/pkg/nrc_dev_z12`, 
   for gru_v8p2z11a, which trains on synthetic noise of related kinds.
 - **Training (exp/r2-aug):** gru_v8p2z11a synthesises noise on the fly (no files); gru_v8p2z11b's babble draws
   LibriSpeech utterances already in nrc_ext_z10 and challenge train clean. The Drive package is unchanged.
+
+## exp/r2-ideas A0 (2026-12-04): pretrained reference MossFormerGAN_SE_16K (evaluation only)
+- **Code:** ClearerVoice-Studio, https://github.com/modelscope/ClearerVoice-Studio @ 6b3774dc79c46ae8bed2a4fa5f706f0ac8c75c61,
+  Apache-2.0, data_ext/repos/ClearerVoice-Studio (sparse checkout `clearvoice/`). Conda env `ext_cvs`, not in requirements*.txt.
+- **Weights:** https://huggingface.co/alibabasglab/MossFormerGAN_SE_16K revision dcb1b20e1e44d435090072ab9b223c792ea1f624,
+  Apache-2.0; `last_best_checkpoint.pt` SHA-256 04bf00db575389e1ea8b1fcca48d9efcf073e50ad170e6dd5230df3bac98be27.
+  Training data per the model card: "large scale datasets including open-sourced and private data" (not listed).
+- **Use:** zero-shot inference on validation and G_unseen3_test only (scripts/gen/ext_infer.py), scored with eval.py as a
+  calibration point for the hidden score (docs/exp_r2_ideas.md). Not trained on, not distilled from, not used for
+  selection or gating, never part of main.py or any submission.

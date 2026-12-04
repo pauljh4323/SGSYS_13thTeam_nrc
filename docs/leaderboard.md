@@ -100,9 +100,26 @@ r2-prep 77001ec main.py row):
 | **G_unseen_test** | 328 | 3.1729 | **-0.0798** (closest) |
 | G_multi_test | 164 | 2.7413 | +0.3518 |
 | G_low | 328 | 2.3062 | +0.7869 |
+| G_unseen2_test | 328 | 2.8019 | +0.2912 |
+| G_unseen3_test | 328 | 2.7442 | +0.3489 |
 
 The hidden set (all unseen noise sources) scores closest to G_unseen_test, about 0.08 below it; validation and
 val_remix overstate the hidden score by 0.40-0.55. Treat G_unseen_test as the main predictor of the hidden score.
+(G_unseen2_test row: exp/r2-ext 1e23763; G_unseen3_test row: exp/r2-ideas de244ad.)
+
+Second calibration point (exp/r2-ideas A0, docs/exp_r2_ideas.md): MossFormerGAN_SE_16K zero-shot (ClearerVoice-Studio,
+README demo path), the entry of 3조 and 5조 (identical hidden 2.7689). Reproduced only on sets that are not likely in
+its (undocumented, "open-source and private") training data:
+
+| set | n | zw80 | MossFormerGAN | hidden - set, zw80 (3.0931) | hidden - set, MossFormerGAN (2.7689) | difference (MGAN - zw80) |
+|---|---|---|---|---|---|---|
+| validation | 164 | 3.6393 | 3.1351 | -0.5462 | -0.3662 | +0.1800 |
+| G_unseen3_test | 328 | 2.7442 | 2.3065 | +0.3489 | +0.4624 | +0.1135 |
+
+The offsets are not shared: the zw80 - MossFormerGAN gap is 0.324 on the hidden test, 0.438 on G_unseen3_test and
+0.504 on validation, so both sets overstate gaps between models (G_unseen3_test less so). Not measured for
+MossFormerGAN: G_unseen_test, G_unseen2_test, G_multi_test (DEMAND / freesound-derived noise, likely or possibly in
+its training data).
 
 ## Notes
 
