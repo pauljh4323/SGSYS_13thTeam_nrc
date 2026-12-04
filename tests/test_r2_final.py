@@ -3,6 +3,7 @@
 Run: python tests/test_r2_final.py   (also collected by pytest if installed).
 - sgdr_lr: lr_max at the first step of every cycle, lr_min at the last, strictly decreasing inside a cycle, periodic.
 - parse_schedule: the gru_v8p2z12b config gives snapshot epochs 90 / 120 / 150 / 180; invalid combinations raise.
+- stream_shard_writer: the package builder's streamed shard writer equals ShardWriter byte for byte.
 - swa_update / swa_state on a real GRUMask (gru_v8p2z12b model config): averaging N identical snapshots is exactly the
   identity; two different snapshots give their mean; a changed buffer raises; the saved SWA weights load with
   torch.load(weights_only=True).
@@ -112,6 +113,41 @@ def test_swa_checkpoint_weights_only():
         m2.load_state_dict(ck["model_state"])
         assert ck["swa_n"] == 2 and all(torch.equal(a, b) for a, b in zip(m.state_dict().values(),
                                                                           m2.state_dict().values()))
+
+
+def test_stream_shard_writer():
+    """build_ext_package.StreamShardWriter = ShardWriter byte for byte (shards + index.csv); RowReader = ShardStore;
+    abort leaves no .part file; free_memory_gb is positive."""
+    import numpy as np
+    sys.path.insert(0, str(REPO / "scripts" / "gen"))
+    from build_ext_package import RowReader, StreamShardWriter, free_memory_gb
+
+    from nrc.data.extpool import ShardStore, ShardWriter
+    rng = np.random.default_rng(0)
+    arrs = [rng.integers(-32768, 32767, size=int(n), dtype=np.int16) for n in rng.integers(1, 900, size=40)]
+    arrs.append(rng.integers(-5, 5, size=2500, dtype=np.int16))  # longer than a shard: gets a shard of its own
+    with tempfile.TemporaryDirectory() as d:
+        a, b = Path(d) / "a", Path(d) / "b"
+        wa, wb = ShardWriter(a, ["k"], shard_samples=2000), StreamShardWriter(b, ["k"], shard_samples=2000)
+        for i, x in enumerate(arrs):
+            wa.add(x, k=i)
+            wb.add(x, k=i)
+        assert wa.close() == wb.close()
+        fa, fb = sorted(p.name for p in a.iterdir()), sorted(p.name for p in b.iterdir())
+        assert fa == fb and len(fa) > 3, (fa, fb)
+        for n in fa:
+            assert (a / n).read_bytes() == (b / n).read_bytes(), n
+        st, rr = ShardStore(b), RowReader(b)
+        for k, x in enumerate(arrs):
+            assert np.array_equal(st.get(k), x) and np.array_equal(rr.get(k), x)
+        rr.close()
+        del st  # release the memory maps (Windows cannot delete mapped files)
+        c = Path(d) / "c"
+        wc = StreamShardWriter(c, ["k"], shard_samples=2000)
+        wc.add(arrs[0], k=0)
+        wc.abort()
+        assert not list(c.iterdir())
+    assert free_memory_gb() > 0
 
 
 if __name__ == "__main__":

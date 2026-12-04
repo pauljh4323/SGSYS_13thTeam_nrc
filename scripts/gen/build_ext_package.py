@@ -29,6 +29,7 @@ writes only gen/gen_unseen3_dev + MANIFEST.json (~62 MB); on Colab gru_v8p2z12b 
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import shutil
@@ -43,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "src")]
 from noiselib import EXT, REPO, SR, active_noise, read_noise  # noqa: E402
 
-from nrc.data.extpool import (CORPORA, EXCLUDED_LISTS, SPLITS_DIR, ExtPool, ShardStore, ShardWriter,  # noqa: E402
+from nrc.data.extpool import (CORPORA, EXCLUDED_LISTS, SHARD_SAMPLES, SPLITS_DIR, ExtPool,  # noqa: E402
                                check_noise_rels, split_sets)
 
 PKG = EXT / "pkg" / "nrc_ext_z6"
@@ -55,15 +56,141 @@ CORPORA_SETS = {"old": OLD_CORPORA, "z10": OLD_CORPORA + Z10_CORPORA, "all": COR
 NOISE_MAX_GB = {Z10_CORPORA: 4.0, Z12_CORPORA: 3.0}  # noise_pool int16 bytes per corpus group (after activity trim)
 
 
+MIN_FREE_GB = 1.5  # stop cleanly (no index, no MANIFEST) when free physical memory drops below this
+
+
+class LowMemory(RuntimeError):
+    pass
+
+
+def free_memory_gb() -> float:
+    """Available physical memory (Windows: GlobalMemoryStatusEx.ullAvailPhys; Linux: MemAvailable)."""
+    if sys.platform == "win32":
+        import ctypes
+
+        class MS(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        ms = MS()
+        ms.dwLength = ctypes.sizeof(MS)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms)):
+            raise OSError("GlobalMemoryStatusEx failed")
+        return ms.ullAvailPhys / 1e9
+    with open("/proc/meminfo", encoding="ascii") as f:
+        for ln in f:
+            if ln.startswith("MemAvailable:"):
+                return int(ln.split()[1]) * 1024 / 1e9
+    raise OSError("MemAvailable not in /proc/meminfo")
+
+
+def check_memory(where: str, min_gb: float) -> None:
+    gb = free_memory_gb()
+    print(f"[mem] {where}: {gb:.2f} GB free", flush=True)
+    if gb < min_gb:
+        raise LowMemory(f"{where}: only {gb:.2f} GB free (< {min_gb} GB)")
+
+
+class StreamShardWriter:
+    """ShardWriter with the same shard boundaries and byte-identical .npy files, but streamed: each array goes straight
+    to shard_XXX.npy.part on disk; on roll-over the .npy header is written and the .part data copied after it in 4 MiB
+    chunks. Memory use is one input file, never a shard (ShardWriter buffers up to 256 MiB and concatenates)."""
+
+    def __init__(self, out_dir: Path, fields: list[str], shard_samples: int = SHARD_SAMPLES):
+        self.dir, self.fields, self.cap = Path(out_dir), list(fields), int(shard_samples)
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.rows, self.fill, self.shard, self.part = [], 0, 0, None
+
+    def add(self, x: np.ndarray, **meta) -> None:
+        x = np.asarray(x)
+        if x.dtype != np.int16 or x.ndim != 1:
+            raise ValueError("StreamShardWriter takes 1-D int16 arrays")
+        if self.fill and self.fill + x.size > self.cap:
+            self._flush()
+        if self.part is None:
+            self.part = open(self.dir / f"shard_{self.shard:03d}.npy.part", "wb")
+        self.rows.append({**meta, "shard": self.shard, "offset": self.fill, "length": x.size})
+        self.part.write(x.astype("<i2", copy=False).tobytes())
+        self.fill += x.size
+
+    def _flush(self) -> None:
+        if self.part is None:
+            return
+        self.part.close()
+        part = self.dir / f"shard_{self.shard:03d}.npy.part"
+        hdr = {"descr": np.dtype("<i2").str, "fortran_order": False, "shape": (self.fill,)}
+        with open(self.dir / f"shard_{self.shard:03d}.npy", "wb") as out, open(part, "rb") as src:
+            np.lib.format.write_array_header_1_0(out, hdr)
+            shutil.copyfileobj(src, out, 1 << 22)
+        part.unlink()
+        self.shard, self.fill, self.part = self.shard + 1, 0, None
+
+    def abort(self) -> None:
+        if self.part is not None:
+            self.part.close()
+            (self.dir / f"shard_{self.shard:03d}.npy.part").unlink()
+            self.part = None
+
+    def close(self) -> list[dict]:
+        self._flush()
+        cols = self.fields + ["shard", "offset", "length"]
+        with open(self.dir / "index.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=cols)
+            w.writeheader()
+            w.writerows(self.rows)
+        return self.rows
+
+
+class RowReader:
+    """Read single rows of a ShardWriter directory with seek + fromfile (no memory map, no whole shard)."""
+
+    def __init__(self, d: Path):
+        self.dir = Path(d)
+        with open(self.dir / "index.csv", encoding="utf-8") as f:
+            self.rows = list(csv.DictReader(f))
+        self.fh, self.data0 = {}, {}
+
+    def __len__(self) -> int:
+        return len(self.rows)
+
+    def get(self, k: int) -> np.ndarray:
+        r = self.rows[k]
+        s = int(r["shard"])
+        if s not in self.fh:
+            f = open(self.dir / f"shard_{s:03d}.npy", "rb")
+            ver = np.lib.format.read_magic(f)
+            rd = np.lib.format.read_array_header_1_0 if ver == (1, 0) else np.lib.format.read_array_header_2_0
+            shape, fortran, dtype = rd(f)
+            assert dtype == np.dtype("<i2") and len(shape) == 1 and not fortran, (s, shape, dtype)
+            self.fh[s], self.data0[s] = f, f.tell()
+        f = self.fh[s]
+        f.seek(self.data0[s] + 2 * int(r["offset"]))
+        x = np.fromfile(f, dtype="<i2", count=int(r["length"]))
+        assert x.size == int(r["length"]), f"{self.dir} row {k}: short read"
+        return x
+
+    def close(self) -> None:
+        for f in self.fh.values():
+            f.close()
+        self.fh.clear()
+
+
 def same_rows(new_dir: Path, ref_dir: Path) -> int:
-    """Assert every row of ref_dir's noise index sits at the same position of new_dir's, with identical samples."""
-    a, b = ShardStore(new_dir), ShardStore(ref_dir)
-    assert len(a) >= len(b), (len(a), len(b))
-    for k in range(len(b)):
-        ra, rb = a.rows[k], b.rows[k]
-        assert (ra["corpus"], ra["rel"], ra["status"], ra["orig_len"]) == \
-               (rb["corpus"], rb["rel"], rb["status"], rb["orig_len"]), (k, ra, rb)
-        assert np.array_equal(a.get(k), b.get(k)), f"row {k} ({rb['rel']}): samples differ"
+    """Assert every row of ref_dir's noise index sits at the same position of new_dir's, with identical samples
+    (row by row from disk)."""
+    a, b = RowReader(new_dir), RowReader(ref_dir)
+    try:
+        assert len(a) >= len(b), (len(a), len(b))
+        for k in range(len(b)):
+            ra, rb = a.rows[k], b.rows[k]
+            assert (ra["corpus"], ra["rel"], ra["status"], ra["orig_len"]) == \
+                   (rb["corpus"], rb["rel"], rb["status"], rb["orig_len"]), (k, ra, rb)
+            assert np.array_equal(a.get(k), b.get(k)), f"row {k} ({rb['rel']}): samples differ"
+    finally:
+        a.close()
+        b.close()
     return len(b)
 
 
@@ -113,6 +240,8 @@ def main(argv=None) -> int:
     ap.add_argument("--same-rows-as", default=None, help="assert this package's noise rows are kept unchanged")
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--dev-only", action="store_true", help="only gen/<dev sets> + MANIFEST.json (no pools)")
+    ap.add_argument("--min-free-gb", type=float, default=MIN_FREE_GB,
+                    help="stop cleanly (exit 3) when free physical memory is below this between stages")
     args = ap.parse_args(argv)
     pkg = Path(args.pkg) if args.pkg else EXT / "pkg" / args.name
     if args.verify:
@@ -120,6 +249,13 @@ def main(argv=None) -> int:
     if args.dev_only:
         return dev_only(pkg, args.name, args.dev_sets)
     corpora = CORPORA_SETS[args.corpora]
+    if (pkg / "MANIFEST.json").exists():  # a package being rebuilt is never left with a stale MANIFEST
+        (pkg / "MANIFEST.json").unlink()
+    try:
+        check_memory("start", args.min_free_gb)
+    except LowMemory as e:
+        print(f"STOPPED (low memory): {e}", flush=True)
+        return 3
     if args.libri_from:
         src = Path(args.libri_from)
         src_man = json.loads((src / "MANIFEST.json").read_text(encoding="utf-8"))["files"]
@@ -141,42 +277,56 @@ def main(argv=None) -> int:
         if (SPLITS_DIR / name).is_file():
             excluded |= {ln.strip() for ln in (SPLITS_DIR / name).read_text(encoding="utf-8").splitlines()
                          if ln.strip()}
-    rels = []
+    by_corpus = {}
     for c in corpora:
         lst = [ln.strip() for ln in (SPLITS_DIR / f"{c}_train_pool.txt").read_text(encoding="utf-8").splitlines()
                if ln.strip()]
-        rels += [r for r in lst if r not in excluded]
+        by_corpus[c] = [r for r in lst if r not in excluded]
+    rels = [r for c in corpora for r in by_corpus[c]]
     check_noise_rels(rels)
     nd = pkg / "noise_pool"
     if nd.exists():
         shutil.rmtree(nd)
-    wr = ShardWriter(nd, ["corpus", "rel", "status", "orig_len"])
+    # streamed file by file (one noise file in memory at a time); free memory checked before every corpus and every
+    # later stage; below --min-free-gb the build stops cleanly: open .part shard removed, no index.csv, no MANIFEST.json
+    wr = StreamShardWriter(nd, ["corpus", "rel", "status", "orig_len"])
     status = Counter()
-    for rel in rels:
-        x = read_noise(rel)
-        y, st = active_noise(x)
-        status[(rel.split("/")[0], st)] += 1
-        if y is None:
-            continue
-        wr.add(to_int16(y), corpus=rel.split("/")[0], rel=rel, status=st, orig_len=x.size)
-    rows = wr.close()
-    for group, cap in NOISE_MAX_GB.items():
-        gb = sum(2 * r["length"] for r in rows if r["corpus"] in group) / 1e9
-        if gb > cap:
-            raise RuntimeError(f"{'/'.join(group)} noise {gb:.2f} GB > {cap} GB: reduce the selected hours")
-    if args.same_rows_as:
-        n_same = same_rows(nd, Path(args.same_rows_as) / "noise_pool")
-        print(f"noise rows: the {n_same} rows of {args.same_rows_as} are unchanged (same position, same samples)",
-              flush=True)
+    try:
+        for c in corpora:
+            check_memory(f"before {c} ({len(by_corpus[c])} files)", args.min_free_gb)
+            for rel in by_corpus[c]:
+                x = read_noise(rel)
+                y, st = active_noise(x)
+                status[(rel.split("/")[0], st)] += 1
+                if y is not None:
+                    wr.add(to_int16(y), corpus=rel.split("/")[0], rel=rel, status=st, orig_len=x.size)
+                del x, y
+            print(f"noise {c}: {sum(v for (cc, _), v in status.items() if cc == c)} files read, "
+                  f"{len(wr.rows)} rows so far, shard {wr.shard}", flush=True)
+        rows = wr.close()
+        for group, cap in NOISE_MAX_GB.items():
+            gb = sum(2 * r["length"] for r in rows if r["corpus"] in group) / 1e9
+            if gb > cap:
+                raise RuntimeError(f"{'/'.join(group)} noise {gb:.2f} GB > {cap} GB: reduce the selected hours")
+        if args.same_rows_as:
+            check_memory("before --same-rows-as", args.min_free_gb)
+            n_same = same_rows(nd, Path(args.same_rows_as) / "noise_pool")
+            print(f"noise rows: the {n_same} rows of {args.same_rows_as} are unchanged (same position, same samples)",
+                  flush=True)
 
-    # dev sets
-    gd = pkg / "gen"
-    if gd.exists():
-        shutil.rmtree(gd)
-    for s in args.dev_sets:
-        if (gd / s).exists():
-            shutil.rmtree(gd / s)
-        shutil.copytree(REPO / "data" / "gen" / s, gd / s)
+        # dev sets
+        check_memory("before dev sets", args.min_free_gb)
+        gd = pkg / "gen"
+        if gd.exists():
+            shutil.rmtree(gd)
+        for s in args.dev_sets:
+            shutil.copytree(REPO / "data" / "gen" / s, gd / s)
+        check_memory("before index check + MANIFEST", args.min_free_gb)
+    except LowMemory as e:
+        wr.abort()
+        print(f"STOPPED (low memory): {e}. {pkg} is incomplete (no MANIFEST.json); free memory, delete it and rerun.",
+              flush=True)
+        return 3
 
     pool = ExtPool(pkg)  # re-checks the written noise index against the split lists
     allowed, forbidden = split_sets()
