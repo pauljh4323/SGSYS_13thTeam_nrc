@@ -18,5 +18,5 @@
 | G_low | NOISEX-92 | 104 | 1.054 | 1.871 | 0.817 | 0.04 |
 | G_low | Nonspeech | 224 | 1.119 | 2.550 | 1.431 | 0.02 |
 
-- 출처: eval.py 파일별 CSV (outputs/<config>/eval_<split>.csv, git 미포함) + 각 세트 samples.csv의 noise_collection.
+- 출처: eval.py 파일별 CSV (results/perfile/<config>/<split>.csv) + 각 세트 samples.csv의 noise_collection.
 - G_multi는 두 코퍼스를 같은 전력으로 합친 0 dB 혼합.

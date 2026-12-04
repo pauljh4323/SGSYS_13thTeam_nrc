@@ -4,7 +4,8 @@ Everything is read, nothing is computed from audio here:
 - results/experiments.csv from several git refs (union, identical rows de-duplicated) plus the working tree, because the
   round-2 rows live on different exp/* branches. Only rows with a clean commit hash are used (no "-dirty", no "unknown").
 - docs/*.md and logs/train_log_*.csv from the ref that holds them (`git show <ref>:<path>`).
-- per-file eval CSVs (outputs/<config>/eval_<split>.csv, git-ignored) from one or more output folders.
+- per-file eval CSVs: make_assets.py reads only the committed copies results/perfile/<model>/<split>.csv
+  (perfile_csv, fails if one is missing); make_listening.py still searches git-ignored output folders (find_perfile).
 """
 from __future__ import annotations
 
@@ -130,7 +131,7 @@ def hidden_scores(leaderboard_md: str, submissions_md: str) -> dict[str, tuple[s
     submitted-but-unscored versions come from the bold submission tags in docs/submissions.md.
     """
     out: dict[str, tuple[str, float | None]] = {}
-    for m in re.finditer(r"^\|\s*(sub-\d{8})\s*=\s*(gru_\w+)[^|]*\|[^|]*\|[^|]*\|\s*([\d.]+)\s*\|", leaderboard_md, re.M):
+    for m in re.finditer(r"^\|\s*(sub-\d{8})\s*=\s*([a-z]\w+)[^|]*\|[^|]*\|[^|]*\|\s*([\d.]+)\s*\|", leaderboard_md, re.M):
         out[m.group(2)] = (m.group(1), float(m.group(3)))
     for line in submissions_md.splitlines():
         m = re.search(r"\*\*submission tag (sub-\d{8})\*\*", line)
@@ -143,6 +144,18 @@ def hidden_scores(leaderboard_md: str, submissions_md: str) -> dict[str, tuple[s
 
 
 # ----------------------------------------------------------------------------------------------------- per-file CSVs
+PERFILE = REPO / "results/perfile"
+
+
+def perfile_csv(model: str, split: str) -> Path:
+    """Committed per-file eval CSV (copy of outputs/<config>/eval_<split>.csv); raises if it is missing."""
+    p = PERFILE / model / f"{split}.csv"
+    if not p.is_file():
+        raise FileNotFoundError(f"per-file CSV missing: {p.relative_to(REPO).as_posix()} "
+                                f"(copy outputs/{model}/eval_{split}.csv there and commit it)")
+    return p
+
+
 def find_perfile(config: str, split: str, dirs: list[Path]) -> Path | None:
     for d in dirs:
         for name in (f"eval_{split}.csv", f"eval_{split}_pred.csv"):

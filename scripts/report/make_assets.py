@@ -1,9 +1,10 @@
 """Final-report assets (tables T1-T4, figures F1-F6) -> docs/final_report/assets/.
 
-    conda run -n nrc python scripts/report/make_assets.py [--refs exp/r2-final ...] [--perfile-dirs outputs ../OPR_HR_aug/outputs]
+    conda run -n nrc python scripts/report/make_assets.py [--refs exp/r2-final ...]
 
 Rerunnable: every number is read from results/experiments.csv (clean-hash rows only, union over --refs and the working
-tree), the docs and the train logs; nothing is typed in except the TA example model (course notice) and the short
+tree), the docs, the train logs and the committed per-file CSVs results/perfile/<model>/<split>.csv (a missing one
+is an error); nothing is typed in except the TA example model (course notice) and the short
 Korean descriptions of each step. Candidates that have no rows yet (gru_v8p2z12a / z12b) are skipped and appear
 automatically once their rows exist. Light CPU only: no audio is processed (F2 reads parameter shapes from the
 checkpoint with torch.load(weights_only=True)).
@@ -26,8 +27,8 @@ from matplotlib import font_manager  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _sources import (DEFAULT_REFS, REPO, Results, find_perfile, git_show, hidden_scores,  # noqa: E402
-                      manifest, read_text)
+from _sources import (DEFAULT_REFS, REPO, Results, git_show, hidden_scores, manifest, perfile_csv,  # noqa: E402
+                      read_text)
 
 OUT = REPO / "docs/final_report/assets"
 NA = "—"
@@ -152,7 +153,7 @@ def table_t1(res: Results) -> list[str]:
             rows.append([label, fmt(TA_EXAMPLE["pesq"]), NA, NA, NA, NA, fmt(TA_EXAMPLE["snr"], 2), "과제 공지"])
             missing.append(f"T1 {label}: SNR별 PESQ 없음 (공지에 전체 평균만 있음)")
             continue
-        r = res.get(cfg, "validation", allow_dirty=(cfg == "noisy"))
+        r = res.get(cfg, "validation")
         if r is None:
             if "z12" not in cfg:
                 missing.append(f"T1 {label}: validation 행 없음")
@@ -165,7 +166,7 @@ def table_t1(res: Results) -> list[str]:
                 ["모델", "PESQ 전체", "PESQ 0 dB", "PESQ 5 dB", "PESQ 10 dB", "PESQ 15 dB", "SNR (dB)", "출처 (커밋)"],
                 rows,
                 ["출처: results/experiments.csv (scripts/eval.py, 16-bit 출력). 조교 예시 모델은 과제 공지 값.",
-                 "noisy 행은 과제 기준선 재현 행 (7dc2b45-dirty)으로, 깨끗한 해시 행이 없어 예외로 사용.",
+                 "noisy 행은 잡음 입력 그대로 (passthrough)의 점수.",
                  "2차 모델은 rms_norm 입력 정규화 후 출력 레벨을 되돌리지 않으므로 출력 SNR이 낮음 (PESQ만 목표)."])
     return missing
 
@@ -213,10 +214,10 @@ def table_t3(res: Results) -> list[str]:
     return missing
 
 
-def _per_file(cfg: str, split: str, dirs: list[Path]) -> pd.DataFrame | None:
-    p, m = find_perfile(cfg, split, dirs), manifest(split)
-    if p is None or m is None:
-        return None
+def _per_file(cfg: str, split: str) -> pd.DataFrame:
+    p, m = perfile_csv(cfg, split), manifest(split)
+    if m is None:
+        raise FileNotFoundError(f"samples.csv for {split} not found under data/")
     df = pd.read_csv(p)
     man = pd.read_csv(m, encoding="utf-8-sig")[["segment_id", "noise_collection"]]
     df = df.merge(man, on="segment_id", how="left")
@@ -224,14 +225,11 @@ def _per_file(cfg: str, split: str, dirs: list[Path]) -> pd.DataFrame | None:
     return df
 
 
-def table_t4(dirs: list[Path], model: str = "gru_v8p2z11a") -> list[str]:
+def table_t4(model: str = "gru_v8p2z11a") -> list[str]:
     sets = ["validation", "gen_unseen_test", "gen_unseen2_test", "gen_unseen3_test", "gen_multi_test", "gen_low"]
     corp_rows, cat_frames, missing = [], [], []
     for s in sets:
-        df = _per_file(model, s, dirs)
-        if df is None:
-            missing.append(f"T4 {model}: {s} 파일별 CSV 없음")
-            continue
+        df = _per_file(model, s)
         for col, g in df.groupby("noise_collection"):
             name = " + ".join(CORPUS_KO.get(c, c) for c in str(col).split("+"))
             corp_rows.append([SPLIT_KO[s], name, len(g), fmt(g["noisy_pesq"].mean(), 3), fmt(g["pesq"].mean(), 3),
@@ -240,7 +238,7 @@ def table_t4(dirs: list[Path], model: str = "gru_v8p2z11a") -> list[str]:
         cat_frames.append(g)
     write_table("T4a_corpus_z11a", f"표 4a. {model}: 세트·코퍼스별 PESQ-WB",
                 ["세트", "잡음 코퍼스", "파일 수", "noisy PESQ", "z11a PESQ", "향상 (Δ)", "출력 SNR (dB)"], corp_rows,
-                ["출처: eval.py 파일별 CSV (outputs/<config>/eval_<split>.csv, git 미포함) + 각 세트 samples.csv의 "
+                ["출처: eval.py 파일별 CSV (results/perfile/<config>/<split>.csv) + 각 세트 samples.csv의 "
                  "noise_collection.", "G_multi는 두 코퍼스를 같은 전력으로 합친 0 dB 혼합."])
     if cat_frames:
         allc = pd.concat(cat_frames)
@@ -520,7 +518,7 @@ README = """# 최종 보고서 자료 (표·그림)
 
 생성: `conda run -n nrc python scripts/report/make_assets.py` (다시 실행하면 전부 새로 씀; z12 행이 생기면 자동 반영).
 입력: `results/experiments.csv` (깨끗한 해시 행만; 읽은 곳: {sources}), 각 문서, `logs/train_log_*.csv`,
-eval.py 파일별 CSV (`outputs/<config>/eval_<split>.csv`, git 미포함; 찾은 폴더: {perfile}).
+eval.py 파일별 CSV (`results/perfile/<config>/<split>.csv`, `outputs/`에서 복사해 커밋; 없으면 오류).
 숨겨진 테스트 점수는 `docs/leaderboard.md`의 Calibration 표에서만 읽습니다.
 그림: matplotlib, 300 dpi, 글꼴 {font}, 색맹 안전 팔레트 (dataviz 기본 팔레트 1-4번 슬롯, 선 모양·마커로 이중 부호화).
 
@@ -549,11 +547,9 @@ eval.py 파일별 CSV (`outputs/<config>/eval_<split>.csv`, git 미포함; 찾�
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--refs", nargs="*", default=list(DEFAULT_REFS))
-    ap.add_argument("--perfile-dirs", nargs="*", default=["outputs", "../OPR_HR_aug/outputs"])
     ap.add_argument("--weights", default="weights/gru_v8p2z11a.pt")
     args = ap.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
-    dirs = [(REPO / d).resolve() for d in args.perfile_dirs]
     res = Results(tuple(args.refs))
     lb, _ = read_text("docs/leaderboard.md")
     subs, _ = read_text("docs/submissions.md")
@@ -562,7 +558,7 @@ def main(argv=None) -> int:
 
     missing = table_t1(res)
     m2, lineage = table_t2(res, hidden)
-    missing += m2 + table_t3(res) + table_t4(dirs)
+    missing += m2 + table_t3(res) + table_t4()
     fig_f1()
     missing += fig_f2(REPO / args.weights)
     fig_f3(lineage)
@@ -571,10 +567,10 @@ def main(argv=None) -> int:
     for model, (tag, score) in hidden.items():
         if score is None:
             missing.append(f"숨겨진 테스트 점수 대기: {model} ({tag})")
-    missing.append("1차 dsp-v7 숨겨진 테스트 점수: docs/leaderboard.md에 기록 없음")
+    if hidden.get("dsp_k", ("", None))[1] is None:
+        missing.append("1차 dsp-v7 숨겨진 테스트 점수: docs/leaderboard.md에 기록 없음")
     (OUT / "README.md").write_text(README.format(
-        sources=", ".join(res.sources), perfile=", ".join(d.relative_to(REPO.parent).as_posix() for d in dirs if d.is_dir()),
-        font=font, missing="\n".join(f"- {m}" for m in missing) or "- 없음"), encoding="utf-8")
+        sources=", ".join(res.sources), font=font, missing="\n".join(f"- {m}" for m in missing) or "- 없음"), encoding="utf-8")
     print(f"wrote {len(list(OUT.iterdir()))} files to {OUT.relative_to(REPO)}; rows {len(res.rows)} from {res.sources}")
     for m in missing:
         print("missing:", m)

@@ -2,7 +2,7 @@
 
 생성: `conda run -n nrc python scripts/report/make_assets.py` (다시 실행하면 전부 새로 씀; z12 행이 생기면 자동 반영).
 입력: `results/experiments.csv` (깨끗한 해시 행만; 읽은 곳: working tree, exp/r2-final, exp/r2-dpesq, exp/r2-ens, exp/r2-soup, exp/r2-mpost, exp/r2-diag, exp/r2-aug), 각 문서, `logs/train_log_*.csv`,
-eval.py 파일별 CSV (`outputs/<config>/eval_<split>.csv`, git 미포함; 찾은 폴더: OPR_HR/outputs, OPR_HR_aug/outputs).
+eval.py 파일별 CSV (`results/perfile/<config>/<split>.csv`, `outputs/`에서 복사해 커밋; 없으면 오류).
 숨겨진 테스트 점수는 `docs/leaderboard.md`의 Calibration 표에서만 읽습니다.
 그림: matplotlib, 300 dpi, 글꼴 Malgun Gothic, 색맹 안전 팔레트 (dataviz 기본 팔레트 1-4번 슬롯, 선 모양·마커로 이중 부호화).
 
@@ -26,4 +26,3 @@ eval.py 파일별 CSV (`outputs/<config>/eval_<split>.csv`, git 미포함; 찾�
 ## 채우지 못한 값
 - T1 조교 예시 모델: SNR별 PESQ 없음 (공지에 전체 평균만 있음)
 - 숨겨진 테스트 점수 대기: gru_v8p2z11a (sub-20261203)
-- 1차 dsp-v7 숨겨진 테스트 점수: docs/leaderboard.md에 기록 없음
