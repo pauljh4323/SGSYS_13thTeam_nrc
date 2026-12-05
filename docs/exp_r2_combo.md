@@ -112,3 +112,15 @@ without running inference. z12b_swa has per-file CSVs on all four gen dev sets.
   vehicle_interior +0.180 (n 3, one large file). Behind on destroyer_engine −0.110, shower/hf_channel −0.061, alarm_siren
   −0.019 (n 23), wind −0.005 (n 26), machine −0.003 (n 34). On test data (exp/r2-final, already reported there) z12a was ahead
   on CochlScene Cafe / Restaurant / CrowdedIndoor; that per-corpus view on dev would need z12a dev inference.
+
+## Rule for the z12 combo step (fixed 2026-12-06, committed before any z12a/z12b gen-dev scoring)
+Inputs: z12a and z12b inferred and scored per file on the four gen dev sets (scripts/enhance.py + eval.py --from-outputs,
+16-bit WAVs cached under outputs/, git-ignored); z12b_swa outputs re-written for G_unseen3_dev (its scores exist).
+- (a) If the oracle gain mean(max(z11a, z12a, z12b, z12b_swa)) − mean(z11a) on G_unseen3_dev ≥ +0.05: design C2 next
+  (nothing else is run here).
+- (b) Else, A1 waveform mix w·z11a + (1 − w)·LS(z12 model) (a = ⟨o, y⟩ / ⟨o, o⟩), w in 0.5..0.9 step 0.1, for each of z12a,
+  z12b, z12b_swa (15 configs), scored on G_unseen3_dev only; pick the single highest G_unseen3_dev paired delta vs z11a.
+  If that delta ≥ +0.01: gate it with the CLAUDE.md "Round-2 combo rule" (G_unseen3_test z ≥ 2.5, pooled four-set
+  delta > 0, validation ≥ −0.03, val_remix ≥ −0.02, G_low ≥ −0.03, level probe range ≤ 0.02).
+- (c) Otherwise: close the combo experiments.
+The oracle table (each pair z11a + one z12 model, and all four) is reported for every gen dev set; only G_unseen3_dev decides.
