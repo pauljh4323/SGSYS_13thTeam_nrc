@@ -1,8 +1,9 @@
 # exp/r2-final: last round-2 training batch, gru_v8p2z12a / gru_v8p2z12b (from gru_v8p2z11a)
 
-**Status 2026-12-04: prepared, not trained; z12b (account B, nrc_ext_z10 + nrc_dev_z12) can start now, z12a after
-nrc_ext_z12 is uploaded.** The candidate is still gru_v8p2z11a (sub-20261203; val 3.689, val_remix
-3.546, G_unseen_test 3.329, G_unseen2_test 2.962, G_multi_test 2.919, G_low 2.335). Branch exp/r2-final = exp/r2-aug +
+**Status 2026-12-05: trained and evaluated; nothing passes the round-2 rule, no promotion.** The candidate stays
+gru_v8p2z11a + rms_norm (sub-20261203; val 3.689, val_remix 3.546, G_unseen_test 3.329, G_unseen2_test 2.962,
+G_unseen3_test 2.864, G_multi_test 2.919, G_low 2.335); r2-prep and the submission repo are unchanged. Results:
+"Results (2026-12-05)" at the end. Branch exp/r2-final = exp/r2-aug +
 r2-prep. Promotion uses the round-2 rule in CLAUDE.md (pooled G_unseen_test + G_unseen2_test + G_multi_test, z ≥ 2, plus
 the secondary bounds); G_unseen3_test is reported alongside as information.
 
@@ -95,3 +96,57 @@ gen_unseen2_dev, gen_unseen3_dev.
   20 batches) is bit-identical from nrc_ext_z12 and nrc_ext_z10.
 - tests/test_r2_final.py: 5 tests pass (SGDR, schedule parsing, SWA identity / mean, SWA checkpoint weights-only,
   streamed shard writer byte-identical to ShardWriter).
+
+## Results (2026-12-05)
+Rule (CLAUDE.md, committed at bea127d before any z12 eval): primary = pooled paired PESQ delta vs gru_v8p2z11a over
+G_unseen_test + G_unseen2_test + G_unseen3_test + G_multi_test (1148 files) > 0 with z >= 2; secondary validation
+>= -0.03, val_remix >= -0.02, G_low >= -0.03, probe flat; floor validation >= 3.60, val_remix >= 3.46.
+Evals: scripts/eval.py, in-memory 16-bit, `--jobs 1 --resume` (scripts/gen/run_r2_z12_queue.sh), rows at f70e470;
+gen_low segfaulted twice inside `conda run` (z12b, z12b_swa; no Python traceback) and completed on `--resume`.
+Paired: scripts/gen/r2_z12_paired.py -> logs/r2_z12/paired.txt, logs/r2_z12/swa_dev.txt.
+
+### Training (logs/train_log_v8p2z12{a,b}.csv; selection = mean of validation + 4 gen dev sets)
+z11a reference (eval.py, 16-bit): validation 3.689, unseen_dev 3.194, unseen2_dev 2.900, unseen3_dev 2.736, multi_dev 2.762,
+selection 3.0565.
+- **z12a**: best epoch 90 (sel 3.0589; val 3.688, unseen_dev 3.192, multi_dev 2.770, unseen2_dev 2.896, unseen3_dev 2.748;
+  train64 3.877, gap 0.190); early stop at epoch 130 (patience 20); sel at the last 10 points 3.025-3.049, no rise.
+  Epoch 2: sel 3.0260. Gain over z11a only on unseen3_dev (+0.012) and multi_dev (+0.008).
+- **z12b**: best epoch 40 (sel 3.0518, below z11a; train64 3.878, gap 0.191). SGDR cycle ends (epochs 30/60/90/120/150/180):
+  sel 3.0456 / 2.9974 / 2.9065 / 3.0391 / 3.0355 / 3.0408 (val 3.666 / 3.671 / 3.621 / 3.668 / 3.654 / 3.680).
+  Cycles 2-3 dipped hard (unseen3_dev 2.520 at epoch 90) and recovered; no cycle end beats z11a.
+- **z12b_swa** (mean of epochs 90/120/150/180) on dev with eval.py: validation 3.6631, unseen_dev 3.1797, unseen2_dev 2.8883,
+  unseen3_dev 2.7159, multi_dev 2.7501, sel 3.0394; pooled dev delta vs z11a -0.0151 (z -3.4). It includes the weak
+  epoch-90 snapshot and is below both the best cycle end and z11a.
+
+### Test (PESQ; delta vs z11a ± SE (z))
+| set | z11a | z12a | z12b | z12b_swa |
+|---|---|---|---|---|
+| validation | 3.6893 | 3.6876 (-0.0017 ± 0.0070, -0.2) | 3.6865 (-0.0028 ± 0.0073, -0.4) | 3.6631 (-0.0262 ± 0.0143, -1.8) |
+| val_remix | 3.5459 | 3.5429 (-0.0031 ± 0.0072, -0.4) | 3.5450 (-0.0009 ± 0.0059, -0.2) | 3.5392 (-0.0067 ± 0.0076, -0.9) |
+| G_unseen_test | 3.3283 | 3.3289 (+0.0006 ± 0.0066, +0.1) | 3.3308 (+0.0025 ± 0.0049, +0.5) | 3.3193 (-0.0089 ± 0.0076, -1.2) |
+| G_unseen2_test | 2.9625 | 2.9564 (-0.0061 ± 0.0069, -0.9) | 2.9545 (-0.0080 ± 0.0061, -1.3) | 2.9528 (-0.0097 ± 0.0059, -1.6) |
+| G_unseen3_test | 2.8637 | 2.8716 (+0.0079 ± 0.0082, +1.0) | 2.8729 (+0.0092 ± 0.0063, +1.5) | 2.8501 (-0.0136 ± 0.0076, -1.8) |
+| G_multi_test | 2.9182 | 2.9255 (+0.0073 ± 0.0082, +0.9) | 2.9222 (+0.0039 ± 0.0098, +0.4) | 2.9258 (+0.0075 ± 0.0104, +0.7) |
+| G_low | 2.3348 | 2.3259 (-0.0089 ± 0.0089, -1.0) | 2.3228 (-0.0120 ± 0.0091, -1.3) | 2.2792 (-0.0556 ± 0.0129, -4.3) |
+| **pooled primary (1148)** | 3.0324 | 3.0342: **+0.0017 ± 0.0038, z +0.46** | 3.0341: **+0.0016 ± 0.0032, z +0.51** | 3.0243: **-0.0081 ± 0.0038, z -2.14** |
+| expected hidden (0.74 x G3 delta, two-point estimate) | | +0.006 ± 0.006 | +0.007 ± 0.005 | -0.010 ± 0.006 |
+| probe -30/-20/-10/0 dB range | | 0.0000 | 0.0000 | 0.0000 |
+| rule | | FAIL (primary) | FAIL (primary) | FAIL (primary, G_low) |
+
+SNR (dB, validation): z12a -0.29, z12b -0.11, z12b_swa -0.02 (z11a -0.15).
+
+### Per corpus / scene (G_unseen3_test unless noted; delta vs z11a)
+- z12a (the real-recording target): CochlScene Cafe +0.030 (z 2.1), Restaurant +0.042 (z 1.2), CrowdedIndoor +0.031 (z 1.9);
+  but Street -0.029, SubwayStation -0.019, TAU metro_station -0.078 (z -1.2); cochl +0.014, tau +0.002 overall.
+  WHAM! (G_unseen2_test) -0.005; G_unseen2_test is slightly down on all three corpora.
+- z12b: Cafe +0.024 (z 2.8), TAU street_pedestrian +0.050 (z 1.6), cochl Street -0.046; WHAM! -0.000.
+- z12b_swa: down on 4 of 5 CochlScene scenes (CrowdedIndoor -0.032, SubwayStation -0.049); WHAM! -0.006.
+- Per SNR: z12a's only clear gain is G_unseen3_test 5 dB (+0.022, z 2.1); the -5 dB rows are flat or down on every set
+  except G_unseen_test (+0.023, z 1.8), and G_low is down for all three.
+
+### Decision
+No candidate passes the primary (best z +0.51), so no WiSE-FT (rule: only for a primary pass) and no promotion.
+The targeted babble/restaurant gain of z12a is real but small and paid for on other scenes; SGDR/SWA does not help
+this fine-tuning regime (the restarts at lr 5e-5 knock the model off z11a's optimum, and SWA averages in the weak
+epoch-90 snapshot). The z12 weights stay on exp/r2-final for the record; configs/submission.yaml, r2-prep, tag r2-ready
+and the submission repo are unchanged.
