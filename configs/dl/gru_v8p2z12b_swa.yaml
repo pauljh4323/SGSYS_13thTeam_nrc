@@ -1,0 +1,2 @@
+# gru_v8p2z12b_swa: the SWA weights of the gru_v8p2z12b run (equal-weight mean at the end of epochs 90/120/150/180,
+# swa.pt from the Colab checkpoint dir). Same model / inference params as gru_v8p2z12b; the train section is the run's.
