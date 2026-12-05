@@ -8,7 +8,7 @@
 # recompute. Selection = the same five sets as gru_v8p2z12a, so the two best.pt picks are comparable. Seed 20.
 method: gru_mask
 params:
-  weights: weights/gru_v8p2z12b.pt  # copy <ckpt-dir>/swa.pt (or best.pt) here after training
+  weights: weights/gru_v8p2z12b.pt  # <ckpt-dir>/best.pt (best by selection, epoch 40); SWA weights: gru_v8p2z12b_swa.yaml
   device: cpu
   level_norm: true
   level_mode: rms_norm
