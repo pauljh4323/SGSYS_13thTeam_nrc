@@ -51,3 +51,41 @@ target_k = PESQ_k − PESQ_z11a for k in {z12a, z12b, z12b_swa}. **Stop if the c
 
 **Feasibility**: the four models + selector in a main.py path ≤ 1 h CPU wall for 483 files, each weight file < 50 MB,
 torch 2.15.0 CPU, weights_only=True, selector as JSON + numpy (no pickle). No promotion here: the team decides.
+
+## Stage-2 design (fixed 2026-12-06 after the stage-1 FAIL and before any stage-2 result; scripts/gen/c2_cnn.py)
+- Input per (file, k): 2 channels, log-mel of x and log-mel(y'_k) − log-mel(y'_z11a). y' = LS gain matched to x; 40 mel bands,
+  STFT 512 / hop 256 (188 frames for 3 s), log10 power. Model id k as a one-hot.
+- One shared CNN for all three k: conv 2→16→32→64→64 (3×3, BN, ReLU, 2×2 max-pool after the first three),
+  global mean + max pool, concat one-hot k, MLP 131→64→1. About 0.07 M params (< 1 M).
+- Training: target 10 × (PESQ_k − PESQ_z11a), Huber loss (δ 1), Adam lr 1e-3, weight decay 1e-4, batch 64, 20 epochs, seed 0,
+  no early stopping, CPU (env nrc, 4 threads).
+- 5-fold GroupKFold by noise recording (same greedy size-balanced algorithm as sklearn, numpy port) for the CV correlation and CV selection gain, then the final fit on all of c2_train.
+- Weights in outputs/c2/cnn.pt as a state_dict (loaded with weights_only=True).
+- Selection and pass condition as stage 1 (tau grid picked by pooled 4-set gen-dev gain; no feature-set choice).
+
+## Results: dataset and stage 1 (logs/r2_c2/: make_train.txt, queue.txt, features.txt, fit.txt, select_dev.txt)
+- c2_train: 4000 files from 35 speakers (1225 clean files), 3106 noise recordings, 989 two-noise mixes, 41 peak-guarded.
+  The four models (enhance.py, 16-bit) were scored with eval.py --from-outputs at clean hash 2ebe2f6, with 0 PESQ failures.
+  Mean PESQ: z11a 3.3799, z12a 3.3872, z12b 3.3861, z12b_swa 3.3900.
+- **c2_train oracle**: z11a+z12a +0.0403, z11a+z12b +0.0335, z11a+z12b_swa +0.0406, **all four +0.0660** (≥ +0.04, so continue).
+  This is close to gen dev (+0.058 to +0.075).
+- z12b_swa was re-scored from 16-bit WAVs on all 4 gen dev sets so that every model uses the same path. The means are identical to
+  the earlier eval CSVs (G_unseen3_dev 2.7159, G_unseen_dev 3.1797, G_unseen2_dev 2.8883, G_multi_dev 2.7501).
+- Stage 1 (HGB, 131 non-intrusive features; JSON trees, numpy predictor identical to sklearn, max |diff| 0):
+  - CV on c2_train (GroupKFold by noise recording), corr(pred, true delta):
+    - full: z12a 0.203, z12b 0.114, z12b_swa 0.142
+    - diff: z12a 0.246, z12b 0.162, z12b_swa 0.173
+  - CV selection gain on c2_train is about +0.015 for tau 0–0.01. Always choosing z12b_swa there would give +0.010.
+  - Top features by split gain (full): d_res_z12b_2 (residual 500–1000 Hz, z12b − z11a), vad, db_z12a_2, corr_z12b_swa, db_z12b_swa_1.
+  - Gen dev correlation of predicted vs true delta is near zero: −0.23 to +0.38, and only z12b_swa is positive on every set.
+    The c2_train relationship does not carry over to held-out noise recordings.
+  - Picked on pooled gen dev: diff features, tau 0.01, pooled +0.0026.
+
+    | set | gain vs z11a ± SE (z) | selected z11a / z12a / z12b / z12b_swa |
+    |---|---|---|
+    | G_unseen3_dev | +0.0077 ± 0.0074 (z 1.0) | 0.22 / 0.26 / 0.31 / 0.21 |
+    | G_unseen_dev | +0.0019 ± 0.0064 (z 0.3) | 0.25 / 0.27 / 0.26 / 0.22 |
+    | G_unseen2_dev | +0.0026 ± 0.0064 (z 0.4) | 0.23 / 0.31 / 0.22 / 0.24 |
+    | G_multi_dev | −0.0059 ± 0.0096 (z −0.6) | 0.27 / 0.24 / 0.29 / 0.20 |
+
+  - **Stage 1: FAIL.** The best of the 14 configs on G_unseen3_dev (+0.0086, full/diff × tau) is also below +0.010, so stage 2 is tried.
