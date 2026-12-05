@@ -79,33 +79,39 @@ def load_mel(split):
     return d["ids"], d["mel"]
 
 
-def norm_stats(mel):
-    m = mel.astype(np.float32)
-    return m.mean(axis=(0, 2, 3)), m.std(axis=(0, 2, 3)) + 1e-6
+def norm_stats(mel, idx=None):
+    """Per-group mean/std (x = channel 0; d = channels 1-3 pooled), accumulated in float64 chunks (low memory)."""
+    idx = np.arange(len(mel)) if idx is None else idx
+    s = np.zeros(2); s2 = np.zeros(2); n = np.zeros(2)
+    for b in range(0, len(idx), 256):
+        m = mel[idx[b:b + 256]].astype(np.float64)
+        for g, sl in ((0, slice(0, 1)), (1, slice(1, 4))):
+            v = m[:, sl]; s[g] += v.sum(); s2[g] += (v ** 2).sum(); n[g] += v.size
+    mu = s / n
+    return mu.astype(np.float32), (np.sqrt(s2 / n - mu ** 2) + 1e-6).astype(np.float32)
 
 
-def pairs(mel, idx, mu, sd):
+def pairs(mel, files, ks, mu, sd):
     """(file, k) -> 2-channel input [x, d_k], normalised per channel group (x: ch 0 stats; d: pooled diff stats)."""
-    x = (mel[idx, 0:1].astype(np.float32) - mu[0]) / sd[0]
-    out, ks = [], []
-    for j in range(3):
-        d = (mel[idx, 1 + j:2 + j].astype(np.float32) - mu[1]) / sd[1]
-        out.append(np.concatenate([x, d], 1)); ks.append(np.full(len(idx), j))
-    return np.concatenate(out), np.concatenate(ks)
+    x = (mel[files, 0].astype(np.float32) - mu[0]) / sd[0]
+    d = (mel[files, 1 + ks].astype(np.float32) - mu[1]) / sd[1]
+    return np.stack([x, d], 1)
 
 
 def train(mel, Y, idx, mu, sd, seed=SEED):
+    """Batches are built on the fly from the float16 cache (no full float32 copy of the training set)."""
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
-    X, Ks = pairs(mel, idx, mu, sd)
-    T = np.concatenate([Y[idx, j] for j in range(3)]) * 10.0
-    X, Ks, T = torch.from_numpy(X), torch.from_numpy(Ks), torch.from_numpy(T.astype(np.float32))
+    files = np.tile(idx, 3); ks = np.repeat(np.arange(3), len(idx))
+    T = (Y[files, ks] * 10.0).astype(np.float32)
     net = Net(); opt = torch.optim.Adam(net.parameters(), lr=LR, weight_decay=WD)
     lossf = nn.HuberLoss(delta=1.0)
     for ep in range(EPOCHS):
         net.train(); perm = rng.permutation(len(T)); tot = 0.0
         for b in range(0, len(T), BATCH):
             i = perm[b:b + BATCH]
-            opt.zero_grad(); loss = lossf(net(X[i], Ks[i]), T[i]); loss.backward(); opt.step(); tot += loss.item() * len(i)
+            xb = torch.from_numpy(pairs(mel, files[i], ks[i], mu, sd))
+            opt.zero_grad(); loss = lossf(net(xb, torch.from_numpy(ks[i])), torch.from_numpy(T[i]))
+            loss.backward(); opt.step(); tot += loss.item() * len(i)
         print(f"    epoch {ep + 1:2d} loss {tot / len(T):.4f}", flush=True)
     return net
 
@@ -115,9 +121,9 @@ def predict(net, mel, mu, sd) -> np.ndarray:
     net.eval(); out = np.zeros((len(mel), 3))
     for b in range(0, len(mel), 256):
         idx = np.arange(b, min(b + 256, len(mel)))
-        X, Ks = pairs(mel, idx, mu, sd)
-        p = net(torch.from_numpy(X), torch.from_numpy(Ks)).numpy() / 10.0
-        out[idx] = p.reshape(3, len(idx)).T
+        for j in range(3):
+            ks = np.full(len(idx), j)
+            out[idx, j] = net(torch.from_numpy(pairs(mel, idx, ks, mu, sd)), torch.from_numpy(ks)).numpy() / 10.0
     return out
 
 
@@ -159,7 +165,7 @@ def run_cv(a):
     cv = np.zeros_like(Y)
     for f, te in enumerate(folds):
         tr = np.setdiff1d(np.arange(len(ids)), te)
-        mu, sd = norm_stats(mel[tr])
+        mu, sd = norm_stats(mel, tr)
         print(f"  fold {f + 1}: train {len(tr)}, test {len(te)}", flush=True)
         net = train(mel, Y, tr, mu, sd)
         cv[te] = predict(net, mel[te], mu, sd)

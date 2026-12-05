@@ -57,6 +57,7 @@ torch 2.15.0 CPU, weights_only=True, selector as JSON + numpy (no pickle). No pr
   STFT 512 / hop 256 (189 frames for 3 s), log10 power. Model id k as a one-hot.
 - One shared CNN for all three k: conv 2→16→32→64→64 (3×3, BN, ReLU, 2×2 max-pool after the first three),
   global mean + max pool, concat one-hot k, MLP 131→64→1. About 0.07 M params (< 1 M).
+- Input normalisation: x and the pooled d channels each standardised with c2_train (fold-train) mean/std. Batches are built on the fly from the float16 cache (low memory).
 - Training: target 10 × (PESQ_k − PESQ_z11a), Huber loss (δ 1), Adam lr 1e-3, weight decay 1e-4, batch 64, 20 epochs, seed 0,
   no early stopping, CPU (env nrc, 4 threads).
 - 5-fold GroupKFold by noise recording (same greedy size-balanced algorithm as sklearn, numpy port) for the CV correlation and CV selection gain, then the final fit on all of c2_train.
