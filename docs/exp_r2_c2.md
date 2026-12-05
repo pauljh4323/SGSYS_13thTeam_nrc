@@ -95,3 +95,29 @@ torch 2.15.0 CPU, weights_only=True, selector as JSON + numpy (no pickle). No pr
 If the 5-fold CV correlation of predicted vs true delta on c2_train is < 0.30 for all three targets (z12a, z12b, z12b_swa),
 skip the final fit and the dev check and close C2. Otherwise continue exactly as the fixed rule says (dev gain ≥ +0.010 on
 G_unseen3_dev and > 0 on the other three gen dev sets, then the gate).
+
+## Results: stage 2 (logs/r2_c2/cnn_cv_fold1..5.txt) and decision
+- The CNN (69 k params) was trained per fold in foreground steps of about 9–10 min each on CPU. Free memory before each step was 4.6–5.1 GB.
+  The first attempt had been stopped by the host for low memory before fold 1; training was then changed to build batches on the fly.
+- **5-fold CV corr(pred, true delta) on c2_train: z12a 0.223, z12b 0.152, z12b_swa 0.187.** All three are below 0.30, so the
+  early stop applies: no final fit, no dev check, no gate, no test set. The CV selection gain on c2_train was +0.012 at tau 0, which is
+  below the +0.010 that always choosing z12b_swa already gives there.
+- **C2 closed. gru_v8p2z11a + rms_norm is final unless the team decides otherwise** (recorded in CLAUDE.md).
+
+## Why per-file selection did not transfer
+1. **The per-file differences are mostly noise for a non-intrusive predictor.** On c2_train each z12 model's delta vs z11a has an SD
+   of 0.14–0.16 PESQ, but the median |delta| is only 0.03–0.04, and the mean is +0.007 to +0.010. The four models are siblings
+   (per-file corr 0.96–0.98), so their outputs differ by small spectral details. PESQ's preference between them depends on the clean reference,
+   which the selector cannot see. Neither hand-made features (CV corr 0.11–0.25) nor a CNN on log-mel differences (0.15–0.22) explains more than
+   about 6 % of the variance.
+2. **What little was learned did not survive unseen noise.** The stage-1 correlation fell from 0.11–0.25 (CV, held-out recordings of the same
+   corpora) to −0.23..+0.38 on the gen dev sets, with only z12b_swa positive on every set. The 4-set pooled gain at the best tau was
+   +0.0026, and G_multi_dev was negative.
+3. **c2_train is in-domain for the models.** All four were trained on train_pool noise (and z12a also on CochlScene/TAU train_pool), which
+   changes who wins where compared with held-out noise. This was stated in the rule as a known limitation. The gen dev check confirmed it matters.
+4. **The oracle is not reachable.** About half the files favour each model, by small and unpredictable margins. A selector without
+   clean audio can capture only the part explained by its inputs, and here that is close to zero. The same result appeared with the external models (exp/r2-combo C4)
+   and with blending (A1).
+
+Weights (not promoted, git-ignored): outputs/c2/gbm_{full,diff}.json 1.4 MB each (JSON trees, numpy predictor). The CNN final fit was not made.
+CPU feasibility was not measured because no stage passed (the four models alone take about 0.2 s/file each, under 7 min for 483 files).
