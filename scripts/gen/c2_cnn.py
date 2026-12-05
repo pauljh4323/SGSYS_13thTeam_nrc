@@ -138,7 +138,7 @@ def cmd_cache(a):
             L0 = logmel(ys["z11a"]); mel[i, 0] = logmel(x)
             for j, k in enumerate(K):
                 mel[i, 1 + j] = logmel(ys[k]) - L0
-        np.savez(REPO / "outputs" / "c2" / f"mel_{s}.npz", ids=man.segment_id.values.astype(str), mel=mel)
+        np.savez(REPO / "outputs" / "c2" / f"mel_{s}.npz", ids=np.array(man.segment_id.tolist(), dtype="U64"), mel=mel)
         print(f"{s}: {mel.shape}")
 
 
