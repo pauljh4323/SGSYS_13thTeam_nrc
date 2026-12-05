@@ -19,7 +19,8 @@ EXTRA_SPLITS = {"val_remix": REPO_ROOT / "data" / "val_remix",  # scripts/make_v
                    for s in ("gen_unseen_dev", "gen_unseen_test", "gen_multi_dev", "gen_multi_test", "gen_low",
                              "gen_unseen2_dev", "gen_unseen2_test",  # gen_unseen2_*: exp/r2-ext z10
                              "gen_unseen3_dev", "gen_unseen3_test",  # gen_unseen3_*: exp/r2-final z12
-                             "v3_dev", "v3_test", "stress")}}  # exp/r2-ext CJY review (scripts/gen/make_v3_sets.py)
+                             "v3_dev", "v3_test", "stress",  # exp/r2-ext CJY review (scripts/gen/make_v3_sets.py)
+                             "c2_train")}}  # exp/r2-c2 selector fit set (scripts/gen/make_c2_train.py)
 ALL_SPLITS = SPLITS + tuple(EXTRA_SPLITS)
 REQUIRED_COLUMNS = {
     "segment_id", "clean_path", "noisy_path", "sample_rate_hz", "num_samples",
