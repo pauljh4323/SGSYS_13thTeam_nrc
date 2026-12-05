@@ -124,3 +124,40 @@ Inputs: z12a and z12b inferred and scored per file on the four gen dev sets (scr
   delta > 0, validation ≥ −0.03, val_remix ≥ −0.02, G_low ≥ −0.03, level probe range ≤ 0.02).
 - (c) Otherwise: close the combo experiments.
 The oracle table (each pair z11a + one z12 model, and all four) is reported for every gen dev set; only G_unseen3_dev decides.
+
+## z12 combo step results (2026-12-06; rule above, committed at 61fe28f)
+z12a / z12b: scripts/enhance.py → 16-bit WAVs (0 clipped) → eval.py --from-outputs on the 4 gen dev sets (rows at clean
+hash 61fe28f; gen-dev means match the training-log values). z12b_swa: existing eval.py per-file CSVs. No test set read.
+Oracle gain mean(max(...)) − mean(z11a) (scripts/gen/r2_combo_z12_oracle.py → logs/r2_combo/z12_oracle.txt):
+
+| set (n) | z11a | z12a Δ / corr / oracle | z12b Δ / corr / oracle | z12b_swa Δ / corr / oracle | z11a + all three | three z12 only |
+|---|---|---|---|---|---|---|
+| **G_unseen3_dev (328)** | 2.7362 | +0.0124 / 0.969 / +0.0537 | +0.0082 / 0.978 / +0.0411 | −0.0202 / 0.976 / +0.0338 | **+0.0753** | +0.0651 |
+| G_unseen_dev (328) | 3.1941 | −0.0019 / 0.980 / +0.0375 | −0.0157 / 0.987 / +0.0240 | −0.0144 / 0.972 / +0.0344 | +0.0583 | +0.0465 |
+| G_unseen2_dev (328) | 2.9004 | −0.0037 / 0.981 / +0.0398 | −0.0166 / 0.984 / +0.0273 | −0.0121 / 0.981 / +0.0318 | +0.0600 | +0.0507 |
+| G_multi_dev (164) | 2.7624 | +0.0074 / 0.971 / +0.0430 | +0.0033 / 0.959 / +0.0401 | −0.0123 / 0.962 / +0.0336 | +0.0697 | +0.0593 |
+| validation (164) | 3.6893 | −0.0017 / 0.980 / +0.0249 | −0.0028 / 0.978 / +0.0217 | −0.0262 / 0.925 / +0.0205 | +0.0380 | +0.0315 |
+
+(corr = per-file Δ-vs-noisy correlation with z11a; "three z12 only" = oracle over z12a/z12b/z12b_swa, still vs z11a.)
+- z12a vs z11a per corpus (gen dev; none significant): CochlScene +0.022 (z 1.4), TAU +0.003, MUSAN +0.014, esc50+musan
+  +0.024 (z 1.6), demand+esc50 +0.012; behind on ESC-50 −0.018 (z −1.4), demand+musan −0.013, WHAM −0.005, FSD50K −0.004,
+  US8K −0.003, DEMAND −0.001. z12b: CochlScene +0.017, demand+esc50 +0.019, esc50+musan +0.013; behind on DEMAND −0.022 (z −2.1),
+  MUSAN −0.018, WHAM −0.025.
+
+A1 dev sweep, w·z11a + (1 − w)·LS(z12), G_unseen3_dev (scripts/gen/r2_combo_z12_a1.py → logs/r2_combo/z12_a1_dev.txt;
+eval.py --pred-dir at clean hash b466786; sanity: z11a's own cached WAVs via --pred-dir = 2.7362, identical):
+
+| w_z11a | z12a Δ (z) | z12b Δ (z) | z12b_swa Δ (z) |
+|---|---|---|---|
+| 0.5 | −0.0108 (−1.4) | −0.0077 (−1.1) | −0.0189 (−2.6) |
+| 0.6 | −0.0082 (−1.3) | −0.0096 (−1.6) | −0.0149 (−2.8) |
+| 0.7 | −0.0078 (−1.1) | −0.0085 (−1.6) | **−0.0059 (−1.3)** |
+| 0.8 | −0.0115 (−1.9) | −0.0108 (−1.9) | −0.0088 (−1.6) |
+| 0.9 | −0.0150 (−3.0) | −0.0123 (−2.0) | −0.0126 (−1.8) |
+
+- All 15 mixes are below z11a; the best (z12b_swa, w 0.7) is −0.0059. Even w 0.9 loses 0.012–0.015, so mixing two
+  GRU-mask outputs at the waveform level costs PESQ by itself (the cause was not investigated). A1 would not have met (b) anyway.
+- **Rule outcome: (a) applies.** The all-four oracle on G_unseen3_dev is +0.0753 (≥ +0.05), so the next step is a C2
+  design (a per-file or per-frame chooser among z11a/z12a/z12b/z12b_swa that does not use clean audio). That design
+  is not built here, nothing was gated and no test set was scored. An oracle is an upper bound; the z12a pair alone is
+  +0.054 and the three z12 models without z11a +0.065. The candidate stays gru_v8p2z11a + rms_norm.
