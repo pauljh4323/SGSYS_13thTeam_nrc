@@ -86,3 +86,29 @@ backlog items C4, A1, A2, A3, C1 (13조).
 ## Decision
 Stopped at the screen as the rule requires. With an oracle ceiling of about +0.01, combining z11a with these public
 16 kHz models cannot produce a robust hidden-proxy gain. Nothing to promote. The expected hidden effect is not defined (no gated config).
+
+## Follow-up (2026-12-05): z11a vs the z12 models, per-file correlation and oracle (dev + validation, no inference)
+These come from the existing eval.py per-file CSVs only (scripts/gen/r2_combo_z12_oracle.py → logs/r2_combo/z12_oracle.txt). No test set
+was read. **Coverage gap:** z12a and z12b were scored per file on validation only. Their gen-dev scores exist only as set
+means in the training logs, so their gen-dev oracle and correlation (and the z11a + all-three oracle on gen dev) cannot be computed
+without running inference. z12b_swa has per-file CSVs on all four gen dev sets.
+
+| set | model | PESQ (z11a) | delta | corr per-file Δ vs z11a | oracle max(z11a, m) gain | files m > z11a |
+|---|---|---|---|---|---|---|
+| G_unseen3_dev | z12b_swa | 2.7159 (2.7362) | −0.0202 | 0.976 | +0.0338 | 44.8 % |
+| G_unseen_dev | z12b_swa | 3.1797 (3.1941) | −0.0144 | 0.972 | +0.0344 | 57.0 % |
+| G_unseen2_dev | z12b_swa | 2.8883 (2.9004) | −0.0121 | 0.981 | +0.0318 | 50.9 % |
+| G_multi_dev | z12b_swa | 2.7501 (2.7624) | −0.0123 | 0.962 | +0.0336 | 53.0 % |
+| validation | z12a | 3.6876 (3.6893) | −0.0017 | 0.980 | +0.0249 | 47.6 % |
+| validation | z12b | 3.6865 | −0.0028 | 0.978 | +0.0217 | 50.6 % |
+| validation | z12b_swa | 3.6631 | −0.0262 | 0.925 | +0.0205 | 51.2 % |
+| validation | z11a + all three | — | — | — | +0.0380 | — |
+
+- These sibling models correlate far more with z11a (0.93–0.98) than the public models do (0.87–0.91). They win on about
+  half the files, so their oracle gain (+0.02 to +0.034) is 2–4× the public models' (+0.008 to +0.011). It is still below the +0.05 screen
+  threshold, and an oracle is an upper bound: a fixed per-file rule without clean audio would get only a fraction of it.
+- **z12a vs z11a by validation noise category** (n ≥ 3; none significant): ahead on factory +0.033 (z 1.3, n 5),
+  aircraft_cockpit +0.013 (n 14), phone_dialing +0.009 (n 4), traffic_vehicle +0.007 (n 9), military_vehicle +0.004 (n 5) and
+  vehicle_interior +0.180 (n 3, one large file). Behind on destroyer_engine −0.110, shower/hf_channel −0.061, alarm_siren
+  −0.019 (n 23), wind −0.005 (n 26), machine −0.003 (n 34). On test data (exp/r2-final, already reported there) z12a was ahead
+  on CochlScene Cafe / Restaurant / CrowdedIndoor; that per-corpus view on dev would need z12a dev inference.
