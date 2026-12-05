@@ -142,3 +142,18 @@ uses `MyDrive/nrc_ext_z10` + `MyDrive/nrc_dev_z12` (`data_ext/pkg/nrc_dev_z12`, 
 - **Use:** zero-shot inference on validation and G_unseen3_test only (scripts/gen/ext_infer.py), scored with eval.py as a
   calibration point for the hidden score (docs/exp_r2_ideas.md). Not trained on, not distilled from, not used for
   selection or gating, never part of main.py or any submission.
+
+## exp/r2-combo C4 (2026-12-05): pretrained 16 kHz SE models screened against gru_v8p2z11a (evaluation only)
+Use for all: zero-shot inference (scripts/gen/ext_infer.py, own conda envs, never in requirements*.txt) on gen_unseen3_dev and
+validation only, scored with eval.py `--pred-dir` for the C4 oracle screen (docs/exp_r2_combo.md). Not trained on, not distilled
+from, no test set scored, never part of main.py or any submission. The screen stopped (no oracle gain >= +0.05).
+- **MossFormerGAN_SE_16K:** as in exp/r2-ideas A0 above (same code, weights, hash); added gen_unseen3_dev.
+- **MP-SENet (DNS checkpoint):** https://github.com/yxlu-0102/MP-SENet @ 89932cf, MIT, `best_ckpt/g_best_dns`
+  SHA-256 97a77ba67c5c484c65363bb703ea85962f773ca0819e22ce81b4ec33db5e7206 (DNS Challenge data per the repo). Env `ext_mpsenet`.
+- **ZipEnhancer:** ModelScope iic/speech_zipenhancer_ans_multiloss_16k_base (revision master, downloaded 2026-12-05 to
+  data_ext/models/zipenhancer), Apache-2.0 per the model card, `pytorch_model.bin`
+  SHA-256 b18896915e27a821585584221d0c0820f35e12145315ae3f1e73ccd5a68d195f; trained on DNS Challenge 2020 open data (model
+  card). Code: modelscope 1.20.1 (pip). Env `ext_zip` (Python 3.10, torch 2.5.1+cpu).
+- **FRCRN_SE_16K:** https://huggingface.co/alibabasglab/FRCRN_SE_16K revision 3766e6a64b0d8cb58f08d913d617bf129f11ed53,
+  Apache-2.0, `last_best_checkpoint.pt` (161 MB) SHA-256 b22256adbb91b68cf5a3db8f6657a4fb17066eecd5f069803e59c186c1cf3ebb.
+  Downloaded by ClearVoice; 2-file smoke test only (~45 s per 3 s file), excluded from the screen as infeasible.
