@@ -54,7 +54,7 @@ torch 2.15.0 CPU, weights_only=True, selector as JSON + numpy (no pickle). No pr
 
 ## Stage-2 design (fixed 2026-12-06 after the stage-1 FAIL and before any stage-2 result; scripts/gen/c2_cnn.py)
 - Input per (file, k): 2 channels, log-mel of x and log-mel(y'_k) − log-mel(y'_z11a). y' = LS gain matched to x; 40 mel bands,
-  STFT 512 / hop 256 (188 frames for 3 s), log10 power. Model id k as a one-hot.
+  STFT 512 / hop 256 (189 frames for 3 s), log10 power. Model id k as a one-hot.
 - One shared CNN for all three k: conv 2→16→32→64→64 (3×3, BN, ReLU, 2×2 max-pool after the first three),
   global mean + max pool, concat one-hot k, MLP 131→64→1. About 0.07 M params (< 1 M).
 - Training: target 10 × (PESQ_k − PESQ_z11a), Huber loss (δ 1), Adam lr 1e-3, weight decay 1e-4, batch 64, 20 epochs, seed 0,

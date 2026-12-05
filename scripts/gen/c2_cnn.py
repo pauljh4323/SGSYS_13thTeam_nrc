@@ -1,7 +1,7 @@
 """exp/r2-c2 stage 2: small CNN predictor of PESQ_k - PESQ_z11a (design fixed in docs/exp_r2_c2.md before any result).
 
   cache  python scripts/gen/c2_cnn.py cache --split c2_train --split gen_unseen3_dev ...   -> outputs/c2/mel_<split>.npz
-         (float16 [n, 4, 40, 188]: log-mel x, then log-mel(y'_k) - log-mel(y'_z11a) for k = z12a, z12b, z12b_swa)
+         (float16 [n, 4, 40, 189]: log-mel x, then log-mel(y'_k) - log-mel(y'_z11a) for k = z12a, z12b, z12b_swa)
   cv     python scripts/gen/c2_cnn.py cv     5-fold GroupKFold by noise recording on c2_train: corr + CV selection gain
   fit    python scripts/gen/c2_cnn.py fit    final fit on all of c2_train -> outputs/c2/cnn.pt (state_dict)
   dev    python scripts/gen/c2_cnn.py dev    predictions on the 4 gen dev sets, tau pick (pooled), PASS check
@@ -26,7 +26,7 @@ sys.path[:0] = [str(REPO / "scripts" / "gen"), str(REPO / "src")]
 from c2_features import CFG, K, ls  # noqa: E402
 from c2_select import DEV, TAUS, choose, paired, pesq_table  # noqa: E402
 
-SR, NFFT, HOP, NMEL = 16000, 512, 256, 40
+SR, NFFT, HOP, NMEL, NFR = 16000, 512, 256, 40, 189  # 3 s -> 189 frames (padded STFT)
 EPOCHS, BATCH, LR, WD, SEED = 20, 64, 1e-3, 1e-4, 0
 torch.set_num_threads(4)
 
@@ -131,7 +131,7 @@ def cmd_cache(a):
     root = resolve_data_root(None)
     for s in a.split:
         man = load_manifest(root, s); sr_ = split_root(root, s)
-        mel = np.zeros((len(man), 4, NMEL, 188), np.float16)
+        mel = np.zeros((len(man), 4, NMEL, NFR), np.float16)
         for i, (_, r) in enumerate(man.iterrows()):
             x = read(sr_ / r.noisy_path)
             ys = {m: ls(read(REPO / "outputs" / c / s / r.noisy_path), x) for m, c in CFG.items()}
