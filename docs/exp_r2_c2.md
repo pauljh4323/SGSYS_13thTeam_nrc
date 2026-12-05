@@ -90,3 +90,8 @@ torch 2.15.0 CPU, weights_only=True, selector as JSON + numpy (no pickle). No pr
     | G_multi_dev | −0.0059 ± 0.0096 (z −0.6) | 0.27 / 0.24 / 0.29 / 0.20 |
 
   - **Stage 1: FAIL.** The best of the 14 configs on G_unseen3_dev (+0.0086, full/diff × tau) is also below +0.010, so stage 2 is tried.
+
+## Stage-2 early stop (added 2026-12-06 before any stage-2 training; stricter than the rule)
+If the 5-fold CV correlation of predicted vs true delta on c2_train is < 0.30 for all three targets (z12a, z12b, z12b_swa),
+skip the final fit and the dev check and close C2. Otherwise continue exactly as the fixed rule says (dev gain ≥ +0.010 on
+G_unseen3_dev and > 0 on the other three gen dev sets, then the gate).
