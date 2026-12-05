@@ -2,7 +2,7 @@
 
   cache  python scripts/gen/c2_cnn.py cache --split c2_train --split gen_unseen3_dev ...   -> outputs/c2/mel_<split>.npz
          (float16 [n, 4, 40, 189]: log-mel x, then log-mel(y'_k) - log-mel(y'_z11a) for k = z12a, z12b, z12b_swa)
-  cv     python scripts/gen/c2_cnn.py cv     5-fold GroupKFold by noise recording on c2_train: corr + CV selection gain
+  cv     python scripts/gen/c2_cnn.py cv [--fold F]   (one fold per call, resumable) 5-fold GroupKFold by noise recording on c2_train: corr + CV selection gain
   fit    python scripts/gen/c2_cnn.py fit    final fit on all of c2_train -> outputs/c2/cnn.pt (state_dict)
   dev    python scripts/gen/c2_cnn.py dev    predictions on the 4 gen dev sets, tau pick (pooled), PASS check
   write  python scripts/gen/c2_cnn.py write --tau T --split S ...   selected outputs -> outputs/c2_sel_cnn/<split>/
@@ -162,14 +162,22 @@ def run_cv(a):
     man = pd.read_csv(REPO / "data" / "gen" / "c2_train" / "samples.csv").set_index("segment_id")
     P, Y = targets(ids)
     folds = gkf(man.loc[ids, "noise_file"].values)
-    cv = np.zeros_like(Y)
-    for f, te in enumerate(folds):
+    todo = range(5) if a.fold is None else [a.fold - 1]
+    for f in todo:  # one fold per call is resumable: predictions saved per fold
+        te = folds[f]
         tr = np.setdiff1d(np.arange(len(ids)), te)
         mu, sd = norm_stats(mel, tr)
         print(f"  fold {f + 1}: train {len(tr)}, test {len(te)}", flush=True)
         net = train(mel, Y, tr, mu, sd)
-        cv[te] = predict(net, mel[te], mu, sd)
-    print("CV corr(pred, true delta): " + ", ".join(f"{k} {np.corrcoef(cv[:, j], Y[:, j])[0, 1]:.3f}" for j, k in enumerate(K)))
+        np.save(REPO / "outputs" / "c2" / f"cnn_cv_fold{f + 1}.npy", predict(net, mel[te], mu, sd))
+    if a.fold is not None and not all((REPO / "outputs" / "c2" / f"cnn_cv_fold{f + 1}.npy").exists() for f in range(5)):
+        return
+    cv = np.zeros_like(Y)
+    for f, te in enumerate(folds):
+        cv[te] = np.load(REPO / "outputs" / "c2" / f"cnn_cv_fold{f + 1}.npy", allow_pickle=False)
+    corr = [np.corrcoef(cv[:, j], Y[:, j])[0, 1] for j in range(3)]
+    print("CV corr(pred, true delta): " + ", ".join(f"{k} {c:.3f}" for k, c in zip(K, corr)))
+    print("EARLY STOP (all three < 0.30 -> close C2):", "STOP" if max(corr) < 0.30 else "continue")
     for tau in TAUS:
         ch = choose(cv, tau); g = paired(P[["z11a", *K]], ch)
         print(f"  CV selection tau {tau:<5}: gain {g[0]:+.4f}; rates z11a/{'/'.join(K)} "
@@ -238,7 +246,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
     c = sp.add_parser("cache"); c.add_argument("--split", action="append", required=True)
-    for n in ("cv", "fit", "dev"):
+    cvp = sp.add_parser("cv"); cvp.add_argument("--fold", type=int, choices=range(1, 6), default=None)
+    for n in ("fit", "dev"):
         sp.add_parser(n)
     w = sp.add_parser("write"); w.add_argument("--tau", type=float, required=True); w.add_argument("--split", action="append", required=True)
     a = ap.parse_args(argv)
