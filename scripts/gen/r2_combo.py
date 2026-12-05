@@ -20,6 +20,7 @@ Every output is peak-guarded to 0.99 (whole-file scale, PESQ is level-invariant)
 
 Commands (repo root, env nrc):
   python scripts/gen/r2_combo.py grid    --model mgan --split gen_unseen3_dev [--only cfg1,cfg2]
+  python scripts/gen/r2_combo.py grid    --model z12a --split gen_unseen3_dev --only cmb_z12a_a1_w05,...  (z12 step, A1)
   python scripts/gen/r2_combo.py cascade --model mgan --split gen_unseen3_dev       (ours(other(x)))
   python scripts/gen/r2_combo.py c1o     --model mgan --split gen_unseen3_dev       (config + copy of other(ours(x)))
   python scripts/gen/r2_combo.py probe-inputs [--gains -30 -20 -10 0]              (gain-scaled validation inputs + z11a)
@@ -41,7 +42,9 @@ from _common import load_config  # noqa: E402
 
 from nrc.io import load_manifest, read_row, resolve_data_root, split_root  # noqa: E402
 
-MODELS = {"mgan": "ext_mossformergan", "mpdns": "ext_mpsenet_dns", "zip": "ext_zipenhancer", "frcrn": "ext_frcrn"}
+MODELS = {"mgan": "ext_mossformergan", "mpdns": "ext_mpsenet_dns", "zip": "ext_zipenhancer", "frcrn": "ext_frcrn",
+          # z12 siblings (scripts/enhance.py outputs, outputs/<cfg>/<split>/noisy/<name>): z12 combo step, A1 only
+          "z12a": "gru_v8p2z12a", "z12b": "gru_v8p2z12b", "z12b_swa": "gru_v8p2z12b_swa"}
 BASE = "gru_v8p2z11a"
 NFFT, HOP, SR = 512, 128, 16000
 A1_W = (0.5, 0.6, 0.7, 0.8, 0.9)
@@ -132,6 +135,8 @@ def cmd_grid(a) -> None:
     if a.only:
         cfgs = {k: cfgs[k] for k in a.only.split(",")}
     tag = a.split if a.gain is None else f"probe_gain{a.gain:g}dB"
+    if a.model.startswith("z12"):
+        tag = f"{a.split}/noisy" if a.gain is None else f"{a.split}_gain{a.gain:g}dB/noisy"
     od = other_dir(a.model, tag)
     for cfg, (fam, par) in cfgs.items():
         write_cfg(cfg, f"{fam} {par} of {BASE} (ours) and {MODELS[a.model]} (LS-gain matched to ours)")

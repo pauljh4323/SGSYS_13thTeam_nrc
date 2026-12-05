@@ -13,7 +13,8 @@ def base(s):
     return pd.read_csv(p).set_index('segment_id')
 
 def model(m, s):
-    p = f'outputs/{m}/eval_{s}.csv'
+    p = f'outputs/{m}/eval_{s}_outputs.csv'  # 16-bit WAVs (z12 step, 2026-12-06); swa / validation: the older eval.py CSV
+    if s == 'validation' or not os.path.exists(p) or m == 'gru_v8p2z12b_swa': p = f'outputs/{m}/eval_{s}.csv'
     return pd.read_csv(p).set_index('segment_id') if os.path.exists(p) else None
 
 rows = []
@@ -31,8 +32,19 @@ for s in SETS:
     if len(avail) == len(MS):
         mx = np.maximum.reduce([b.pesq.values] + [r.pesq.values for r in avail.values()])
         rows.append(dict(set=s, model='z11a+all3', n=len(b), z11a=b.pesq.mean(), oracle=mx.mean() - b.pesq.mean()))
+        mx = np.maximum.reduce([r.pesq.values for r in avail.values()])
+        rows.append(dict(set=s, model='all3 (no z11a)', n=len(b), z11a=b.pesq.mean(), oracle=mx.mean() - b.pesq.mean()))
 t = pd.DataFrame(rows)
 print(t.to_string(index=False, float_format=lambda v: f'{v:.4f}'))
+for m in MS[:2]:
+    print(f'\n{m} vs z11a per corpus on gen dev sets (delta, z, n; oracle):')
+    for s in SETS[:4]:
+        b = base(s); mm = pd.read_csv(f'data/gen/{s}/samples.csv').set_index('segment_id')
+        r = model(m, s).loc[b.index].copy(); r['corpus'] = mm.loc[r.index, 'noise_collection'].values
+        for k, g in r.groupby('corpus'):
+            bb = b.loc[g.index].pesq; d = g.pesq - bb; se = d.std(ddof=1) / np.sqrt(len(d))
+            print(f'  {s:16s} {str(k):12s} {d.mean():+.4f} (z {d.mean() / se:+.1f}, n {len(d)}) '
+                  f'oracle {np.maximum(g.pesq, bb).mean() - bb.mean():+.4f}')
 print('\nz12a vs z11a on validation per noise category (delta, z, n; oracle):')
 b = base('validation'); r = model('gru_v8p2z12a', 'validation').loc[b.index]
 for k, g in r.groupby('noise_category'):
