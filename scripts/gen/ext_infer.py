@@ -18,6 +18,13 @@ level-invariant), counted as rescaled_files in <split>_meta.json. Score with eva
            then ClearVoice.write (float * 32768 -> astype(int16), no clip, no rescale), i.e. what a team running
            the demo zero-shot would submit. Checkpoint from huggingface alibabasglab/MossFormerGAN_SE_16K into
            <repo>/checkpoints (the package resolves it relative to its cwd).
+  frcrn    ClearerVoice-Studio FRCRN_SE_16K (exp/r2-combo C4), same demo path as mossformergan (huggingface
+           alibabasglab/FRCRN_SE_16K).
+  mpsenet_dns  MP-SENet official best_ckpt/g_best_dns (DNS Challenge data), otherwise identical to mpsenet.
+  zipenhancer  ModelScope iic/speech_zipenhancer_ans_multiloss_16k_base (exp/r2-combo C4), own env ext_zip; model
+           forward on the RMS-free float waveform via the ModelScope pipeline's model (see load_zipenhancer).
+--input-dir DIR: read the input wav from DIR/<noisy name> instead of the split's noisy file (cascade other(ours(x)),
+  level probe inputs); --tag NAME: write to outputs/ext_<model>/NAME instead of outputs/ext_<model>/<split>.
 Run: python scripts/gen/ext_infer.py --model <m> --split <split> [--repo data_ext/repos/<repo>] [--threads 4]
 """
 from __future__ import annotations
@@ -37,6 +44,9 @@ from scipy.signal import resample_poly
 REPO = Path(__file__).resolve().parents[2]
 REPOS = {"mpsenet": REPO / "data_ext" / "repos" / "MP-SENet", "cmgan": REPO / "data_ext" / "repos" / "CMGAN" / "src",
          "mossformergan": REPO / "data_ext" / "repos" / "ClearerVoice-Studio" / "clearvoice"}
+REPOS["frcrn"] = REPOS["mossformergan"]
+REPOS["mpsenet_dns"] = REPOS["mpsenet"]
+CV_NAMES = {"mossformergan": "MossFormerGAN_SE_16K", "frcrn": "FRCRN_SE_16K"}
 
 
 def split_files(split: str) -> tuple[Path, pd.DataFrame]:
@@ -65,10 +75,10 @@ def load_dfn3():
     return model, run, {"checkpoint": "DeepFilterNet3 (deepfilternet 0.5.6 default)", "sr_model": 48000}
 
 
-def load_mpsenet(repo: Path):
+def load_mpsenet(repo: Path, ckpt_name: str = "g_best_vb"):
     sys.path.insert(0, str(repo))
     from models.model import MPNet  # noqa: E402  (repo code)
-    ckpt = repo / "best_ckpt" / "g_best_vb"
+    ckpt = repo / "best_ckpt" / ckpt_name
     h = AttrDict(json.loads((repo / "best_ckpt" / "config.json").read_text()))
     model = MPNet(h)
     model.load_state_dict(torch.load(ckpt, map_location="cpu", weights_only=True)["generator"])
@@ -130,14 +140,14 @@ def load_cmgan(repo: Path):
     return model, run, {"checkpoint": str(ckpt.relative_to(REPO).as_posix()), "sr_model": 16000}
 
 
-def load_mossformergan(repo: Path):
+def load_mossformergan(repo: Path, name: str = "MossFormerGAN_SE_16K"):
     import os
-    os.chdir(repo)  # checkpoint_dir "checkpoints/MossFormerGAN_SE_16K" is relative to the cwd
+    os.chdir(repo)  # checkpoint_dir "checkpoints/<name>" is relative to the cwd
     sys.path.insert(0, str(repo))
     from clearvoice import ClearVoice  # noqa: E402  (repo code)
-    cv = ClearVoice(task="speech_enhancement", model_names=["MossFormerGAN_SE_16K"])
+    cv = ClearVoice(task="speech_enhancement", model_names=[name])
     m = cv.models[0]
-    info = {"checkpoint": "huggingface alibabasglab/MossFormerGAN_SE_16K -> "
+    info = {"checkpoint": f"huggingface alibabasglab/{name} -> "
                           + (Path(m.args.checkpoint_dir) / open(Path(m.args.checkpoint_dir) / "last_best_checkpoint")
                              .readline().strip()).as_posix(),
             "sr_model": 16000, "write": "ClearVoice.write (float*32768 astype int16, no clip)",
@@ -148,6 +158,25 @@ def load_mossformergan(repo: Path):
         cv.write(y, output_path=str(dst))
         return np.asarray(y, dtype=np.float64).reshape(-1)
     return m.model, run_file, info
+
+
+def load_zipenhancer():
+    """ModelScope pipeline as published (Apache-2.0): audio_norm of the input to -25 dB, one pass for <= 10 s, output
+    written by the pipeline's postprocess (float * 32768 astype int16) at the normalised level (not scaled back)."""
+    import contextlib
+    import io
+    from modelscope.pipelines import pipeline
+    from modelscope.utils.constant import Tasks
+    mdir = REPO / "data_ext" / "models" / "zipenhancer" / "iic" / "speech_zipenhancer_ans_multiloss_16k_base"
+    ans = pipeline(Tasks.acoustic_noise_suppression, model=str(mdir))
+    info = {"checkpoint": "modelscope iic/speech_zipenhancer_ans_multiloss_16k_base pytorch_model.bin",
+            "sr_model": 16000, "write": "pipeline postprocess (float*32768 astype int16, no clip, input level not restored)"}
+
+    def run_file(src: Path, dst: Path) -> np.ndarray:
+        with contextlib.redirect_stdout(io.StringIO()):  # the pipeline prints shapes per call
+            res = ans(str(src), output_path=str(dst))
+        return np.frombuffer(res["output_pcm"], dtype=np.int16).astype(np.float64) / 32768.0
+    return ans.model, run_file, info
 
 
 def free_mb() -> int:
@@ -169,7 +198,10 @@ def free_mb() -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--model", required=True, choices=("dfn3", "mpsenet", "cmgan", "mossformergan"))
+    ap.add_argument("--model", required=True,
+                    choices=("dfn3", "mpsenet", "mpsenet_dns", "cmgan", "mossformergan", "frcrn", "zipenhancer"))
+    ap.add_argument("--input-dir", default=None, help="read inputs from DIR/<noisy name> (cascade, probe)")
+    ap.add_argument("--tag", default=None, help="output folder name under outputs/ext_<model>/ (default: split)")
     ap.add_argument("--split", required=True)
     ap.add_argument("--repo", default=None)
     ap.add_argument("--threads", type=int, default=4)
@@ -182,18 +214,25 @@ def main(argv=None) -> int:
     run_file = None
     if args.model == "dfn3":
         model, run, info = load_dfn3()
-    elif args.model == "mossformergan":
+    elif args.model in CV_NAMES:
         repo = Path(args.repo) if args.repo else REPOS[args.model]
-        model, run_file, info = load_mossformergan(repo.resolve())
+        model, run_file, info = load_mossformergan(repo.resolve(), CV_NAMES[args.model])
+    elif args.model == "zipenhancer":
+        model, run_file, info = load_zipenhancer()
+    elif args.model in ("mpsenet", "mpsenet_dns"):
+        repo = Path(args.repo) if args.repo else REPOS[args.model]
+        model, run, info = load_mpsenet(repo.resolve(), "g_best_dns" if args.model == "mpsenet_dns" else "g_best_vb")
     else:
         repo = Path(args.repo) if args.repo else REPOS[args.model]
-        model, run, info = (load_mpsenet if args.model == "mpsenet" else load_cmgan)(repo.resolve())
+        model, run, info = load_cmgan(repo.resolve())
     n_params = sum(p.numel() for p in model.parameters())
     root, man = split_files(args.split)
     out_root = REPO / "outputs" / f"ext_{args.model}"
-    out = out_root / args.split
+    tag = args.tag or args.split
+    in_dir = Path(args.input_dir).resolve() if args.input_dir else None
+    out = out_root / tag
     out.mkdir(parents=True, exist_ok=True)
-    tpath = out_root / f"{args.split}_timing.csv"
+    tpath = out_root / f"{tag}_timing.csv"
     timing = pd.read_csv(tpath).to_dict("records") if tpath.is_file() else []
     # A row written before peak rescaling existed (no "rescaled" field) that clipped was hard-clipped: redo it.
     seen = {r["file"] for r in timing if not (pd.isna(r.get("rescaled", np.nan)) and r.get("clipped", 0) > 0)}
@@ -208,12 +247,13 @@ def main(argv=None) -> int:
         if n_new % args.mem_every == 0 and (fm := free_mb()) < args.min_free_mb:
             print(f"STOP: free memory {fm} MB < {args.min_free_mb} MB after {n_new} new files"); return 3
         n_new += 1
-        x, sr = sf.read(str(root / r.noisy_path), dtype="float64")
+        src = in_dir / name if in_dir else root / r.noisy_path
+        x, sr = sf.read(str(src), dtype="float64")
         assert sr == 16000 and x.ndim == 1
         t0 = time.process_time(); w0 = time.perf_counter()
         if run_file is not None:  # the package writes the file itself (its own int16 conversion)
             with torch.inference_mode():
-                y = run_file((root / r.noisy_path).resolve(), dst)
+                y = run_file(src.resolve(), dst)
             cpu, wall = time.process_time() - t0, time.perf_counter() - w0
             info_w = sf.info(str(dst))
             assert info_w.samplerate == 16000 and info_w.channels == 1 and info_w.frames == x.size, info_w
@@ -244,12 +284,12 @@ def main(argv=None) -> int:
              "clipped": clipped, "rescaled": rescaled, "peak": peak}]
         pd.DataFrame(timing).to_csv(tpath, index=False)
     t = pd.DataFrame(timing)
-    meta = {"model": args.model, "params": n_params, "threads": torch.get_num_threads(), "torch": torch.__version__,
+    meta = {"model": args.model, "input_dir": str(in_dir) if in_dir else None, "params": n_params, "threads": torch.get_num_threads(), "torch": torch.__version__,
             **info, "files": len(t), "cpu_s_per_file_mean": float(t.cpu_s.mean()),
             "wall_s_per_file_mean": float(t.wall_s.mean()), "len_mismatch_files": int((t.len_diff != 0).sum()),
             "clipped_samples": int(t.clipped.sum()),
             "rescaled_files": int(t["rescaled"].fillna(0).sum()) if "rescaled" in t else 0}
-    (out_root / f"{args.split}_meta.json").write_text(json.dumps(meta, indent=2))
+    (out_root / f"{tag}_meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta))
     return 0
 

@@ -17,6 +17,8 @@ go to logs/ only and are never appended to results/experiments.csv.
 
 --input-gain-db G (level probe, in-memory sources only): scale the noisy input by 10^(G/20) before
 enhancing; clean is unchanged. Probe results go to logs/ only, never to results/experiments.csv.
+With --pred-dir it only labels the run: the wavs in DIR must come from inputs scaled by the same gain (exp/r2-combo,
+scripts/gen/r2_combo.py probe-inputs); eval.py scales the noisy copy it uses for the input-PESQ/SNR columns.
 """
 from __future__ import annotations
 
@@ -137,8 +139,8 @@ def main(argv=None) -> int:
         parser.error("--from-perfile re-summarizes a full per-file CSV; --subset is not supported")
     if args.shift_start and source not in ("mem16", "memfloat"):
         parser.error("--shift-start needs in-memory enhancement (not --from-outputs/--pred-dir)")
-    if args.input_gain_db is not None and source not in ("mem16", "memfloat"):
-        parser.error("--input-gain-db needs in-memory enhancement (not --from-outputs/--pred-dir)")
+    if args.input_gain_db is not None and source not in ("mem16", "memfloat", "pred"):
+        parser.error("--input-gain-db needs in-memory enhancement or --pred-dir (not --from-outputs)")
     probe = bool(args.shift_start) or args.input_gain_db is not None  # any explicit gain, even 0
     pred_paths = {}
     if args.pred_dir:
