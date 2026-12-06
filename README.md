@@ -68,7 +68,9 @@ Python 3.12, pip만으로 설치할 수 있습니다 (conda 불필요):
 
 ```bash
 python -m venv .venv
-.venv/Scripts/activate        # Windows; Linux/macOS는 `source .venv/bin/activate`
+.venv\Scripts\activate          # Windows 명령 프롬프트(cmd)
+.venv\Scripts\Activate.ps1      # Windows PowerShell
+source .venv/Scripts/activate    # Windows Git Bash (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt
 ```
 
@@ -93,7 +95,7 @@ conda activate nrc
 python main.py
 ```
 
-3. 처리 결과가 `output/` 폴더에 **같은 파일명**으로 저장됩니다. 출력은 16-bit PCM이며 입력과 **샘플링 주파수, 채널 수, 샘플 수가 같습니다**.
+3. 처리 결과가 `output/` 폴더에 **같은 파일명**으로 저장됩니다. 출력은 입력과 **샘플링 주파수, 채널 수, 샘플 수, WAV 서브타입(16-bit PCM, 24-bit PCM, float 등)이 같습니다** (`docs/robustness_check.md`).
 
 - 다채널 입력은 모노로 평균해 처리한 뒤 결과를 모든 채널에 씁니다.
 - 16 kHz가 아닌 입력은 16 kHz로 리샘플링해 처리한 뒤 원래 샘플링 주파수로 되돌립니다.
@@ -254,7 +256,9 @@ python main.py
 ```bash
 git checkout r2-prep
 python -m venv .venv
-.venv/Scripts/activate        # Windows; Linux/macOS는 `source .venv/bin/activate`
+.venv\Scripts\activate          # Windows 명령 프롬프트(cmd)
+.venv\Scripts\Activate.ps1      # Windows PowerShell
+source .venv/Scripts/activate    # Windows Git Bash (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt
 ```
 
@@ -470,9 +474,9 @@ python main.py                                   # input/ -> output/
 python main.py --input <noisy dir> --output <out dir>
 ```
 
-- `input/`의 WAV 파일을 처리해 `output/` 바로 아래에 **같은 파일명**으로 저장합니다 (16 kHz 모노 입력 → 16 kHz 모노 16-bit PCM, 샘플 수 동일).
+- `input/`의 WAV 파일을 처리해 `output/` 바로 아래에 **같은 파일명**으로 저장합니다 (16 kHz 모노 16-bit PCM 입력 → 16 kHz 모노 16-bit PCM, 샘플 수 동일).
   `output/`에는 입력 WAV와 같은 이름의 파일만 생기며 로그 등 다른 파일은 쓰지 않습니다 (진행 정보는 화면에만 출력).
-- 16 kHz가 아닌 입력·다채널 입력도 처리하며 입력과 같은 샘플링 주파수, 채널 수, 샘플 수로 저장합니다. 처리에 실패한 파일은 원본을 복사합니다.
+- 16 kHz가 아닌 입력·다채널 입력도 처리하며 입력과 같은 샘플링 주파수, 채널 수, 샘플 수, WAV 서브타입으로 저장합니다. 처리에 실패한 파일은 원본을 복사합니다.
 - 처리 시간 (2026-11-25, Windows 11 노트북, AC 전원, 다른 앱 종료): validation 164개 파일 CPU **33.2 s** (개발 환경 5회 중앙값, 범위 25.5–44.9 s,
   `logs/cpu_time_r2_v8p2z3e.log`, 측정 모델 `gru_v8p2z3e`), 새 pip venv (`torch 2.15.0+cpu`) 24.6 s; val_remix 328개 59.4 s. `gru_v8p2zw80`은 구조·파라미터 수가 같아 연산량이 같습니다. `gru_v8p2z7w` (hidden 384): validation 164개 30.6 s (2026-11-30, 개발 환경 3회 중앙값, 범위 28.2–31.0 s, `logs/cpu_time_r2_v8p2z7w.log`). 제출 모델 `gru_v8p2z8w` (hidden 512): validation 164개 **35.1 s** (2026-11-30, 같은 세션에서 `gru_v8p2z7w`와 번갈아 측정, 부하가 없던 2회 34.1 / 35.1 s, 같은 2회의 `gru_v8p2z7w` 28.4 / 27.7 s; 483개 약 1.8분, `logs/cpu_time_r2_v8p2z8w.log`). 제출 모델 `gru_v8p2z9b`: 같은 세션에서 `gru_v8p2z8w`와 번갈아 측정해 약 5 % 느렸습니다 (2026-12-01, 노트북 배터리 전원이라 전체가 약 3배 느린 세션: `gru_v8p2z9b` 99.0 / 103.9 s, `gru_v8p2z8w` 96.9 / 96.0 s; `logs/cpu_time_r2_v8p2z9b.log`). AC 전원 기준으로 환산하면 validation 164개 약 37 s, 483개 약 2분입니다. 제출 모델 `gru_v8p2z10a`는 `gru_v8p2z9b`와 구조·파라미터 수가 같아 연산량이 같습니다 (2026-12-02, 같은 세션에서 번갈아 측정한 2·3회 평균: `gru_v8p2z10a` 96.5 s, `gru_v8p2z9b` 100.8 s; 다른 부하로 66–117 s 범위; `logs/cpu_time_r2_v8p2z10.log`). 제출 모델 `gru_v8p2z11a`도 구조·파라미터 수·추론 경로가 같아 연산량이 같습니다 (2026-12-03, 같은 세션에서 번갈아 측정한 2·3회 평균: `gru_v8p2z11a` 151.9 s, `gru_v8p2z10a` 159.5 s; 노트북 배터리 전원이라 AC 전원보다 약 3배 느린 세션; `logs/cpu_time_r2_v8p2z11a.log`).
 

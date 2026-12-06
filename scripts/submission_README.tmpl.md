@@ -13,7 +13,9 @@ Python 3.12
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate        # Linux/macOS: source .venv/bin/activate
+.venv\Scripts\activate          # Windows 명령 프롬프트(cmd)
+.venv\Scripts\Activate.ps1      # Windows PowerShell
+source .venv/Scripts/activate    # Windows Git Bash (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt
 ```
 
@@ -23,7 +25,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-`input/`의 WAV 파일을 처리해 `output/`에 같은 파일명으로 저장하며 (16 kHz 모노, 입력과 같은 샘플 수, CPU만 사용, 절대 경로·다운로드 없음), 폴더는 `python main.py --input <입력 폴더> --output <출력 폴더>`로 바꿀 수 있습니다.
+`input/`의 WAV 파일을 처리해 `output/`에 같은 파일명으로 저장하며 (출력은 입력과 샘플링 주파수, 채널 수, 샘플 수, WAV 서브타입(16-bit PCM, 24-bit PCM, float 등)이 같습니다; 챌린지 데이터는 16 kHz 모노 16-bit PCM; CPU만 사용, 절대 경로·다운로드 없음), 폴더는 `python main.py --input <입력 폴더> --output <출력 폴더>`로 바꿀 수 있습니다.
 
 ## 학습 요약
 
