@@ -1,0 +1,98 @@
+[23:41:12] free 3045 MB
+[23:41:12] eval gru_v8p2z13a validation 
+            easy 99       0     3.6219    0.5893      2.3108 -15.4585 0.8923 -0.1463       -8.3786
+            hard 24       0     3.9021    0.3562      2.3704 -19.8342 0.9113 -0.3942      -13.7275
+        moderate 41       0     3.7781    0.4045      2.2619 -14.8414 0.9042 -0.1126      -10.9662
+[23:42:49] free 3156 MB
+[23:42:49] eval gru_v8p2z13a val_remix 
+            easy 198       0     3.5724    0.7031      2.2401 -15.3390 0.8829 -0.1308       -7.7824
+            hard  48       0     3.5718    0.6935      2.2479 -16.3310 0.8811 -0.3859       -7.5734
+        moderate  82       0     3.4715    0.5772      2.0156 -16.5853 0.8698 -0.0245       -7.3416
+[23:45:44] free 3404 MB
+[23:45:44] eval gru_v8p2z13a gen_unseen_test 
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+          unseen 328       0     3.3330    0.7854      1.9133 -16.7308 0.8573 -0.1800       -2.6800
+[23:48:43] free 3694 MB
+[23:48:43] eval gru_v8p2z13a gen_unseen2_test 
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+         unseen2 328       0     2.9598    0.7745      1.7640 -16.3911 0.8023  0.0113       -2.4887
+[23:51:48] free 3695 MB
+[23:51:48] eval gru_v8p2z13a gen_unseen3_test 
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+         unseen3 328       0     2.8723    0.8046      1.6590 -16.6984 0.7972  0.0561       -2.4439
+[23:54:55] free 3728 MB
+[23:54:55] eval gru_v8p2z13a gen_multi_test 
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+           multi 164       0     2.9203    0.6435      1.7973 -16.7138 0.8139  0.0064        0.0064
+[23:56:29] free 3726 MB
+[23:56:29] eval gru_v8p2z13a gen_low 
+scripts/gen/run_r2_z13_queue.sh: line 12:  6931 Segmentation fault         $PY scripts/eval.py --config "configs/dl/$cfg.yaml" --split "$split" --jobs 1 --resume "$@" --notes "exp/r2-z13 eval" > "logs/r2_z13/eval_${cfg}_${csv%.csv}.log" 2>&1
+FAIL gru_v8p2z13a gen_low (exit 139)
+skip gru_v8p2z13a validation (eval_validation.csv)
+skip gru_v8p2z13a val_remix (eval_val_remix.csv)
+skip gru_v8p2z13a gen_unseen_test (eval_gen_unseen_test.csv)
+skip gru_v8p2z13a gen_unseen2_test (eval_gen_unseen2_test.csv)
+skip gru_v8p2z13a gen_unseen3_test (eval_gen_unseen3_test.csv)
+skip gru_v8p2z13a gen_multi_test (eval_gen_multi_test.csv)
+[23:57:41] free 4024 MB
+[23:57:41] eval gru_v8p2z13a gen_low 
+scripts/gen/run_r2_z13_queue.sh: line 12:  6945 Segmentation fault         $PY scripts/eval.py --config "configs/dl/$cfg.yaml" --split "$split" --jobs 1 --resume "$@" --notes "exp/r2-z13 eval" > "logs/r2_z13/eval_${cfg}_${csv%.csv}.log" 2>&1
+FAIL gru_v8p2z13a gen_low (exit 139)
+attempt 1 rc 1
+skip gru_v8p2z13a validation (eval_validation.csv)
+skip gru_v8p2z13a val_remix (eval_val_remix.csv)
+skip gru_v8p2z13a gen_unseen_test (eval_gen_unseen_test.csv)
+skip gru_v8p2z13a gen_unseen2_test (eval_gen_unseen2_test.csv)
+skip gru_v8p2z13a gen_unseen3_test (eval_gen_unseen3_test.csv)
+skip gru_v8p2z13a gen_multi_test (eval_gen_multi_test.csv)
+[23:57:52] free 4105 MB
+[23:57:52] eval gru_v8p2z13a gen_low 
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+             low 328       0     2.3348    0.8285      1.2363 -18.6854 0.7108  0.0085        7.5085
+[00:00:21] free 4350 MB
+[00:00:21] eval gru_v8p2z13a validation --input-gain-db -30
+            hard 24       0     3.9021    0.3562      2.3704 -19.8342 0.9113 -0.3942       -0.6731
+        moderate 41       0     3.7781    0.4045      2.2619 -14.8414 0.9042 -0.1126       -0.3911
+(probe run: not appended to results/experiments.csv)
+[00:01:50] free 4320 MB
+[00:01:50] eval gru_v8p2z13a validation --input-gain-db -20
+            hard 24       0     3.9021    0.3562      2.3704 -19.8342 0.9113 -0.3942       -1.3067
+        moderate 41       0     3.7781    0.4045      2.2619 -14.8414 0.9042 -0.1126       -1.0212
+(probe run: not appended to results/experiments.csv)
+[00:03:40] free 3825 MB
+[00:03:40] eval gru_v8p2z13a validation --input-gain-db -10
+            hard 24       0     3.9021    0.3562      2.3704 -19.8342 0.9113 -0.3942       -3.6471
+        moderate 41       0     3.7781    0.4045      2.2619 -14.8414 0.9042 -0.1126       -3.3068
+(probe run: not appended to results/experiments.csv)
+[00:05:26] free 3683 MB
+[00:05:26] eval gru_v8p2z13a validation --input-gain-db 0
+            hard 24       0     3.9021    0.3562      2.3704 -19.8342 0.9113 -0.3942      -13.7275
+        moderate 41       0     3.7781    0.4045      2.2619 -14.8414 0.9042 -0.1126      -10.9662
+(probe run: not appended to results/experiments.csv)
+[00:07:04] free 3709 MB
+[00:07:04] eval gru_v8p2z13b validation 
+            easy 99       0     3.6209    0.5766      2.3097 -16.4950 0.8903 -0.1153       -8.3476
+            hard 24       0     3.8838    0.3771      2.3521 -19.8924 0.9098 -0.3586      -13.6919
+        moderate 41       0     3.7738    0.3897      2.2576 -15.6987 0.9025 -0.0478      -10.9014
+[00:08:32] free 3671 MB
+[00:08:32] eval gru_v8p2z13b val_remix 
+            easy 198       0     3.5682    0.6951      2.2359 -17.7475 0.8810 -0.1129       -7.7644
+            hard  48       0     3.5831    0.7102      2.2593 -17.4124 0.8778 -0.3035       -7.4910
+        moderate  82       0     3.4697    0.5780      2.0139 -17.4093 0.8679 -0.0161       -7.3332
+[00:11:21] free 3726 MB
+[00:11:21] eval gru_v8p2z13b gen_unseen_test 
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+          unseen 328       0     3.3299    0.7816      1.9103 -18.3518 0.8552 -0.1380       -2.6380
+[00:14:15] free 3765 MB
+[00:14:15] eval gru_v8p2z13b gen_unseen2_test 
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+         unseen2 328       0     2.9585    0.7684      1.7628 -17.0458 0.8002  0.0279       -2.4721
+[00:17:11] free 3799 MB
+[00:17:11] eval gru_v8p2z13b gen_unseen3_test 
