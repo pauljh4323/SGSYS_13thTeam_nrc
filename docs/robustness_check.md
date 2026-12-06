@@ -53,7 +53,12 @@ subprocess, checked for name, fs, channels, frame count, subtype, finite samples
 | non-WAV file `notes.txt` | PASS (not in output) | PASS |
 | nothing extra in output/ | PASS | PASS |
 
-No case crashed the run (per-file try/except with copy-through). Logs:
+No case crashed the run (per-file try/except with copy-through).
+
+Subfolders are kept as is (team decision 2026-12-06): `input/sub/x.wav` -> `output/sub/x.wav` (same relative
+path). The TA input has always been flat (all files directly in `input/`), so this case does not arise in
+practice; flattening into `output/` could make two inputs with the same name in different folders collide
+(one output silently overwriting the other), which would break the one-output-per-input rule. Logs:
 `logs/robust_check_sub20261203.log`, `logs/robust_check_fix_r2_robust.log`.
 
 The only failure is the output subtype: main.py always wrote 16-bit PCM. Sample rate, channels, length and
@@ -74,6 +79,11 @@ All challenge data so far is 16-bit PCM.
 - Bit-identity: fix/r2-robust main.py on the 164 validation files (torch 2.15.0+cpu venv from the fresh
   clone): **164/164 outputs byte-identical** to the submitted sub-20261203 outputs. Robustness set: every
   output byte-identical except int24 / float32 / uint8 (now in their own subtype).
+
+Merged into r2-prep with `--no-ff` (2026-12-06), together with the README fix (activate commands for cmd /
+PowerShell / Git Bash; outputs keep the input's sample rate, channels, length and WAV subtype) in README.md and
+scripts/submission_README.tmpl.md. r2-ready is not moved and the submission repo is not re-exported; that
+happens with the next submission. r2-prep was then merged into exp/r2-z13 so the z13 eval uses this main.py.
 
 The team decides whether to re-export and resubmit (scripts/export_submission.py from a tag on r2-prep after
 merging fix/r2-robust). The fix changes no validation/hidden-format output, so it does not affect the score
