@@ -99,3 +99,37 @@ def shape_eq(rng: np.random.Generator, z: np.ndarray) -> np.ndarray:
     z = np.asarray(z, np.float64)
     g = 10 ** (eq_curve_db(rng, np.fft.rfftfreq(z.size, 1 / SR)) / 20)
     return np.fft.irfft(np.fft.rfft(z) * g, z.size)
+
+
+# ---------------------------------------------------------------- B1 stationary coloured noise (exp/r2-z13, gru_v8p2z13a/b)
+STAT_COLOURS = {"blue": -1.0, "white": 0.0, "pink": 1.0, "brown": 2.0}
+STAT_BETA = (-1.0, 2.0)
+STAT_MOD_DB = 3.0
+STAT_MOD_HZ = (0.2, 2.0)
+STAT_F_LO = 50.0
+
+
+def coloured_psd_noise(rng: np.random.Generator, n: int, beta: float) -> np.ndarray:
+    """Gaussian noise with power spectrum ~ 1/f^beta (flat below STAT_F_LO), unit RMS."""
+    f = np.maximum(np.fft.rfftfreq(n, 1 / SR), STAT_F_LO)
+    z = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * f ** (-beta / 2), n)
+    return z / (np.sqrt(np.mean(z ** 2)) + 1e-12)
+
+
+def slow_gain(rng: np.random.Generator, n: int, depth_db: float, rate_hz: float) -> np.ndarray:
+    """Linear gain 10^(depth_db sin(2 pi rate t + phi) / 20): slowly time-varying within +-depth_db."""
+    t = np.arange(n) / SR
+    return 10 ** (depth_db * np.sin(2 * np.pi * rate_hz * t + rng.uniform(0, 2 * np.pi)) / 20)
+
+
+def stationary_noise(rng: np.random.Generator, n: int) -> tuple[np.ndarray, dict]:
+    """B1: white / pink / brown / blue (p 0.5, one of the four uniformly) or a random tilt 1/f^beta, beta ~ U(-1, 2)
+    (p 0.5); then a slow gain depth ~ U(0, 3) dB at U(0.2, 2) Hz. Unit RMS before the gain. Returns (noise, params)."""
+    if rng.random() < 0.5:
+        colour = list(STAT_COLOURS)[int(rng.integers(len(STAT_COLOURS)))]
+        beta = STAT_COLOURS[colour]
+    else:
+        colour, beta = "tilt", float(rng.uniform(*STAT_BETA))
+    depth, rate = float(rng.uniform(0.0, STAT_MOD_DB)), float(rng.uniform(*STAT_MOD_HZ))
+    z = coloured_psd_noise(rng, n, beta) * slow_gain(rng, n, depth, rate)
+    return z, {"colour": colour, "beta": beta, "mod_db": depth, "mod_hz": rate}

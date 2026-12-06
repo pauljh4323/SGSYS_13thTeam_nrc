@@ -45,6 +45,11 @@ the batches equal the version without them). Inside each noise draw (first and s
   corpus: LibriSpeech speaker id / challenge "speakerNNN"), each at unit RMS, summed;
 - p_syn: synthetic noise nrc.data.synth.synth_noise (coloured, hum, beeps, sweeps, sirens, clicks; random parameters);
 - otherwise the draw above (external / challenge noise);
+- p_stat (B1, exp/r2-z13, gru_v8p2z13a/b; default 0 = off, no draws): per mixture, after the noise (and second noise)
+  is built, with probability p_stat a stationary coloured noise nrc.data.synth.stationary_noise (white / pink / brown /
+  blue or 1/f^beta with beta ~ U(-1, 2); slow gain +-U(0, 3) dB at U(0.2, 2) Hz) replaces the noise (probability
+  stat_p_replace) or is added to it at U(stat_add_rel_db) dB relative to it; the mixture SNR is then U(stat_snr_db)
+  instead of U(snr_db).
 - p_shape: noise spectral-shape randomisation nrc.data.synth.shape_eq (3-6 band smooth random EQ within +-12 dB),
   applied to every non-babble noise with this probability.
 One uniform picks babble / synthetic / the original draw when p_babble + p_syn > 0; then one uniform for p_shape when
@@ -61,7 +66,7 @@ import pandas as pd
 from scipy.signal import firwin, kaiserord, resample_poly, sosfilt
 
 from ..io import read_row
-from .synth import shape_eq, synth_noise
+from .synth import shape_eq, stationary_noise, synth_noise
 
 RMS_EPS = 1e-6   # = nrc.methods.gru_mask.RMS_EPS (rms_norm denominator floor)
 SPEED_DEN = 200   # speed factor resolution 1/200: 41 factors in [0.9, 1.1] (40 cached filters, ~7 MB),
@@ -279,7 +284,8 @@ class RemixData:
 
     # ------------------------------------------------------------------ ext_mix (exp/r2-ext, gru_v8p2z6a/b)
     EXT_KEYS = ("package", "pool", "p_libri", "p_ext_noise", "snr_db", "p_second", "second_rel_db", "crop_tries",
-                "crop_min_rel_rms", "corpora", "p_syn", "p_shape", "p_babble")
+                "crop_min_rel_rms", "corpora", "p_syn", "p_shape", "p_babble", "p_stat", "stat_p_replace",
+                "stat_snr_db", "stat_add_rel_db")
 
     def _init_ext(self, cfg: dict, p_dm: float) -> None:
         unknown = set(cfg) - set(self.EXT_KEYS)
@@ -301,6 +307,9 @@ class RemixData:
         self.ext_crop_tries, self.ext_crop_rel = int(cfg.get("crop_tries", 5)), float(cfg.get("crop_min_rel_rms", 0.1))
         self.ext_p_syn, self.ext_p_shape = float(cfg.get("p_syn", 0.0)), float(cfg.get("p_shape", 0.0))
         self.ext_p_babble = float(cfg.get("p_babble", 0.0))
+        self.ext_p_stat, self.ext_stat_p_replace = float(cfg.get("p_stat", 0.0)), float(cfg.get("stat_p_replace", 0.5))
+        self.ext_stat_snr_db = tuple(cfg.get("stat_snr_db", (-5.0, 15.0)))
+        self.ext_stat_rel_db = tuple(cfg.get("stat_add_rel_db", (-10.0, 0.0)))
         if self.ext_p_syn + self.ext_p_babble > 1.0:
             raise ValueError(f"ext_mix p_syn + p_babble must be <= 1, got {self.ext_p_syn} + {self.ext_p_babble}")
         self.ext_libri_spk = (np.array([str(r.get("speaker", k)) for k, r in enumerate(pool.clean.rows)])
@@ -308,10 +317,12 @@ class RemixData:
         self.last_babble = None  # tests: [(source, speaker), ...] of the last babble draw
         for name, p in (("p_libri", self.ext_p_libri), ("p_ext_noise", self.ext_p_noise),
                         ("p_second", self.ext_p_second), ("p_syn", self.ext_p_syn), ("p_shape", self.ext_p_shape),
-                        ("p_babble", self.ext_p_babble)):
+                        ("p_babble", self.ext_p_babble), ("p_stat", self.ext_p_stat),
+                        ("stat_p_replace", self.ext_stat_p_replace)):
             if not 0.0 <= p <= 1.0:
                 raise ValueError(f"ext_mix {name} must be in [0, 1], got {p}")
-        for name, r in (("snr_db", self.ext_snr_db), ("second_rel_db", self.ext_rel_db)):
+        for name, r in (("snr_db", self.ext_snr_db), ("second_rel_db", self.ext_rel_db),
+                        ("stat_snr_db", self.ext_stat_snr_db), ("stat_add_rel_db", self.ext_stat_rel_db)):
             if len(r) != 2 or r[0] > r[1]:
                 raise ValueError(f"ext_mix {name} must be (lo, hi) with lo <= hi, got {r}")
 
@@ -419,11 +430,22 @@ class RemixData:
             m2, n2 = self._ext_noise(rng, i, n1, tgt)
             rel = rng.uniform(*self.ext_rel_db)
             n = n + m2 * np.sqrt(float(np.mean(n ** 2)) / float(np.mean(m2 ** 2)) * 10 ** (rel / 10))
-        snr = rng.uniform(*self.ext_snr_db)
+        stat = None
+        if self.ext_p_stat > 0 and rng.random() < self.ext_p_stat:  # B1 (no draw when p_stat is 0: z11a stream kept)
+            z, stat = stationary_noise(rng, self.length)
+            if rng.random() < self.ext_stat_p_replace:
+                n, stat["mode"] = z, "replace"
+            else:
+                srel = rng.uniform(*self.ext_stat_rel_db)
+                n = n + z * np.sqrt(float(np.mean(n ** 2)) / float(np.mean(z ** 2)) * 10 ** (srel / 10))
+                stat.update(mode="add", rel_db=srel)
+            snr = rng.uniform(*self.ext_stat_snr_db)
+        else:
+            snr = rng.uniform(*self.ext_snr_db)
         pc, pn = float(np.mean(c ** 2)), float(np.mean(n ** 2))
         scale = np.sqrt(pc / (pn * 10 ** (snr / 10))) if pn > 0 and pc > 0 else 1.0
         if info is not None:
-            info.update(clean_src=src, noise=n1, noise2=n2, rel_db=rel, snr_db=snr, target_speaker=tgt)
+            info.update(clean_src=src, noise=n1, noise2=n2, rel_db=rel, snr_db=snr, target_speaker=tgt, stat=stat)
         return self._peak_guard(c, c + n * scale)
 
     def _remix_sample(self, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
