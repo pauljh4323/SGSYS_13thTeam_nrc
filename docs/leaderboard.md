@@ -18,20 +18,43 @@ Metric: PESQ-WB (pesq==0.0.4, 16 kHz) on the hidden test set.
 Hidden test (per the sheet, round 2): 483 files whose noise sources do not overlap train/validation; the TA may
 replace the set if its noise diversity turns out to be low.
 
-## Our status (as of 2026-12-07 14:37 KST)
+## Our status (as of 2026-12-07 15:00 KST)
 
 | item | value |
 |---|---|
 | round-1 final | sub-20261116 = dsp-v7 (dsp_k), hidden PESQ 2.0334, rank 12 |
 | round-2 board entry | sub-20261203 = gru_v8p2z11a + rms_norm, hidden PESQ 3.2910 |
-| round-2 rank | 1st (2026-12-07 14:37 KST) |
+| round-2 rank | 1st of 15 ranked teams (16 listed; 11조 no submission) |
+| gap to #2 | +0.0945 PESQ (3.2910 vs 2조 3.1965) |
 | previous entry | sub-20261129 = gru_v8p2zw80 + rms_norm, hidden PESQ 3.0931 (2nd of 11 on 2026-12-01) |
-| other teams | not recorded in the 2026-12-07 snapshot (only our row and rank) |
 
 Hidden-score predictor: the hidden noise is all unseen, and G_unseen_test is the closest of our held-out sets to the
 hidden score (see "Calibration").
 
 ## Snapshots
+
+### 2026-12-07 15:00 KST
+
+Round 2
+
+| rank | team | PESQ |
+|---|---|---|
+| 1 | 13조 (us; sub-20261203 = gru_v8p2z11a + rms_norm; 2 submissions) | 3.2910 |
+| 2 | 2조 | 3.1965 |
+| 3 | 7조 | 3.1501 |
+| 4 | 16조 | 3.0643 |
+| 5 | 12조 | 3.0530 |
+| 6 | 8조 | 2.9132 |
+| 7 | 10조 | 2.9092 |
+| 8 | 1조 (new) | 2.8414 |
+| 9 | 14조 | 2.8208 |
+| 10 | 6조 | 2.8190 |
+| 11 | 3조 | 2.7689 |
+| 11 | 5조 | 2.7689 |
+| 13 | 4조 | 2.3521 |
+| 14 | 15조 | 2.0018 |
+| 15 | 9조 | 1.7141 |
+| - | 11조 | no submission |
 
 ### 2026-12-07 14:37 KST
 
