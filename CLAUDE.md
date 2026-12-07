@@ -18,6 +18,7 @@ Current round-2 candidate (r2-prep): gru_v8p2z11a (z10a + synthetic noise + nois
 - Hidden-test noise is all unseen (no overlap with train/validation), so G_unseen_test is the main predictor of the hidden score (calibration in docs/leaderboard.md).
 - Submission repo = github.com/pauljh4323/sig_NalS_ANd_sYS_tem-team13-NoiseRC, built only via scripts/export_submission.py from a tag on r2-prep (mapping in docs/submissions.md); never edit it by hand.
 - Standings live only in docs/leaderboard.md (newest snapshot first); never copy leaderboard numbers elsewhere.
+- Exception: the submission README version line may quote the confirmed hidden score of the exported model.
 ## Hard rules
 - No ML/DL in the submitted algorithm. Grid-searched parameters and rule-based input-adaptive parameters are allowed.
 - Clean audio for evaluation only. Output keeps sample rate, channel count, sample count, filename. No absolute paths.
