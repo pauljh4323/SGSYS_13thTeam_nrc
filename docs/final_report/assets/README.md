@@ -25,4 +25,3 @@ eval.py 파일별 CSV (`results/perfile/<config>/<split>.csv`, `outputs/`에서 
 
 ## 채우지 못한 값
 - T1 조교 예시 모델: SNR별 PESQ 없음 (공지에 전체 평균만 있음)
-- 숨겨진 테스트 점수 대기: gru_v8p2z11a (sub-20261203)

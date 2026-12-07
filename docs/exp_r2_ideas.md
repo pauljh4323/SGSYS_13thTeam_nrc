@@ -61,6 +61,10 @@ Paired zw80 − MossFormerGAN on G_unseen3_test: +0.438 (z 22.3). MossFormerGAN 
   roughly 0.6–0.75 × the set delta, not as a fixed offset.
 - G_unseen_test (zw80 offset −0.080) stays the closest absolute predictor for our own models; it could not be checked
   with MossFormerGAN (likely in its training data).
+- **Update 2026-12-07 (third point, z11a hidden 3.2910):** see the three-point table in docs/leaderboard.md
+  ("Calibration"). Within our family (zw80 → z11a) the hidden gain was ~1.65 × the G_unseen3_test gain; across families
+  (MossFormerGAN → zw80) ~0.74 ×. The 0.74 × used by the round-2 rules is therefore a conservative estimate for GRU-family
+  changes.
 
 ## A4: high-frequency shelf on z11a outputs (inference only)
 

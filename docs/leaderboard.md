@@ -18,20 +18,28 @@ Metric: PESQ-WB (pesq==0.0.4, 16 kHz) on the hidden test set.
 Hidden test (per the sheet, round 2): 483 files whose noise sources do not overlap train/validation; the TA may
 replace the set if its noise diversity turns out to be low.
 
-## Our status (as of 2026-12-04; round-2 rows as of 2026-12-01 23:27 KST)
+## Our status (as of 2026-12-07 14:37 KST)
 
 | item | value |
 |---|---|
 | round-1 final | sub-20261116 = dsp-v7 (dsp_k), hidden PESQ 2.0334, rank 12 |
-| round-2 board entry | sub-20261129 = gru_v8p2zw80 + rms_norm, hidden PESQ 3.0931 |
-| round-2 rank | 2nd of 11 teams |
-| gap to #1 | -0.0570 PESQ (3.0931 vs 7조 3.1501) |
-| lead over #3 | +0.0288 PESQ (3.0931 vs 16조 3.0643) |
+| round-2 board entry | sub-20261203 = gru_v8p2z11a + rms_norm, hidden PESQ 3.2910 |
+| round-2 rank | 1st (2026-12-07 14:37 KST) |
+| previous entry | sub-20261129 = gru_v8p2zw80 + rms_norm, hidden PESQ 3.0931 (2nd of 11 on 2026-12-01) |
+| other teams | not recorded in the 2026-12-07 snapshot (only our row and rank) |
 
 Hidden-score predictor: the hidden noise is all unseen, and G_unseen_test is the closest of our held-out sets to the
 hidden score (see "Calibration").
 
 ## Snapshots
+
+### 2026-12-07 14:37 KST
+
+Round 2. Only our own row and rank were recorded.
+
+| rank | team | PESQ |
+|---|---|---|
+| 1 | 13조 (us; sub-20261203 = gru_v8p2z11a + rms_norm) | 3.2910 |
 
 ### 2026-12-01 23:27 KST
 
@@ -89,6 +97,7 @@ Our own submissions (fill in after each confirmed submission):
 |---|---|---|---|---|
 | sub-20261116 = dsp_k (dsp-v7, round 1) | 2026-11-16 | 1.9884 | 2.0334 | +0.0450 |
 | sub-20261129 = gru_v8p2zw80 + rms_norm | 2026-11-29 | 3.6393 | 3.0931 | -0.5462 |
+| sub-20261203 = gru_v8p2z11a + rms_norm | 2026-12-03 | 3.6893 | 3.2910 | -0.3983 |
 
 Round 2, gru_v8p2zw80 hidden 3.0931 vs our held-out sets (results/experiments.csv, exp/r2-ext d1dc567 rows and the
 r2-prep 77001ec main.py row):
@@ -120,6 +129,28 @@ The offsets are not shared: the zw80 - MossFormerGAN gap is 0.324 on the hidden 
 0.504 on validation, so both sets overstate gaps between models (G_unseen3_test less so). Not measured for
 MossFormerGAN: G_unseen_test, G_unseen2_test, G_multi_test (DEMAND / freesound-derived noise, likely or possibly in
 its training data).
+
+Three-point calibration (added 2026-12-07 with the z11a hidden score). Set scores: results/experiments.csv
+(z11a: validation and G_unseen_test exp/r2-aug b11e334, G_unseen3_test exp/r2-final c35637c; zw80 and MossFormerGAN
+as above). Offset = hidden - set.
+
+| model (submission) | validation | G_unseen_test | G_unseen3_test | hidden | offset validation | offset G_unseen_test | offset G_unseen3_test |
+|---|---|---|---|---|---|---|---|
+| MossFormerGAN_SE_16K (3조 / 5조 entry) | 3.1351 | not measured | 2.3065 | 2.7689 | -0.3662 | - | +0.4624 |
+| gru_v8p2zw80 (sub-20261129) | 3.6393 | 3.1729 | 2.7442 | 3.0931 | -0.5462 | -0.0798 | +0.3489 |
+| gru_v8p2z11a (sub-20261203) | 3.6893 | 3.3283 | 2.8637 | 3.2910 | -0.3983 | -0.0373 | +0.4273 |
+
+Hidden gain / set gain (two-point ratios):
+
+| pair | hidden delta | G_unseen3_test delta | ratio (G_unseen3_test) | G_unseen_test delta | ratio (G_unseen_test) | validation delta | ratio (validation) |
+|---|---|---|---|---|---|---|---|
+| zw80 -> z11a (same model family) | +0.1979 | +0.1195 | **1.66** | +0.1554 | 1.27 | +0.0500 | 3.96 |
+| MossFormerGAN -> zw80 (across families) | +0.3242 | +0.4377 | **0.74** | - | - | +0.5042 | 0.64 |
+
+Within our model family the hidden gain was about 1.65x the G_unseen3_test gain (and 1.27x the G_unseen_test gain),
+while across families it shrank to about 0.74x. Each ratio rests on one pair of submissions, so 0.74x (the rule's
+"expected hidden effect") is a conservative estimate for a change inside our GRU family; G_unseen_test stays the closest
+absolute predictor (offset -0.08 for zw80, -0.04 for z11a).
 
 ## Notes
 
