@@ -56,3 +56,17 @@ diagnostic only and nothing of theirs goes into our code or weights.
   outputs (corr ≥ 0.995) before the cache is built. ZipEnhancer runs in its own venv (modelscope 1.20.1, torch 2.5.1).
 - Eval: scripts/gen/r2_post_infer.py (z11a in-process + post-filter; P2 uses cached ext outputs), eval.py --pred-dir,
   scripts/gen/r2_post_paired.py (gate).
+
+## P0 (diagnostic only): team 10's post-filters on z11a (logs/r2_post/p0.txt)
+Their nets (v2 / v2aug: 6 input channels, v3: 7) got the LS-projected z11a output in every model slot and as the
+ensemble, as in their `combine()`. Scored with eval.py --pred-dir (16-bit). Rows at 8ce52ea-dirty: docs-only working-tree
+changes, code = 8ce52ea.
+
+| set (z11a) | v2 | v2aug | v3 | all (their combine) |
+|---|---|---|---|---|
+| G_unseen3_dev (2.7362) | 1.7564, −0.980 ± 0.032 | 1.9674, −0.769 ± 0.027 | 1.5947, −1.142 ± 0.034 | 1.8206, −0.916 ± 0.030 |
+| validation (3.6893) | 2.1782, −1.511 ± 0.041 | 2.2889, −1.400 ± 0.038 | 2.0152, −1.674 ± 0.042 | 2.2126, −1.477 ± 0.040 |
+
+All |z| > 28; at most 3.4 % of files improve. Their post-nets are tied to their 5-model ensemble input (in-phase
+DNS-model outputs). On z11a's phase-decorrelated output they remove speech. This says nothing about whether a
+post-filter trained on z11a's own output can help, and that is P1's question.
