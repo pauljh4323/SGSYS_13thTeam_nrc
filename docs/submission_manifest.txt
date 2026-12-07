@@ -1,13 +1,13 @@
 # Submission repo MANIFEST (scripts/export_submission.py; not exported)
 source_tag: r2-ready
-source_commit: 951267d2857414272a95b39cd55d25a6548e95a8
+source_commit: 9221f7b71045f0e48a1269223b385cd87bda9d6a
 source_branch: r2-prep
-exporter_commit: 951267d2857414272a95b39cd55d25a6548e95a8
-exported_utc: 2026-12-07T06:06:58Z
-files: 13  total_bytes: 36863864
+exporter_commit: 9221f7b71045f0e48a1269223b385cd87bda9d6a
+exported_utc: 2026-12-07T09:18:32Z
+files: 13  total_bytes: 36863859
 # sha256  bytes  path
 2a99d4e17243d1fd623430eef5485a046e6c7bd8521789a2756def3027562b1a         28  .gitignore
-8d6fe56e7f07b2ae109ad749444b29d58bccc2a67a8b207675e8012f7d8ee7d2       3699  README.md
+40a19b79090c9f50329abbdd1820ed0270be49713e37ee01a4feca6b4df982f3       3694  README.md
 9be731e60031ed466f7ddce78abaa2a7c19ab4ed402ae34a1c0255d9b4948e00        483  configs/submission.yaml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855          0  input/.gitkeep
 2c111b043e87e9634a6ca305a26a2a8973e4938d8984663d498a36309f357cb7       5418  main.py
