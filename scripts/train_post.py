@@ -109,6 +109,7 @@ def main(argv=None) -> int:
     ap.add_argument("--n-chunks", type=int, default=None, help="smoke: load only the first N chunks")
     ap.add_argument("--dev-subset", type=int, default=None, help="smoke: first N dev files")
     ap.add_argument("--pesq-jobs", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--batch-size", type=int, default=None, help="smoke: override train.batch_size")
     a = ap.parse_args(argv)
 
     import torch
@@ -142,7 +143,7 @@ def main(argv=None) -> int:
     opt = torch.optim.Adam(model.parameters(), lr=float(t["lr"]))
     loss_fn = pesq_loss(1.0, 16000).to(device)
     lam = float(t.get("lambda_mrstft", 0.0))
-    steps, bs, ev = int(t["steps"]), int(t["batch_size"]), int(t["eval_every"])
+    steps, bs, ev = int(t["steps"]), int(a.batch_size or t["batch_size"]), int(t["eval_every"])
     lr_min = float(t.get("lr_min", t["lr"]))
     step, best, bad = 0, -1.0, 0
     logp = ck / "train_log.csv"
@@ -154,12 +155,12 @@ def main(argv=None) -> int:
         rng.bit_generator.state = st["rng"]
         torch.set_rng_state(st["torch_rng"])
         print(f"resumed at step {step}, best gen_unseen3_dev {best:.4f}", flush=True)
-    elif logp.is_file():
+    elif logp.is_file() and not a.resume:
         raise SystemExit(f"{logp} exists: pass --resume or use a fresh --ckpt-dir")
     print(f"params {nparam}, steps {steps}, batch {bs}, lr {t['lr']} -> {lr_min}, lambda_mrstft {lam}", flush=True)
 
     pool = ProcessPoolExecutor(a.pesq_jobs)
-    if step == 0 and not logp.is_file():
+    if step == 0:  # fresh start (also --resume without last.pt: a crash before the first eval)
         base = {s: float(np.nanmean(np.array(list(pool.map(
             _pesq_item, zip([c.astype(np.float64) / 32768 for c in d["clean"]],
                             [z.astype(np.float64) / 32768 for z in d["z11a"]]), chunksize=8)))))

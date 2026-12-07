@@ -68,6 +68,18 @@ def load_mpsenet(repo: Path, device: str):
         def __init__(self, *a, **k):
             super().__init__(*a, **k)
             self.__dict__ = self
+    import importlib.util
+    import types
+    # MP-SENet's models/model.py and utils.py import joblib / matplotlib for training-time metrics and plots only;
+    # register inert stand-ins if they are not installed (nothing from them is called at inference)
+    for mod in ("joblib", "matplotlib", "matplotlib.pylab"):
+        if importlib.util.find_spec(mod.split(".")[0]) is None and mod not in sys.modules:
+            m = types.ModuleType(mod)
+            m.Parallel = m.delayed = None
+            m.use = lambda *a, **k: None
+            sys.modules[mod] = m
+    if "matplotlib" in sys.modules and not hasattr(sys.modules["matplotlib"], "pylab"):
+        sys.modules["matplotlib"].pylab = sys.modules.get("matplotlib.pylab")
     sys.path.insert(0, str(repo))
     from models.model import MPNet  # noqa: E402  (MP-SENet repo code, MIT)
     h = AttrDict(json.loads((repo / "best_ckpt" / "config.json").read_text()))
