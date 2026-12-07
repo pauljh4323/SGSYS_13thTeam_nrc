@@ -1,0 +1,5 @@
+# Pretrained reference MP-SENet best_ckpt/g_best_dns (DNS Challenge data; repo yxlu-0102/MP-SENet @ 89932cf, MIT), zero-shot,
+# exp/r2-combo C4; scored from outputs/ext_mpsenet_dns/<split> written by scripts/gen/ext_infer.py (env ext_mpsenet).
+# Use only with eval.py --pred-dir; placeholder method.
+method: noisy
+params: {}

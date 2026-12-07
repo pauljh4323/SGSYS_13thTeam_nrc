@@ -1,0 +1,6 @@
+[gen_dev] activity: corpus  status ; cochl   kept       541;         trimmed      3; tau     kept       323
+[gen_test] activity: corpus  status; cochl   kept      1106; tau     kept       707
+[gen_dev] usable files: {'cochl': 544, 'tau': 323}
+[gen_test] usable files: {'cochl': 1106, 'tau': 707}
+gen_unseen3_dev: 328 files, peak-guarded 62, max |SNR err| 0.0004 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'cochl': 164, 'tau': 164}
+gen_unseen3_test: 328 files, peak-guarded 61, max |SNR err| 0.0002 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'tau': 164, 'cochl': 164}

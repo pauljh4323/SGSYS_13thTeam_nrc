@@ -1,0 +1,17 @@
+query,query_kind,query_meta,match,match_corpus,ber,frames,offset
+cochl/Cafe/Cafe_user0510_15519089_005.wav,corpus,cochl,cochl/Restaurant/Restaurant_user0044_15441273_002.wav,cochl,0.1765,171,84
+cochl/CrowdedIndoor/CrowdedIndoor_user0234_14864901_004.wav,corpus,cochl,cochl/CrowdedIndoor/CrowdedIndoor_user0478_14881483_000.wav,cochl,0.1413,171,175
+cochl/CrowdedIndoor/CrowdedIndoor_user0478_14881478_002.wav,corpus,cochl,cochl/Restaurant/Restaurant_user0376_15325391_003.wav,cochl,0.1467,171,219
+cochl/CrowdedIndoor/CrowdedIndoor_user0478_14881483_000.wav,corpus,cochl,cochl/CrowdedIndoor/CrowdedIndoor_user0234_14864901_004.wav,cochl,0.1615,171,200
+cochl/CrowdedIndoor/CrowdedIndoor_user0478_14881483_000.wav,corpus,cochl,cochl/CrowdedIndoor/CrowdedIndoor_user0234_14864901_004.wav,cochl,0.1497,171,388
+cochl/Restaurant/Restaurant_user0044_15441273_002.wav,corpus,cochl,cochl/Cafe/Cafe_user0510_15519089_005.wav,cochl,0.1901,171,104
+cochl/Restaurant/Restaurant_user0044_15441273_002.wav,corpus,cochl,cochl/Cafe/Cafe_user0510_15519089_005.wav,cochl,0.2047,171,290
+cochl/Restaurant/Restaurant_user0376_15325391_003.wav,corpus,cochl,cochl/CrowdedIndoor/CrowdedIndoor_user0478_14881478_002.wav,cochl,0.1701,171,156
+cochl/Restaurant/Restaurant_user0509_14879661_000.wav,corpus,cochl,cochl/CrowdedIndoor/CrowdedIndoor_user0748_14879664_000.wav,cochl,0.1822,171,186
+cochl/Street/Street_user0050_14851764_004.wav,corpus,cochl,cochl/Street/Street_user0660_14838326_003.wav,cochl,0.2288,171,192
+cochl/Street/Street_user0728_14826557_004.wav,corpus,cochl,cochl/Street/Street_user0407_14828104_003.wav,cochl,0.2314,171,44
+cochl/SubwayStation/SubwayStation_user0044_15519156_000.wav,corpus,cochl,cochl/SubwayStation/SubwayStation_user0297_15519678_000.wav,cochl,0.1298,171,397
+cochl/SubwayStation/SubwayStation_user0297_15519678_000.wav,corpus,cochl,cochl/SubwayStation/SubwayStation_user0044_15519156_000.wav,cochl,0.1374,149,-22
+cochl/SubwayStation/SubwayStation_user0297_15519678_000.wav,corpus,cochl,cochl/SubwayStation/SubwayStation_user0044_15519156_000.wav,cochl,0.1391,171,166
+cochl/SubwayStation/SubwayStation_user0297_15519683_002.wav,corpus,cochl,cochl/SubwayStation/SubwayStation_user0510_15519095_000.wav,cochl,0.1941,171,102
+cochl/SubwayStation/SubwayStation_user0510_15519095_000.wav,corpus,cochl,cochl/SubwayStation/SubwayStation_user0297_15519683_002.wav,cochl,0.1784,148,461

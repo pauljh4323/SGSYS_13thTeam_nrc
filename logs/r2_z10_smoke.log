@@ -1,0 +1,24 @@
+=== gru_v8p2z10a
+selection sets: validation 3, gen_unseen_dev 3, gen_multi_dev 3, gen_unseen2_dev 3 (unweighted mean)
+ext pool D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z10: LibriSpeech 7415 utts / 223 speakers / 22.6 h; noise demand 12 files 1.00 h, esc50 1355 files 1.56 h, musan 620 files 3.53 h, wham 4842 files 14.01 h, us8k 4844 files 4.80 h, fsd50k 4546 files 11.32 h; p_libri 0.5, p_ext_noise 0.6, snr (-10, 20) dB, p_second 0.3 at (-10, 0) dB
+data: train 1296 x 48000 samples, val 3, train subset 3, load 41.4s, device cpu, pesq jobs 16
+data options: rms_norm_target 0.07913 (train + val/train64), gain augmentation off, dynamic mixing p_dm 0.0, clean aug: speed p 0.8 (0.8, 1.2), eq p 0.8 (low (150, 500) Hz, high (2000, 5000) Hz, gain (-12, 12) dB)
+init from gru_v8p2z9b.pt (epoch 106, pesq 3.168791559047815); 9,202,965 params; fresh optimizer
+loss = 0.2 cmag + 0.0 MR-STFT + 0.0 (-SI-SDR) + 0.32 PESQ; lr 5.0e-05 (constant); 300 epochs x 81 steps
+  step 1: loss 0.429225 (cmag 0.08386 mrstft nan sisdr nan pesq 1.28892) tpesq_mos 3.5145 dropped 0 [4.984s]
+epoch 1/300 step 1 loss 0.429225 l_pesq 1.288916 tpesq_mos 3.5145 train64 3.5166 val_pesq 3.5040 (gap 0.0126) val_snr 0.712 gu_dev 2.6042 gm_dev 3.0267 gu2_dev 2.6365 sel 2.9428 best 2.9428 (ep 1) [5.1s + val 6.4s, 5.110s/step]
+done: best selection (validation + gen_unseen_dev + gen_multi_dev + gen_unseen2_dev) PESQ 2.9428 at epoch 1; weights outputs\ckpt\smoke_z10a\best.pt
+exit 0
+=== gru_v8p2z10b
+selection sets: validation 3, gen_unseen_dev 3, gen_multi_dev 3, gen_unseen2_dev 3 (unweighted mean)
+ext pool D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z10: LibriSpeech 7415 utts / 223 speakers / 22.6 h; noise demand 12 files 1.00 h, esc50 1355 files 1.56 h, musan 620 files 3.53 h, wham 4842 files 14.01 h, us8k 4844 files 4.80 h, fsd50k 4546 files 11.32 h; p_libri 0.5, p_ext_noise 0.8, snr (-10, 20) dB, p_second 0.3 at (-10, 0) dB
+data: train 1296 x 48000 samples, val 3, train subset 3, load 3.0s, device cpu, pesq jobs 16
+data options: rms_norm_target 0.07913 (train + val/train64), gain augmentation off, dynamic mixing p_dm 0.0, clean aug: speed p 0.8 (0.8, 1.2), eq p 0.8 (low (150, 500) Hz, high (2000, 5000) Hz, gain (-12, 12) dB)
+init from gru_v8p2z9b.pt (epoch 106, pesq 3.168791559047815); 9,202,965 params; fresh optimizer
+loss = 0.2 cmag + 0.0 MR-STFT + 0.0 (-SI-SDR) + 0.32 PESQ; lr 5.0e-05 (constant); 300 epochs x 81 steps
+  step 1: loss 0.530134 (cmag 0.07285 mrstft nan sisdr nan pesq 1.61113) tpesq_mos 3.1114 dropped 0 [6.261s]
+epoch 1/300 step 1 loss 0.530134 l_pesq 1.611134 tpesq_mos 3.1114 train64 3.5005 val_pesq 3.4941 (gap 0.0064) val_snr 0.640 gu_dev 2.6150 gm_dev 3.0151 gu2_dev 2.6200 sel 2.9360 best 2.9360 (ep 1) [6.5s + val 6.1s, 6.456s/step]
+done: best selection (validation + gen_unseen_dev + gen_multi_dev + gen_unseen2_dev) PESQ 2.9360 at epoch 1; weights outputs\ckpt\smoke_z10b\best.pt
+exit 0
+outputs/ckpt/smoke_z10a/best.pt 35.12 MiB weights_only OK {'hidden': 512, 'mask_type': 'polar', 'polar_gain': True}
+outputs/ckpt/smoke_z10b/best.pt 35.12 MiB weights_only OK {'hidden': 512, 'mask_type': 'polar', 'polar_gain': True}

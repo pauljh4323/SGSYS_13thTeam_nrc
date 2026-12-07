@@ -1,0 +1,9 @@
+index: 33268 files {'demand': 17, 'esc50': 2000, 'musan': 930, 'wham': 6860, 'us8k': 7732, 'fsd50k': 6729, 'cochl': 5400, 'tau': 3600}
+index sub-fingerprints: 17466920 (1885 s)
+positive control: 33/40 new-file windows matched their own file (BER < 0.35)
+A challenge queries vs new files: 1460; matches 0; best BER min 0.443 / 1st pct 0.455 / median 0.488 (1946 s)
+B new-file window queries: 27000; matching windows 16; best BER 1st pct 0.455 / median 0.479 (2322 s)
+C freesound-id collisions (new-file rows): 0
+excluded new-corpus files: 16 {'cochl': 16}
+query_kind  query_meta  match_corpus
+corpus      cochl       cochl           16

@@ -5,6 +5,8 @@ Sources (mutually exclusive):
   --float        enhance in memory, score the unquantized float64 output (course notebook)
   --from-outputs score the 16-bit wavs written by scripts/enhance.py
   --pred-dir DIR score existing wavs in DIR, matched to the manifest by noisy filename
+  --from-perfile CSV  no audio: re-summarize an existing per-file CSV written by eval.py (same split, every manifest
+                 segment exactly once) and append the row at the current commit; the per-file CSV is not rewritten
 The method only ever sees the noisy waveform; clean audio is read afterwards for scoring.
 
 --shift-start F (robustness probe, in-memory sources only): circularly shift noisy AND clean by
@@ -15,6 +17,8 @@ go to logs/ only and are never appended to results/experiments.csv.
 
 --input-gain-db G (level probe, in-memory sources only): scale the noisy input by 10^(G/20) before
 enhancing; clean is unchanged. Probe results go to logs/ only, never to results/experiments.csv.
+With --pred-dir it only labels the run: the wavs in DIR must come from inputs scaled by the same gain (exp/r2-combo,
+scripts/gen/r2_combo.py probe-inputs); eval.py scales the noisy copy it uses for the input-PESQ/SNR columns.
 """
 from __future__ import annotations
 
@@ -41,7 +45,7 @@ _METHOD_CACHE = {}
 
 
 def _get_method(name, params):
-    key = (name, tuple(sorted(params.items())))
+    key = (name, repr(sorted(params.items())))  # repr: list params (gru_ens weights)
     if key not in _METHOD_CACHE:
         _METHOD_CACHE[key] = get_method(name, **params)
     return _METHOD_CACHE[key]
@@ -107,6 +111,8 @@ def main(argv=None) -> int:
                      help="score outputs/<config>/<split>/ wavs instead of enhancing in memory")
     src.add_argument("--pred-dir", default=None,
                      help="score existing wavs in DIR, matched by noisy filename")
+    src.add_argument("--from-perfile", default=None,
+                     help="re-summarize an existing per-file eval CSV (no enhancement, no scoring)")
     parser.add_argument("--notes", default="")
     parser.add_argument("--shift-start", type=float, default=0.0,
                         help="robustness probe: circular shift fraction (e.g. 0.4); "
@@ -114,7 +120,12 @@ def main(argv=None) -> int:
     parser.add_argument("--input-gain-db", type=float, default=None,
                         help="level probe: scale noisy by this gain (dB) before enhancement; "
                              "clean unchanged; logs only, not appended to results/experiments.csv")
+    parser.add_argument("--resume", action="store_true",
+                        help="--jobs 1 only: reuse rows already in the per-file partial CSV "
+                             "(eval_<split>..._partial.csv, written one row per file as it finishes)")
     args = parser.parse_args(argv)
+    if args.resume and args.jobs > 1:
+        parser.error("--resume needs --jobs 1")
     cfg = load_config(args.config)
     root = resolve_data_root(args.data_root)
     manifest = stratified_subset(load_manifest(root, args.split), args.subset)
@@ -122,12 +133,14 @@ def main(argv=None) -> int:
     get_method(cfg["method"], **cfg["params"])  # fail fast on bad config
     import pesq  # noqa: F401  # fail fast if PESQ is missing; never silently omit it
 
-    source = ("outputs" if args.from_outputs else "pred" if args.pred_dir
+    source = ("outputs" if args.from_outputs else "pred" if args.pred_dir else "perfile" if args.from_perfile
               else "memfloat" if args.float else "mem16")
+    if args.subset and source == "perfile":
+        parser.error("--from-perfile re-summarizes a full per-file CSV; --subset is not supported")
     if args.shift_start and source not in ("mem16", "memfloat"):
         parser.error("--shift-start needs in-memory enhancement (not --from-outputs/--pred-dir)")
-    if args.input_gain_db is not None and source not in ("mem16", "memfloat"):
-        parser.error("--input-gain-db needs in-memory enhancement (not --from-outputs/--pred-dir)")
+    if args.input_gain_db is not None and source not in ("mem16", "memfloat", "pred"):
+        parser.error("--input-gain-db needs in-memory enhancement or --pred-dir (not --from-outputs)")
     probe = bool(args.shift_start) or args.input_gain_db is not None  # any explicit gain, even 0
     pred_paths = {}
     if args.pred_dir:
@@ -148,24 +161,51 @@ def main(argv=None) -> int:
     tasks = [(root, row.to_dict(), cfg, args.split, source, pred_paths.get(row["noisy_path"]),
               args.shift_start, args.input_gain_db or 0.0)
              for _, row in manifest.iterrows()]
-    started = time.perf_counter()
-    if args.jobs > 1:
-        with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-            rows = list(pool.map(evaluate_row, tasks, chunksize=4))
-    else:
-        rows = [evaluate_row(t) for t in tasks]
-    elapsed = time.perf_counter() - started
-    detail = pd.DataFrame(rows)
-    if len(detail) != len(manifest):
-        raise RuntimeError("Not every manifest entry was evaluated.")
-
     out_dir = output_dir(cfg["name"], args.split).parent
     out_dir.mkdir(parents=True, exist_ok=True)
     tag = f"_sub{args.subset}" if args.subset else ""
     sfx = ("" if source == "mem16" else f"_{source}") + (
         f"_shift{args.shift_start:g}" if args.shift_start else "") + (
         f"_gain{args.input_gain_db:g}dB" if args.input_gain_db is not None else "")
-    detail.to_csv(out_dir / f"eval_{args.split}{tag}{sfx}.csv", index=False)
+    partial = out_dir / f"eval_{args.split}{tag}{sfx}_partial.csv"
+    started = time.perf_counter()
+    if source == "perfile":
+        perfile = Path(args.from_perfile).resolve()
+        rows = pd.read_csv(perfile).to_dict("records")
+        ids = [r["segment_id"] for r in rows]
+        want = manifest.segment_id.tolist()
+        if len(ids) != len(set(ids)) or set(ids) != set(want):
+            raise RuntimeError(f"{perfile}: segment_ids do not match the {args.split} manifest exactly once")
+        rows.sort(key=lambda r: want.index(r["segment_id"]))
+    elif args.jobs > 1:
+        with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+            rows = list(pool.map(evaluate_row, tasks, chunksize=4))
+    else:
+        done = {}
+        if args.resume and partial.is_file():
+            prev = pd.read_csv(partial, keep_default_na=False, na_values=[""])
+            done = {str(r["segment_id"]): r for r in prev.to_dict("records")}
+            print(f"resume: {len(done)} rows from {partial.name}")
+        elif partial.exists():
+            partial.unlink()
+        rows = []
+        for t in tasks:
+            sid = str(t[1]["segment_id"])
+            if sid in done:
+                r = done[sid]
+                r.update({c: t[1][c] for c in META_COLUMNS})  # keep manifest dtypes
+            else:
+                r = evaluate_row(t)
+                pd.DataFrame([r]).to_csv(partial, mode="a", header=not partial.exists(), index=False)
+            rows.append(r)
+    elapsed = time.perf_counter() - started
+    detail = pd.DataFrame(rows)
+    if len(detail) != len(manifest):
+        raise RuntimeError("Not every manifest entry was evaluated.")
+    if source != "perfile":
+        detail.to_csv(out_dir / f"eval_{args.split}{tag}{sfx}.csv", index=False)
+    if partial.exists():
+        partial.unlink()
 
     tables = {"overall": summarize(detail),
               "by target_snr_db": summarize(detail, "target_snr_db"),
@@ -173,7 +213,8 @@ def main(argv=None) -> int:
     n_failed = int(detail.pesq.isna().sum())
     n_clipped = int(detail.n_clipped.sum())
     label = {"mem16": "in-memory 16-bit", "memfloat": "in-memory float",
-             "outputs": "16-bit outputs", "pred": f"pred-dir {args.pred_dir}"}[source] + (
+             "outputs": "16-bit outputs", "pred": f"pred-dir {args.pred_dir}",
+             "perfile": f"per-file CSV {args.from_perfile} (not recomputed)"}[source] + (
         f" | PROBE shift-start {args.shift_start:g}" if args.shift_start else "") + (
         f" | PROBE input-gain {args.input_gain_db:g} dB" if args.input_gain_db is not None else "")
     header = (f"{cfg['name']} ({cfg['method']}) | {args.split} n={len(detail)} | {label} | "
@@ -201,6 +242,8 @@ def main(argv=None) -> int:
              f"snr={detail.snr_db.mean():.3f} stoi={detail.stoi.mean():.4f} "
              f"clipped={n_clipped} src={source}"
              + (f" subset={args.subset}" if args.subset else "")
+             + ("".join(f" pesq@{s:g}dB={v:.4f}" for s, v in by_snr.items()
+                        if s not in (0.0, 5.0, 10.0, 15.0)))  # gen_* sets: -10/-5 dB columns
              + (f" | {args.notes}" if args.notes else ""))
     record = [date.today().isoformat(), git_hash(), cfg["name"], cfg["method"],
               f"{detail.pesq.mean():.4f}",

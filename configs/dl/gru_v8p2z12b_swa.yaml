@@ -1,0 +1,75 @@
+# gru_v8p2z12b_swa: the SWA weights of the gru_v8p2z12b run (equal-weight mean at the end of epochs 90/120/150/180,
+# <ckpt-dir>/swa.pt). Same model and inference params as gru_v8p2z12b; the train section is that run's.
+# gru_v8p2z12b (exp/r2-final): continuation of the candidate gru_v8p2z11a with data and loss exactly as z11a (the six
+# z10 corpora only; runs from nrc_ext_z10 + the small dev folder nrc_dev_z12 (gen_unseen3_dev), so it need not wait for
+# nrc_ext_z12; nrc_ext_z12's z10 rows are identical, so both packages give the same batches) and a
+# different schedule: SGDR (cosine annealing with warm restarts, Loshchilov & Hutter 2017; 6 cycles of 30 epochs,
+# lr 5e-5 -> 1e-6, T_mult 1) + SWA (Izmailov et al. 2018) = equal-weight mean of the weights at the end of the last
+# 4 cycles (epochs 90 / 120 / 150 / 180). Outputs: best.pt (selection), swa.pt (SWA), last.pt; swa_eval.json scores swa.pt
+# on the selection sets. No early stop (all cycles are needed). GroupNorm model, so no BatchNorm statistics to
+# recompute. Selection = the same five sets as gru_v8p2z12a, so the two best.pt picks are comparable. Seed 20.
+method: gru_mask
+params:
+  weights: weights/gru_v8p2z12b_swa.pt  # <ckpt-dir>/swa.pt (SWA of the last 4 SGDR cycles)
+  device: cpu
+  level_norm: true
+  level_mode: rms_norm
+  target_rms: 0.079130
+
+model:            # = gru_v8p2z11a
+  n_fft: 512
+  hop: 128
+  hidden: 512
+  layers: 2
+  front_end: conv2d
+  conv_channels: 16
+  conv_norm: group
+  mask_type: polar                # M = m * g * exp(j phi), phi = pi tanh(w), zero-init head
+  polar_gain: true                # g = 1 + 0.5 tanh(v) in (0.5, 1.5), second zero-init head
+
+train:
+  seed: 20
+  init_from: weights/gru_v8p2z11a.pt    # current candidate (all keys match); fresh optimizer
+  epochs: 180                     # 6 cycles x 30 epochs
+  steps_per_epoch: 81             # = ceil(1296 / 16), as z6a
+  batch_size: 16
+  lr: 5.0e-5                      # Adam; overwritten every step by the schedule below
+  lr_schedule:
+    type: sgdr
+    cycle_epochs: 30              # 30 x 81 = 2430 steps per cycle
+    lr_max: 5.0e-5
+    lr_min: 1.0e-6
+  swa:
+    last_cycles: 4                # snapshots at the end of epochs 90, 120, 150, 180
+  grad_clip: 5.0
+  compress: 0.3
+  loss: cmag+mrstft+sisdr         # regression part (terms with weight 0 are skipped)
+  lambda_cmag: 0.2
+  lambda_mrstft: 0.0
+  lambda_sisdr: 0.0
+  lambda_pesq: 0.32
+  val_every: 2                    # validate every 2 epochs (the cycle ends 30, 60, ... are validated)
+  val_batch: 16
+  # patience_val_points: off (SWA needs every cycle)
+  select_sets: [validation, gen_unseen_dev, gen_multi_dev, gen_unseen2_dev, gen_unseen3_dev]  # as gru_v8p2z12a
+  rms_norm_target: 0.079130       # train-time rms_norm (= params.target_rms); gain augmentation off
+  ext_mix:
+    package: data_ext/pkg/nrc_ext_z10  # Colab: --ext-package /content/nrc_ext_z10 (notebooks/colab_train.ipynb)
+    p_libri: 0.5                  # clean: LibriSpeech subset (random 3 s crop) vs challenge train clean
+    p_ext_noise: 0.6              # noise: external train_pool (corpus uniform over the 6 z10 corpora) vs challenge noise
+    corpora: [demand, esc50, musan, wham, us8k, fsd50k]  # = z11a; the z12 corpora in the package are not drawn
+    snr_db: [-10, 20]             # SNR against the total noise
+    p_second: 0.3                 # probability of a second noise (different source)
+    second_rel_db: [-10, 0]       # second noise level relative to the first
+    p_syn: 0.15                   # synthetic noise source (as z11a)
+    p_shape: 0.5                  # noise spectral-shape randomisation (as z11a)
+  remix:
+    peak: 0.99                    # peak guard before rms_norm
+    p_dm: 0.0                     # ext_mix replaces dynamic mixing
+    # clean-side augmentation (= gru_v8p2z3e), applied to the clean before mixing; target = augmented clean
+    p_speed: 0.8
+    speed_range: [0.80, 1.20]
+    p_eq: 0.8
+    eq_low_hz: [150, 500]
+    eq_high_hz: [2000, 5000]
+    eq_gain_db: [-12, 12]

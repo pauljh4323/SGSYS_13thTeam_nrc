@@ -1,0 +1,5 @@
+# Pretrained reference MossFormerGAN_SE_16K (ClearerVoice-Studio, zero-shot, exp/r2-ideas A0; docs/exp_r2_ideas.md),
+# scored from outputs/ext_mossformergan/<split> written by scripts/gen/ext_infer.py in its own conda env (ext_cvs).
+# Use only with eval.py --pred-dir; placeholder method.
+method: noisy
+params: {}

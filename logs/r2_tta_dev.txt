@@ -1,0 +1,4 @@
+gru_v8p2z10a_tta2 | gen_unseen2_dev 2.8900 / -0.01 dB | gen_unseen_dev 3.1787 / -0.01 dB | gen_multi_dev 2.7438 / 0.06 dB | mean 2.9375 | enhance_s 0.375
+gru_v8p2z10a_tta4 | gen_unseen2_dev 2.8823 / -0.01 dB | gen_unseen_dev 3.1815 / -0.01 dB | gen_multi_dev 2.7484 / 0.05 dB | mean 2.9374 | enhance_s 0.531
+tta4 - tta2 paired: gen_unseen2_dev -0.0077 ± 0.0031 (z -2.5, n 328) | gen_unseen_dev +0.0028 ± 0.0035 (z +0.8, n 328) | gen_multi_dev +0.0046 ± 0.0088 (z +0.5, n 164)
+CHOSEN K = 2 (mean tta2 2.9375, tta4 2.9374)

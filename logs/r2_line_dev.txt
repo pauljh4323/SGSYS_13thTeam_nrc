@@ -1,0 +1,5 @@
+gru_v8p2z10a | gen_unseen2_dev 2.8850 | gen_unseen_dev 3.1761 | gen_multi_dev 2.7403 | mean 2.9338
+gru_v8p2z10a_lc_always | gen_unseen2_dev 2.4634 / 0.04 dB (-0.4216 ± 0.0189 (z -22.3, n 328)) | gen_unseen_dev 2.7860 / 0.04 dB (-0.3901 ± 0.0188 (z -20.7, n 328)) | gen_multi_dev 2.2209 / 0.09 dB (-0.5194 ± 0.0297 (z -17.5, n 164)) | mean 2.4901
+gru_v8p2z10a_lc_low02 | gen_unseen2_dev 2.5142 / -0.00 dB (-0.3708 ± 0.0189 (z -19.6, n 328)) | gen_unseen_dev 2.8605 / -0.01 dB (-0.3156 ± 0.0190 (z -16.6, n 328)) | gen_multi_dev 2.2212 / 0.07 dB (-0.5191 ± 0.0320 (z -16.2, n 164)) | mean 2.5320
+gru_v8p2z10a_lc_low05 | gen_unseen2_dev 2.4676 / 0.02 dB (-0.4174 ± 0.0193 (z -21.6, n 328)) | gen_unseen_dev 2.7776 / 0.02 dB (-0.3985 ± 0.0197 (z -20.3, n 328)) | gen_multi_dev 2.2227 / 0.08 dB (-0.5176 ± 0.0297 (z -17.4, n 164)) | mean 2.4893
+CHOSEN = lc_low02 {'lc_always': np.float64(2.4901), 'lc_low02': np.float64(2.532), 'lc_low05': np.float64(2.4893)}

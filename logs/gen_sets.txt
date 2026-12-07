@@ -1,0 +1,24 @@
+[gen_dev] activity: corpus  status ; demand  kept         2; esc50   kept       141;         trimmed     57; musan   kept        63;         silent       2;         trimmed     27
+[gen_test] activity: corpus  status ; demand  kept         3; esc50   kept       287;         trimmed    102; musan   kept       111;         silent       7;         trimmed     49
+[gen_dev] usable files: {'demand': 2, 'esc50': 198, 'musan': 90}
+[gen_test] usable files: {'demand': 3, 'esc50': 389, 'musan': 160}
+gen_unseen_dev: 328 files, peak-guarded 92, max |SNR err| 0.0003 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'demand': 110, 'esc50': 109, 'musan': 109}
+gen_unseen_test: 328 files, peak-guarded 73, max |SNR err| 0.0023 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'demand': 110, 'musan': 109, 'esc50': 109}
+gen_multi_dev: 164 files, peak-guarded 56, max |SNR err| 0.0000 dB; SNR {0.0: 164}; collection {'demand+musan': 55, 'demand+esc50': 55, 'esc50+musan': 54}
+gen_multi_test: 164 files, peak-guarded 52, max |SNR err| 0.0000 dB; SNR {0.0: 164}; collection {'demand+musan': 55, 'demand+esc50': 55, 'esc50+musan': 54}
+gen_low: 328 files, peak-guarded 200, max |SNR err| 0.0001 dB; SNR {-10.0: 164, -5.0: 164}; collection {'Nonspeech': 224, 'NOISEX-92': 104}
+[gen_dev] activity: corpus  status ; fsd50k  kept       290;         silent       8;         trimmed    191; us8k    kept       746;         silent       6;         trimmed     31; wham    kept       684
+[gen_test] activity: corpus  status ; fsd50k  kept        827;         silent       17;         trimmed     365; us8k    kept       1143;         silent       17;         trimmed      37; wham    kept       1334
+[gen_dev] usable files: {'wham': 684, 'us8k': 777, 'fsd50k': 481}
+[gen_test] usable files: {'wham': 1334, 'us8k': 1180, 'fsd50k': 1192}
+gen_unseen2_dev: 328 files, peak-guarded 89, max |SNR err| 0.0008 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'wham': 110, 'us8k': 109, 'fsd50k': 109}
+gen_unseen2_test: 328 files, peak-guarded 91, max |SNR err| 0.0002 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'wham': 110, 'us8k': 109, 'fsd50k': 109}
+v3_dev: 164 files; SNR {-10.0: 23, -5.0: 24, 0.0: 24, 5.0: 24, 10.0: 23, 15.0: 23, 20.0: 23}; category {'am_pink': 10, 'babble': 10, 'beeps': 10, 'brown': 11, 'clicks': 10, 'engine': 10, 'high_band': 10, 'hum': 10, 'low_band': 10, 'music_like': 10, 'pink': 11, 'rain': 10, 'siren': 10, 'speech_shaped': 10, 'violet': 11, 'white': 11}; max |SNR err| 0.0002 dB; peak-guarded 34
+v3_test: 328 files; SNR {-10.0: 46, -5.0: 47, 0.0: 47, 5.0: 47, 10.0: 47, 15.0: 47, 20.0: 47}; category {'am_pink': 20, 'babble': 20, 'beeps': 21, 'brown': 21, 'clicks': 20, 'engine': 20, 'high_band': 20, 'hum': 21, 'low_band': 21, 'music_like': 20, 'pink': 21, 'rain': 20, 'siren': 21, 'speech_shaped': 20, 'violet': 21, 'white': 21}; max |SNR err| 0.0002 dB; peak-guarded 72
+stress: 280 files; SNR {-15.0: 18, -10.0: 22, -5.0: 11, 0.0: 88, 5.0: 86, 10.0: 55}; category {'clipping': 40, 'quiet': 40, 'real_noise_tone': 40, 'short_noise': 40, 'telephone': 40, 'two_noises': 40, 'very_low_snr': 40}; max |SNR err| (float, 200 files) 0.0000 dB
+[gen_dev] activity: corpus  status ; cochl   kept       541;         trimmed      3; tau     kept       323
+[gen_test] activity: corpus  status; cochl   kept      1106; tau     kept       707
+[gen_dev] usable files: {'cochl': 544, 'tau': 323}
+[gen_test] usable files: {'cochl': 1106, 'tau': 707}
+gen_unseen3_dev: 328 files, peak-guarded 62, max |SNR err| 0.0004 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'cochl': 164, 'tau': 164}
+gen_unseen3_test: 328 files, peak-guarded 61, max |SNR err| 0.0002 dB; SNR {-5.0: 82, 0.0: 82, 5.0: 82, 10.0: 82}; collection {'tau': 164, 'cochl': 164}

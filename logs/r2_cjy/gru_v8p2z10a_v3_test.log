@@ -1,0 +1,19 @@
+gru_v8p2z10a (gru_mask) | v3_test n=328 | in-memory 16-bit | jobs=1 | 187.8s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+  all 328       0     3.0919    0.9513      1.7265 -18.2339 0.8229 -0.0385       -5.0842
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+      -10.0000 46       0     1.9302    0.7733      0.8605 -22.6511 0.6197  0.0046       10.0046
+       -5.0000 47       0     2.2937    0.8042      1.2253 -20.2948 0.7245 -0.0196        4.9804
+        0.0000 47       0     2.7215    0.6560      1.6245 -17.6197 0.8046 -0.0053       -0.0053
+        5.0000 47       0     3.1828    0.6110      1.9952 -15.9170 0.8547 -0.0223       -5.0223
+       10.0000 47       0     3.6032    0.4922      2.2402 -15.3079 0.8974  0.0031       -9.9969
+       15.0000 47       0     3.8504    0.3737      2.2113 -17.7660 0.9233 -0.1255      -15.1255
+       20.0000 47       0     4.0371    0.3150      1.9101 -18.1752 0.9318 -0.1037      -20.1037
+
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+              v3 328       0     3.0919    0.9513      1.7265 -18.2339 0.8229 -0.0385       -5.0842

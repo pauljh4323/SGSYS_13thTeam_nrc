@@ -1,0 +1,5 @@
+# Pretrained reference ZipEnhancer (ModelScope iic/speech_zipenhancer_ans_multiloss_16k_base, Apache-2.0; DNS 2020 data),
+# zero-shot, exp/r2-combo C4; scored from outputs/ext_zipenhancer/<split> written by scripts/gen/ext_infer.py (env ext_zip).
+# Use only with eval.py --pred-dir; placeholder method.
+method: noisy
+params: {}

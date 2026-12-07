@@ -1,0 +1,7 @@
+calls 2460, passes 5, files 492
+bad per pass: {0: 0, 1: 0, 2: 0, 3: 0, 4: 0}
+bad calls 0
+files with non-identical scores across passes: 0
+vs eval.py pesq: max |diff| 0.00e+00, n>1e-9: 0 of 492
+validation mean pesq (scan) 3.6819
+gen_low mean pesq (scan) 2.3085

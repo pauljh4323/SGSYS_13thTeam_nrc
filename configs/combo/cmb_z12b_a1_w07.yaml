@@ -1,0 +1,4 @@
+# exp/r2-combo (scripts/gen/r2_combo.py): A1 0.7 of gru_v8p2z11a (ours) and gru_v8p2z12b (LS-gain matched to ours)
+# Scored only with eval.py --pred-dir outputs/cmb_z12b_a1_w07/<split>; placeholder method.
+method: noisy
+params: {}

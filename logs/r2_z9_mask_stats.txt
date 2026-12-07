@@ -1,0 +1,20 @@
+##### gru_v8p2z9a validation
+    0 dB  n_bins    1449480  mean|phi|  26.98 deg  |phi|>10deg  71.56 %  (m>0.5 bins:  82.35 %)
+    5 dB  n_bins    3672016  mean|phi|  25.46 deg  |phi|>10deg  70.00 %  (m>0.5 bins:  64.26 %)
+   10 dB  n_bins    5314760  mean|phi|  25.72 deg  |phi|>10deg  70.20 %  (m>0.5 bins:  63.98 %)
+   15 dB  n_bins    5411392  mean|phi|  24.95 deg  |phi|>10deg  69.39 %  (m>0.5 bins:  62.17 %)
+     all  n_bins   15847648  mean|phi|  25.51 deg  |phi|>10deg  70.00 %  (m>0.5 bins:  63.76 %)
+##### gru_v8p2z9a gen_low
+  -10 dB  n_bins   15847648  mean|phi|  27.01 deg  |phi|>10deg  72.05 %  (m>0.5 bins:  60.55 %)
+   -5 dB  n_bins   15847648  mean|phi|  27.03 deg  |phi|>10deg  71.87 %  (m>0.5 bins:  61.13 %)
+     all  n_bins   31695296  mean|phi|  27.02 deg  |phi|>10deg  71.96 %  (m>0.5 bins:  60.88 %)
+##### gru_v8p2z9b validation
+    0 dB  n_bins    1449480  mean|phi|  42.55 deg  |phi|>10deg  84.91 %  (m>0.5 bins:  86.37 %)  m*g>1   0.32 %  mean m*g there 1.2199
+    5 dB  n_bins    3672016  mean|phi|  39.88 deg  |phi|>10deg  83.83 %  (m>0.5 bins:  75.72 %)  m*g>1   0.53 %  mean m*g there 1.1898
+   10 dB  n_bins    5314760  mean|phi|  40.21 deg  |phi|>10deg  83.99 %  (m>0.5 bins:  76.67 %)  m*g>1   0.69 %  mean m*g there 1.1784
+   15 dB  n_bins    5411392  mean|phi|  39.10 deg  |phi|>10deg  83.57 %  (m>0.5 bins:  74.14 %)  m*g>1   0.85 %  mean m*g there 1.1718
+     all  n_bins   15847648  mean|phi|  39.97 deg  |phi|>10deg  83.89 %  (m>0.5 bins:  75.68 %)  m*g>1   0.67 %  mean m*g there 1.1795
+##### gru_v8p2z9b gen_low
+  -10 dB  n_bins   15847648  mean|phi|  44.06 deg  |phi|>10deg  85.69 %  (m>0.5 bins:  72.46 %)  m*g>1   0.26 %  mean m*g there 1.1771
+   -5 dB  n_bins   15847648  mean|phi|  43.60 deg  |phi|>10deg  85.47 %  (m>0.5 bins:  73.01 %)  m*g>1   0.35 %  mean m*g there 1.1775
+     all  n_bins   31695296  mean|phi|  43.83 deg  |phi|>10deg  85.58 %  (m>0.5 bins:  72.77 %)  m*g>1   0.30 %  mean m*g there 1.1773

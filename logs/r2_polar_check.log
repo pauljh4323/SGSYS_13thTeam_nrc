@@ -1,0 +1,12 @@
+gru_v8p2z8w now vs pre-change code: max |diff| 0.000e+00 on 20 files
+gru_v8p2z9a: 8,939,540 params, 34.11 MiB, model_cfg {'n_fft': 512, 'hop': 128, 'hidden': 512, 'layers': 2, 'front_end': 'conv2d', 'mask_type': 'polar'}; zero-init heads ['out_phase.weight', 'out_phase.bias']; output vs gru_v8p2z8w max |diff| 0.000e+00 (PASS, tol 1e-06); output length 48000, peak 0.264
+  grad out_phase.weight: norm 4.907e-01 (ok)
+  grad out_phase.bias: norm 2.754e-02 (ok)
+  step loss 0.52668 (cmag 0.15793, pesq 1.54719; finite True, dropped 0); head max |param| after 1 Adam step: out_phase.weight 5.00e-05, out_phase.bias 5.00e-05
+gru_v8p2z9b: 9,202,965 params, 35.12 MiB, model_cfg {'n_fft': 512, 'hop': 128, 'hidden': 512, 'layers': 2, 'front_end': 'conv2d', 'mask_type': 'polar', 'polar_gain': True}; zero-init heads ['out_phase.weight', 'out_phase.bias', 'out_gain.weight', 'out_gain.bias']; output vs gru_v8p2z8w max |diff| 0.000e+00 (PASS, tol 1e-06); output length 48000, peak 0.264
+  grad out_phase.weight: norm 4.907e-01 (ok)
+  grad out_phase.bias: norm 2.754e-02 (ok)
+  grad out_gain.weight: norm 2.530e-01 (ok)
+  grad out_gain.bias: norm 1.452e-02 (ok)
+  step loss 0.52668 (cmag 0.15793, pesq 1.54719; finite True, dropped 0); head max |param| after 1 Adam step: out_phase.weight 5.00e-05, out_phase.bias 5.00e-05, out_gain.weight 5.00e-05, out_gain.bias 5.00e-05
+RESULT: PASS

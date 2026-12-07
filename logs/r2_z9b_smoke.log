@@ -1,0 +1,9 @@
+selection sets: validation 3, gen_unseen_dev 3, gen_multi_dev 3 (unweighted mean)
+ext pool D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z6: LibriSpeech 7415 utts / 223 speakers / 22.6 h; noise demand 12 files 1.00 h, esc50 1355 files 1.56 h, musan 620 files 3.53 h; p_libri 0.5, p_ext_noise 0.6, snr (-10, 20) dB, p_second 0.3 at (-10, 0) dB
+data: train 1296 x 48000 samples, val 3, train subset 3, load 3.3s, device cpu, pesq jobs 16
+data options: rms_norm_target 0.07913 (train + val/train64), gain augmentation off, dynamic mixing p_dm 0.0, clean aug: speed p 0.8 (0.8, 1.2), eq p 0.8 (low (150, 500) Hz, high (2000, 5000) Hz, gain (-12, 12) dB)
+init from gru_v8p2z8w.pt (epoch 72, pesq 3.1201647277770004); heads at zero init: ['out_phase.weight', 'out_phase.bias', 'out_gain.weight', 'out_gain.bias']; 9,202,965 params; fresh optimizer
+loss = 0.2 cmag + 0.0 MR-STFT + 0.0 (-SI-SDR) + 0.32 PESQ; lr 5.0e-05 (constant); 300 epochs x 81 steps
+  step 1: loss 0.416100 (cmag 0.08657 mrstft nan sisdr nan pesq 1.24621) tpesq_mos 3.5601 dropped 0 [3.648s]
+epoch 1/300 step 1 loss 0.416100 l_pesq 1.246206 tpesq_mos 3.5601 train64 3.5254 val_pesq 3.5028 (gap 0.0226) val_snr 1.475 gu_dev 2.7851 gm_dev 2.9325 sel 3.0735 best 3.0735 (ep 1) [3.9s + val 4.2s, 3.889s/step]
+done: best selection (validation + gen_unseen_dev + gen_multi_dev) PESQ 3.0735 at epoch 1; weights C:\TEMPFO~1\claude\7489c7b55ae4d1fe\954c4c19-c93b-4ffb-a4e2-7d3a793e4c1c\scratchpad\smoke_z9b\best.pt

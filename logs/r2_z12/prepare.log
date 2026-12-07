@@ -1,0 +1,2 @@
+cochl {'files': 5400, 'hours': 15.0, 'classes': ['Cafe', 'Restaurant', 'CrowdedIndoor', 'SubwayStation', 'Street'], 'hours_per_class': 3.0, 'resample': '44100 -> 16000 resample_poly(160, 441)'}
+tau {'files': 3600, 'hours': 10.0, 'scenes': ['airport', 'shopping_mall', 'metro_station', 'street_pedestrian', 'public_square'], 'device': 'a', 'hours_per_scene': 2.0, 'resample': '44100 -> 16000 resample_poly(160, 441)'}

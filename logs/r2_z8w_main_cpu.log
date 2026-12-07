@@ -1,0 +1,8 @@
+main.py: processed=20 failed=0 clipped_samples=0 total=21.6s -> C:\TempFolder\claude\7489c7b55ae4d1fe\24117b4d-5fd5-4482-ae00-5bb8e26707d5\scratchpad\out20
+
+real	0m31.289s
+user	0m0.031s
+sys	0m0.030s
+z8w_smoke.yaml: main.py: processed=20 failed=0 clipped_samples=0 total=20.8s 
+gru_v8p2z7w.yaml: main.py: processed=20 failed=0 clipped_samples=0 total=21.3s 
+z8w_smoke.yaml: main.py: processed=20 failed=0 clipped_samples=0 total=20.4s 
