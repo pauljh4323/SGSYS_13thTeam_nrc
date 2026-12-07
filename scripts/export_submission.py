@@ -118,6 +118,21 @@ def clear_target(target: Path) -> None:
             p.unlink()
 
 
+VERSION_ROW = "| 제출 버전 |"
+
+
+def render_readme(template: str, sub_tag: str, sub_commit: str) -> str:
+    """Fill the README template. The 제출 버전 row must exist once and carry both {{SUB_TAG}} and {{SUB_COMMIT}},
+    so --sub-tag / --sub-commit always control it (a hard-coded version line would silently ignore them)."""
+    rows = [ln for ln in template.splitlines() if ln.startswith(VERSION_ROW)]
+    if len(rows) != 1 or "{{SUB_TAG}}" not in rows[0] or "{{SUB_COMMIT}}" not in rows[0]:
+        raise SystemExit("README template: the 제출 버전 row must exist once and hold {{SUB_TAG}} and {{SUB_COMMIT}}")
+    out = template.replace("{{SUB_TAG}}", sub_tag).replace("{{SUB_COMMIT}}", sub_commit)
+    if "{{" in out:
+        raise SystemExit("README template has unfilled placeholders")
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tag", required=True, help="source tag (must be on --branch), e.g. r2-ready")
@@ -144,11 +159,7 @@ def main(argv=None) -> int:
     files[weights] = blob(commit, weights)
     files[".gitignore"] = GITIGNORE.encode()
     files["input/.gitkeep"] = b""
-    readme = TEMPLATE.read_text(encoding="utf-8")
-    files["README.md"] = (readme.replace("{{SUB_TAG}}", args.sub_tag)
-                          .replace("{{SUB_COMMIT}}", args.sub_commit)).encode("utf-8")
-    if "{{" in files["README.md"].decode("utf-8"):
-        raise SystemExit("README template has unfilled placeholders")
+    files["README.md"] = render_readme(TEMPLATE.read_text(encoding="utf-8"), args.sub_tag, args.sub_commit).encode("utf-8")
 
     clear_target(target)
     for rel, data in sorted(files.items()):
