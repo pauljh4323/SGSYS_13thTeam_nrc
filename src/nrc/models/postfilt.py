@@ -1,8 +1,10 @@
 """exp/r2-post: PESQ-trained post-filter on top of z11a (P1) or on a learned fusion of K candidate outputs (P2).
 
 Own design after the idea of team 10 (docs/scouting_2026-12-07.md; their code has no licence, nothing copied):
-  candidates o_k (k = 0 is z11a) are LS-gain matched onto the noisy input x (a_k = <o_k, x> / <o_k, o_k>), then
-  x and all a_k o_k are divided by rms(x) (level invariance). STFT 512 / 128 Hann (center, as torch.stft default).
+  x and the candidates o_k (k = 0 is z11a) are divided by rms(x) (level invariance); STFT 512 / 128 Hann (center).
+  Each candidate is LS-gain matched onto the noisy input on STFT magnitudes, a_k = sum |O_k||X| / sum |O_k|^2 (not on
+  waveforms: z11a's output is phase-decorrelated from the clean, median waveform corr 0.14 on G_unseen3_dev vs 0.97 for
+  MP-SENet DNS / ZipEnhancer, so a waveform LS gain puts it at ~0.19 x the clean level and is negative on 2 of 328 files).
   Features: log(|X| + 1e-4), log(|A_k O_k| + 1e-4) (K + 1 channels), their per-file time means (K + 1 channels) and a
   learned per-frequency position channel. Body: dilated 3x3 Conv2d stack with PReLU and residual adds.
   Head (1x1 conv, zero-initialised): channel 0 = gain logit g, gain = 2 sigmoid(g) in [0, 2]; for K > 1 also K fusion
@@ -49,14 +51,18 @@ class PostFilter(nn.Module):
     def stft(self, w: torch.Tensor) -> torch.Tensor:
         return torch.stft(w, N_FFT, HOP, window=self.window.to(w.dtype), return_complex=True)
 
-    def forward_norm(self, xn: torch.Tensor, on: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
-        """xn: (B, L) noisy / rms(noisy); on: (B, K, L) LS-matched candidates / rms(noisy).
-        Returns (waveform (B, L), gain (B, F, T), fusion weights (B, K, F, T) or None)."""
+    def forward_norm(self, xn: torch.Tensor, on: torch.Tensor):
+        """xn: (B, L) noisy / rms(noisy); on: (B, K, L) candidates / rms(noisy) (not gain matched).
+        Returns (waveform (B, L), gain (B, F, T), fusion weights (B, K, F, T) or None, LS gains a (B, K))."""
         b, k, n = on.shape
         if k != self.k:
             raise ValueError(f"PostFilter built for K = {self.k}, got {k} candidates")
         X = self.stft(xn)
         O = self.stft(on.reshape(b * k, n)).reshape(b, k, *X.shape[-2:])
+        with torch.no_grad():
+            om = O.abs()
+            a = (om * X.abs()[:, None]).sum((-2, -1)) / om.pow(2).sum((-2, -1)).clamp_min(1e-12)
+        O = O * a[..., None, None]
         mags = torch.cat([X.abs()[:, None], O.abs()], 1)
         F = torch.log(mags + EPS_LOG)
         feats = torch.cat([F, F.mean(-1, keepdim=True).expand_as(F),
@@ -72,32 +78,25 @@ class PostFilter(nn.Module):
         else:
             wts, S = None, O[:, 0]
         y = torch.istft(gain * S, N_FFT, HOP, window=self.window.to(xn.dtype), length=n)
-        return y, gain, wts
+        return y, gain, wts, a
 
 
-def ls_gain(x: np.ndarray, o: np.ndarray) -> float:
-    e = float(np.dot(o, o))
-    return float(np.dot(x, o)) / e if np.isfinite(e) and e > 1e-20 else 0.0
-
-
-def prepare(x: np.ndarray, cands) -> tuple[np.ndarray, np.ndarray, float, float]:
-    """(xn (L,), on (K, L), rms(x), a_0) in float64; cands[0] must be z11a's output."""
+def prepare(x: np.ndarray, cands) -> tuple[np.ndarray, np.ndarray, float]:
+    """(xn (L,), on (K, L), rms(x)) in float64; cands[0] must be z11a's output."""
     x = np.asarray(x, np.float64)
     r = max(float(np.sqrt(np.mean(x ** 2))), RMS_EPS)
-    gains = [ls_gain(x, np.asarray(o, np.float64)) for o in cands]
-    on = np.stack([a * np.asarray(o, np.float64) for a, o in zip(gains, cands)]) / r
-    return x / r, on, r, gains[0]
+    return x / r, np.stack([np.asarray(o, np.float64) for o in cands]) / r, r
 
 
 @torch.inference_mode()
 def enhance(model: PostFilter, x: np.ndarray, cands, device: str = "cpu") -> np.ndarray:
     """Inference for one file: x noisy (L,), cands list of K outputs (z11a first) -> waveform at z11a's level."""
-    xn, on, r, a0 = prepare(x, cands)
-    if a0 == 0.0:
+    xn, on, r = prepare(x, cands)
+    if not np.any(on[0]):
         return np.asarray(cands[0], np.float64)
-    y, _, _ = model.forward_norm(torch.from_numpy(xn.astype(np.float32))[None].to(device),
-                                 torch.from_numpy(on.astype(np.float32))[None].to(device))
-    y = y[0].double().cpu().numpy() * (r / a0)
+    y, _, _, a = model.forward_norm(torch.from_numpy(xn.astype(np.float32))[None].to(device),
+                                    torch.from_numpy(on.astype(np.float32))[None].to(device))
+    y = y[0].double().cpu().numpy() * (r / float(a[0, 0]))
     y = np.nan_to_num(y)
     pk = float(np.max(np.abs(y))) if y.size else 0.0
     return y * (OUT_PEAK / pk) if pk > OUT_PEAK else y

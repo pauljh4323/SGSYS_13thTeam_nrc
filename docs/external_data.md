@@ -157,3 +157,21 @@ from, no test set scored, never part of main.py or any submission. The screen st
 - **FRCRN_SE_16K:** https://huggingface.co/alibabasglab/FRCRN_SE_16K revision 3766e6a64b0d8cb58f08d913d617bf129f11ed53,
   Apache-2.0, `last_best_checkpoint.pt` (161 MB) SHA-256 b22256adbb91b68cf5a3db8f6657a4fb17066eecd5f069803e59c186c1cf3ebb.
   Downloaded by ClearVoice; 2-file smoke test only (~45 s per 3 s file), excluded from the screen as infeasible.
+
+## exp/r2-post (2026-12-07): post-filter on z11a (docs/exp_r2_post.md; pending verification)
+- **Team 10 post-filters (P0, diagnostic only):** github.com/HDS-program/deep-learning-noise-reduction-challenge, tag
+  submission-3b (commit 09d31fb5ca8baaa33d3a21904c4353f54bb98b8e), `denoise.py` + `weights/postnet_v2_seed0.pt`
+  (SHA-256 4614c0e78ea15701d48065ec5c28f10b7c8e8341fd8af4cb3a663b54d96589dc), `postnet_v2aug_seed0.pt`
+  (42ca920c6541fe2e934d10e6d3b2f0a79dd04ab5782401ca0f85086e3cd129eb), `postnet_v3_seed0.pt`
+  (2a2831ee4b5025ccfebc58c582cac010ea55df98db537d200d8c2dfe230c030e). **No licence file** (GitHub API: license null), so
+  no redistribution: kept in git-ignored data_ext/repos/team10_sub3b, loaded at run time by scripts/gen/r2_post_p0.py,
+  run on cached z11a outputs of gen_unseen3_dev and validation only, scored with eval.py. Not trained on, not distilled
+  from, never in main.py or any submission. Their own training data per their README: challenge train, remixed train
+  noise, ESC-50.
+- **MP-SENet g_best_dns and ZipEnhancer (P2 candidates; frozen):** same code, weights and hashes as exp/r2-combo C4 above.
+  Use: (a) outputs on the training-cache mixtures (challenge train speech only) as P2 inputs, (b) cached outputs on
+  gen_unseen3_dev / validation for checkpoint selection, (c) outputs on the eval sets for scoring. Both are copied into the
+  Colab package data_ext/pkg/nrc_post (MP-SENet LICENSE included). Not fine-tuned. If P2 were ever promoted, their model
+  code would have to be vendored into the submission with the licences (MIT / Apache-2.0) and the weights (9.1 / 8.4 MB).
+- **Training noise:** challenge train noise + the nrc_ext_z10 train_pool (DEMAND, ESC-50, MUSAN, WHAM!, UrbanSound8K,
+  FSD50K-eval; licences above). CochlScene / TAU are not used, so G_unseen3 stays an unseen noise family.
