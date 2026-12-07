@@ -1,0 +1,4 @@
+# exp/r2-post P0 (diagnostic only): team 10 post-filter v2 on z11a outputs (scripts/gen/r2_post_p0.py).
+# Scored only with eval.py --pred-dir outputs/r2post_p0_v2/<split>; placeholder method.
+method: noisy
+params: {}
