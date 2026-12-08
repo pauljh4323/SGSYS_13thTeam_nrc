@@ -37,6 +37,7 @@ def main() -> int:
     ap.add_argument("--split", required=True)
     ap.add_argument("--gain", type=float, default=None)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--limit", type=int, default=None, help="chunked run: skip files already written, do at most N")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     model = postfilt.load(REPO / a.ckpt)
@@ -46,9 +47,15 @@ def main() -> int:
     out = REPO / "outputs" / a.name / sub
     out.mkdir(parents=True, exist_ok=True)
     g = 1.0 if a.gain is None else 10 ** (a.gain / 20)
-    tz, tp = [], []
+    tz, tp, done = [], [], 0
+    tlog = out.parent / f"{sub}_timing.csv"
     for i, r in enumerate(df.itertuples()):
         name = Path(r.noisy_path).name
+        if a.limit is not None and (out / name).is_file():
+            continue
+        if a.limit is not None and done >= a.limit:
+            break
+        done += 1
         x, sr = sf.read(str(root / r.noisy_path), dtype="float64")
         x = x * g
         t0 = time.perf_counter()
@@ -62,10 +69,13 @@ def main() -> int:
         tz.append(t1 - t0)
         tp.append(time.perf_counter() - t1)
         sf.write(str(out / name), y, 16000, subtype="PCM_16")
+        with open(tlog, "a", encoding="utf-8") as f:
+            f.write(f"{name},{tz[-1]:.4f},{tp[-1]:.4f}\n")
         if (i + 1) % 100 == 0:
             print(f"{sub}: {i + 1}/{len(df)}", flush=True)
-    print(f"{a.name} {sub}: {len(df)} files -> {out.relative_to(REPO)}; wall s/file z11a {np.mean(tz):.3f}, "
-          f"post-filter {np.mean(tp):.3f} ({a.threads} threads)")
+    left = sum(not (out / Path(p).name).is_file() for p in df.noisy_path)
+    print(f"{a.name} {sub}: {done} files this run, {left} left of {len(df)} -> {out.relative_to(REPO)}; wall s/file "
+          f"z11a {np.mean(tz) if tz else 0:.3f}, post-filter {np.mean(tp) if tp else 0:.3f} ({a.threads} threads)")
     return 0
 
 
