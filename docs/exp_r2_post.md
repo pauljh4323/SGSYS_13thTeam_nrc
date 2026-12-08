@@ -70,3 +70,6 @@ changes, code = 8ce52ea.
 All |z| > 28; at most 3.4 % of files improve. Their post-nets are tied to their 5-model ensemble input (in-phase
 DNS-model outputs). On z11a's phase-decorrelated output they remove speech. This says nothing about whether a
 post-filter trained on z11a's own output can help, and that is P1's question.
+
+## P1 / P2 (interim, 2026-12-08)
+- Interim: P2 (weights/post_p2.pt, step 1000) G_unseen3_test 3.1436 vs z11a 2.8637, paired delta +0.2799 ± 0.0107 (z +26.2, n 328); SNR +0.10 vs +0.06 dB. Remaining sets pending; no gate decision yet.
