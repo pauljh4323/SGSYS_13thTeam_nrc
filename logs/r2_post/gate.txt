@@ -1,0 +1,42 @@
+
+=== r2post_p1 vs gru_v8p2z11a ===
+  validation        r2post_p1 3.6968 / -0.12 dB, z11a 3.6893 / -0.15 dB, delta +0.0075 ± 0.0046 (z +1.6, n 164)
+  val_remix         r2post_p1 3.5609 / -0.09 dB, z11a 3.5459 / -0.11 dB, delta +0.0149 ± 0.0034 (z +4.4, n 328)
+  gen_unseen_test   r2post_p1 3.3501 / -0.10 dB, z11a 3.3283 / -0.12 dB, delta +0.0218 ± 0.0025 (z +8.7, n 328)
+  gen_unseen2_test  r2post_p1 2.9967 / +0.04 dB, z11a 2.9625 / +0.03 dB, delta +0.0342 ± 0.0033 (z +10.2, n 328)
+  gen_unseen3_test  r2post_p1 2.8995 / +0.06 dB, z11a 2.8637 / +0.06 dB, delta +0.0358 ± 0.0059 (z +6.0, n 328)
+  gen_multi_test    r2post_p1 2.9473 / +0.04 dB, z11a 2.9182 / +0.03 dB, delta +0.0290 ± 0.0051 (z +5.7, n 164)
+  gen_low           r2post_p1 2.3559 / +0.03 dB, z11a 2.3348 / +0.02 dB, delta +0.0211 ± 0.0069 (z +3.0, n 328)
+  gen_unseen3_test per corpus: cochl +0.0310 ± 0.0081 (z +3.8, n 164), tau +0.0406 ± 0.0086 (z +4.7, n 164)
+  gen_unseen3_test per SNR: -5 dB +0.0446 ± 0.0199 (z +2.2, n 82), 0 dB +0.0401 ± 0.0117 (z +3.4, n 82), 5 dB +0.0352 ± 0.0038 (z +9.4, n 82), 10 dB +0.0233 ± 0.0040 (z +5.8, n 82)
+  gen_unseen3_dev per corpus: cochl +0.0360 ± 0.0080 (z +4.5, n 164), tau +0.0360 ± 0.0079 (z +4.6, n 164)
+  gen_unseen3_dev per SNR: -5 dB +0.0391 ± 0.0181 (z +2.2, n 82), 0 dB +0.0385 ± 0.0080 (z +4.8, n 82), 5 dB +0.0505 ± 0.0098 (z +5.1, n 82), 10 dB +0.0160 ± 0.0035 (z +4.6, n 82)
+  pooled 4 sets: +0.0304 ± 0.0022 (z +13.8, n 1148)
+  PRIMARY: G3 test +0.0358 z +6.0 (need > 0, z >= 2.5), pooled +0.0304 (need > 0) -> PASS
+  expected hidden effect: 0.74 x +0.0358 = +0.0265 (cross-family), 1.66 x = +0.0594 (within-family)
+  secondary validation: +0.0075 (>= -0.03) -> PASS
+  secondary val_remix: +0.0149 (>= -0.02) -> PASS
+  secondary gen_low: +0.0211 (>= -0.03) -> PASS
+  probe: -30 dB 3.6968, -20 dB 3.6968, -10 dB 3.6968, +0 dB 3.6968; range 0.0000 (<= 0.02) -> PASS
+  GATE r2post_p1: PASS
+
+=== r2post_p2 vs gru_v8p2z11a ===
+  validation        r2post_p2 3.8437 / -0.02 dB, z11a 3.6893 / -0.15 dB, delta +0.1544 ± 0.0110 (z +14.1, n 164)
+  val_remix         r2post_p2 3.7154 / +0.00 dB, z11a 3.5459 / -0.11 dB, delta +0.1695 ± 0.0091 (z +18.6, n 328)
+  gen_unseen_test   r2post_p2 3.6026 / -0.01 dB, z11a 3.3283 / -0.12 dB, delta +0.2743 ± 0.0109 (z +25.2, n 328)
+  gen_unseen2_test  r2post_p2 3.2691 / +0.10 dB, z11a 2.9625 / +0.03 dB, delta +0.3066 ± 0.0103 (z +29.9, n 328)
+  gen_unseen3_test  r2post_p2 3.1436 / +0.10 dB, z11a 2.8637 / +0.06 dB, delta +0.2799 ± 0.0107 (z +26.2, n 328)
+  gen_multi_test    r2post_p2 3.2950 / +0.10 dB, z11a 2.9182 / +0.03 dB, delta +0.3767 ± 0.0146 (z +25.8, n 164)
+  gen_low           r2post_p2 2.5946 / +0.06 dB, z11a 2.3348 / +0.02 dB, delta +0.2598 ± 0.0125 (z +20.9, n 328)
+  gen_unseen3_test per corpus: cochl +0.3208 ± 0.0166 (z +19.3, n 164), tau +0.2391 ± 0.0128 (z +18.7, n 164)
+  gen_unseen3_test per SNR: -5 dB +0.3296 ± 0.0234 (z +14.1, n 82), 0 dB +0.3276 ± 0.0258 (z +12.7, n 82), 5 dB +0.2695 ± 0.0171 (z +15.8, n 82), 10 dB +0.1931 ± 0.0139 (z +13.9, n 82)
+  gen_unseen3_dev per corpus: cochl +0.2918 ± 0.0183 (z +15.9, n 164), tau +0.2466 ± 0.0150 (z +16.4, n 164)
+  gen_unseen3_dev per SNR: -5 dB +0.2795 ± 0.0349 (z +8.0, n 82), 0 dB +0.3362 ± 0.0187 (z +18.0, n 82), 5 dB +0.2716 ± 0.0198 (z +13.7, n 82), 10 dB +0.1896 ± 0.0136 (z +14.0, n 82)
+  pooled 4 sets: +0.2998 ± 0.0057 (z +52.2, n 1148)
+  PRIMARY: G3 test +0.2799 z +26.2 (need > 0, z >= 2.5), pooled +0.2998 (need > 0) -> PASS
+  expected hidden effect: 0.74 x +0.2799 = +0.2072 (cross-family), 1.66 x = +0.4647 (within-family)
+  secondary validation: +0.1544 (>= -0.03) -> PASS
+  secondary val_remix: +0.1695 (>= -0.02) -> PASS
+  secondary gen_low: +0.2598 (>= -0.03) -> PASS
+  probe: -30 dB 3.8437, -20 dB 3.8437, -10 dB 3.8437, +0 dB 3.8437; range 0.0000 (<= 0.02) -> PASS
+  GATE r2post_p2: PASS

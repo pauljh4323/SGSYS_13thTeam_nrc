@@ -71,5 +71,69 @@ All |z| > 28; at most 3.4 % of files improve. Their post-nets are tied to their 
 DNS-model outputs). On z11a's phase-decorrelated output they remove speech. This says nothing about whether a
 post-filter trained on z11a's own output can help, and that is P1's question.
 
-## P1 / P2 (interim, 2026-12-08)
-- Interim: P2 (weights/post_p2.pt, step 1000) G_unseen3_test 3.1436 vs z11a 2.8637, paired delta +0.2799 ± 0.0107 (z +26.2, n 328); SNR +0.10 vs +0.06 dB. Remaining sets pending; no gate decision yet.
+## P1 / P2 result (2026-12-09; logs/r2_post/gate.txt, listen.txt, train/p{1,2}_train_log.csv)
+Status: **both pass the statistical gate (primary + secondary + probe). P2's feasibility is not established: CPU time
+depends on machine load, and the two pretrained models have not been run in the TA environment. Not promoted; the team decides.**
+Local env: torch **2.14.1** CPU (not 2.15.0), pesq 0.0.4; z11a in-process (float), post-filter output 16-bit, scored with
+eval.py --pred-dir. Ext outputs of MP-SENet DNS / ZipEnhancer = cached 16-bit outputs from exp/r2-combo (torch 2.5.1 envs).
+
+**Training (Colab, 16,000 steps, both finite, no divergence, so lambda_mrstft stayed 0).** Selected checkpoint = best.pt =
+max G_unseen3_dev = step 1000 for both. These are the rule's checkpoints, committed as weights/post_p1.pt (169,218 params, 0.65 MB,
+sha256 3f32e835…) and weights/post_p2.pt (171,093 params, 0.66 MB, fa3e99fe…). torch.load(weights_only=True) OK.
+- P1: train-log G3 dev 2.736 (step 0 = z11a) -> 2.747 (step 1000) -> 2.641 (step 16000). The train torch-pesq MOS rises
+  3.60 -> 3.73 while dev falls, so P1 overfits the training proxy after about 1 epoch.
+- P2: G3 dev 2.586 (step 0; the fusion is not identity at init) -> 2.987 (step 1000) -> 2.894. Train MOS 3.77 -> 3.91.
+  Same early-peak pattern.
+- Local re-score of the selected checkpoints on G3 dev: P1 2.7722, P2 3.0054. The training eval gave 2.7474 / 2.9865 on the
+  cached 16-bit z11a dev outputs; locally z11a runs in-process as float, as main.py would. The selection is unchanged.
+
+| set (n) | z11a PESQ / SNR | P1 PESQ / SNR | P1 delta ± SE (z) | P2 PESQ / SNR | P2 delta ± SE (z) |
+|---|---|---|---|---|---|
+| G_unseen3_dev (328, selection) | 2.7362 | 2.7722 / +0.06 | +0.036 | 3.0054 / +0.10 | +0.269 |
+| validation (164) | 3.6893 / −0.15 | 3.6968 / −0.12 | +0.0075 ± 0.0046 (1.6) | 3.8437 / −0.02 | +0.1544 ± 0.0110 (14.1) |
+| val_remix (328) | 3.5459 / −0.11 | 3.5609 / −0.09 | +0.0149 ± 0.0034 (4.4) | 3.7154 / +0.00 | +0.1695 ± 0.0091 (18.6) |
+| G_unseen_test (328) | 3.3283 / −0.12 | 3.3501 / −0.10 | +0.0218 ± 0.0025 (8.7) | 3.6026 / −0.01 | +0.2743 ± 0.0109 (25.2) |
+| G_unseen2_test (328) | 2.9625 / +0.03 | 2.9967 / +0.04 | +0.0342 ± 0.0033 (10.2) | 3.2691 / +0.10 | +0.3066 ± 0.0103 (29.9) |
+| G_unseen3_test (328) | 2.8637 / +0.06 | 2.8995 / +0.06 | +0.0358 ± 0.0059 (6.0) | 3.1436 / +0.10 | +0.2799 ± 0.0107 (26.2) |
+| G_multi_test (164) | 2.9182 / +0.03 | 2.9473 / +0.04 | +0.0290 ± 0.0051 (5.7) | 3.2950 / +0.10 | +0.3767 ± 0.0146 (25.8) |
+| G_low (328) | 2.3348 / +0.02 | 2.3559 / +0.03 | +0.0211 ± 0.0069 (3.0) | 2.5946 / +0.06 | +0.2598 ± 0.0125 (20.9) |
+| pooled 4 test sets (1148) | | | +0.0304 ± 0.0022 (13.8) | | +0.2998 ± 0.0057 (52.2) |
+| probe −30/−20/−10/0 dB (validation) | | 3.6968 ×4, range 0.0000 | | 3.8437 ×4, range 0.0000 | |
+
+- G_unseen3_test per corpus: P1 cochl +0.031 (z 3.8), tau +0.041 (z 4.7); P2 cochl +0.321 (z 19.3), tau +0.239 (z 18.7).
+  Per SNR −5/0/5/10 dB: P1 +0.045/+0.040/+0.035/+0.023; P2 +0.330/+0.328/+0.270/+0.193. The gain is largest at low SNR.
+- **SNR:** no PESQ/SNR trade-off. SNR stays at z11a's level (±0.1 dB; P2 is +0.04 to +0.13 dB higher) because the
+  output is scaled back to z11a's own level and z11a's phase-decorrelated waveform keeps SNR near 0 dB. For reference, MP-SENet DNS
+  alone has SNR 11.6 dB / PESQ 2.18 on G3 dev, and ZipEnhancer has 2.2 dB / 2.16. Alone, both are far below z11a's PESQ (2.74).
+  P2 (3.01) is above all three: the fusion combines them, it does not simply pass one model through.
+- **Expected hidden effect** (0.74× cross-family / 1.66× within-family G_unseen3_test delta): P1 +0.026 / +0.059;
+  P2 +0.207 / +0.465.
+- **Probe caveat:** for P2 the probe reuses the cached 0 dB MP-SENet / ZipEnhancer outputs. Both models normalise the input level,
+  but their level behaviour is not tested here. Probe inputs are float (not re-quantised to 16 bit).
+- **Gate (rule above): P1 PASS, P2 PASS** (primary G3 test > 0, z >= 2.5, pooled > 0; validation / val_remix / G_low
+  above their floors; probe range 0.0000).
+
+**Feasibility (rule: weight files < 50 MB, CPU <= 1.5 h for 483 × 3 s files, offline, torch 2.15.0, weights_only).**
+- P1: 0.65 MB, plain torch. z11a + post-filter = 1.03 s/file wall on 4 threads (mean over 2789 files of the runs above), so 483
+  files take about 8 min. Within the limit. The main.py path is not built yet; this is the r2_post_infer path (same calls).
+- P2: post-filter 0.66 MB, MP-SENet g_best_dns and ZipEnhancer < 10 MB each. z11a + post-filter is 1.18 s/file. The model
+  stages were measured in their own envs (ext_infer.py, 4 threads):
+  - **Best case** (cached runs on dev/validation): MP-SENet 3.1 + Zip 2.7 + 1.2 ≈ 7.0 s/file, about 56 min for 483 files.
+  - **Today** (dedicated runs, scripts/gen/run_r2_post_cpu.sh): MP-SENet DNS 11.3 s/file over 140 files, ZipEnhancer
+    8.1 s/file over 40 files, about 20.6 s/file, about 2.8 h.
+
+  Today's MP-SENet CPU-seconds per file rose from 12.8 to 36 over the run on identical 3 s inputs (throttling or contention),
+  so I stopped the full 483-file measurement: it would measure the machine state, not the model. **The 1.5 h limit is met only on a
+  quiet machine.** It must be re-measured on a reference machine before any submission. Also open: ZipEnhancer needs
+  modelscope 1.20.1 / torch 2.5.1 (env ext_zip); running it in the TA env (torch 2.15.0, requirements.txt) has not been
+  tried. Licences: MP-SENet MIT, ZipEnhancer Apache-2.0 (docs/external_data.md).
+
+**Spectrograms / artifacts (5 G_unseen3_test files, docs/figures/r2_post_*.png, wavs in outputs/listen/r2_post/).** Proxies
+in logs/r2_post/listen.txt (5-file mean, level-matched): residual energy in speech-absent frames z11a −42.1, P1 −42.4,
+P2 −44.4 dB; musical-noise flux 3.62 / 3.49 / 3.54; log-spectral distance in speech frames 26.6 / 26.7 / 25.1 dB.
+- From the spectrograms, all three keep z11a's steady low band (about 0.3–0.8 kHz) through the speech pauses.
+- P1 is nearly identical to z11a, with slightly less residual.
+- P2 restores more harmonic and 2–6 kHz speech detail and has the lowest residual and distortion.
+- On P2's worst file (street_pedestrian −5 dB, −0.20 PESQ), P2 adds short broadband bursts near transients.
+
+No human listening has been done yet (Claude cannot listen). The team should listen to the 5 sets in outputs/listen/r2_post/.

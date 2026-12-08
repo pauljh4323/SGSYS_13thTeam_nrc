@@ -1,0 +1,23 @@
+                   segment_id corpus               cat  snr model  pesq  resid_db  flux    lsd
+speaker007_utt01_seg0008_gu31  cochl     SubwayStation -5.0  z11a 1.538   -35.755 3.803 26.784
+speaker007_utt01_seg0008_gu31  cochl     SubwayStation -5.0    P1 1.431   -36.312 3.516 27.507
+speaker007_utt01_seg0008_gu31  cochl     SubwayStation -5.0    P2 1.762   -34.864 3.981 24.106
+speaker007_utt01_seg0014_gu31    tau           airport  0.0  z11a 2.396   -42.873 3.645 28.059
+speaker007_utt01_seg0014_gu31    tau           airport  0.0    P1 2.425   -43.254 3.523 28.118
+speaker007_utt01_seg0014_gu31    tau           airport  0.0    P2 2.596   -45.932 3.396 27.178
+speaker007_utt01_seg0003_gu31  cochl     SubwayStation  5.0  z11a 2.863   -44.939 3.497 28.807
+speaker007_utt01_seg0003_gu31  cochl     SubwayStation  5.0    P1 2.893   -45.412 3.343 28.763
+speaker007_utt01_seg0003_gu31  cochl     SubwayStation  5.0    P2 3.128   -49.096 3.229 27.053
+speaker007_utt01_seg0001_gu30    tau     metro_station 10.0  z11a 3.918   -58.219 3.167 22.350
+speaker007_utt01_seg0001_gu30    tau     metro_station 10.0    P1 3.911   -58.461 3.107 22.235
+speaker007_utt01_seg0001_gu30    tau     metro_station 10.0    P2 3.998   -60.076 3.372 21.285
+speaker037_utt02_seg0015_gu30    tau street_pedestrian -5.0  z11a 2.557   -28.485 3.964 26.864
+speaker037_utt02_seg0015_gu30    tau street_pedestrian -5.0    P1 2.652   -28.738 3.954 26.928
+speaker037_utt02_seg0015_gu30    tau street_pedestrian -5.0    P2 2.353   -32.190 3.707 25.971
+
+mean over the 5 files:
+        pesq  resid_db   flux     lsd
+model                                
+P1     2.662   -42.435  3.489  26.710
+P2     2.767   -44.432  3.537  25.119
+z11a   2.654   -42.054  3.615  26.573
