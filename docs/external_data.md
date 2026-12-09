@@ -175,3 +175,21 @@ from, no test set scored, never part of main.py or any submission. The screen st
   code would have to be vendored into the submission with the licences (MIT / Apache-2.0) and the weights (9.1 / 8.4 MB).
 - **Training noise:** challenge train noise + the nrc_ext_z10 train_pool (DEMAND, ESC-50, MUSAN, WHAM!, UrbanSound8K,
   FSD50K-eval; licences above). CochlScene / TAU are not used, so G_unseen3 stays an unseen noise family.
+
+## promote/r2-post-p2 (2026-12-09): P2 in the submission path (main.py; pending team decision)
+- **MP-SENet g_best_dns** (inference, frozen): code vendored from https://github.com/yxlu-0102/MP-SENet @ 89932cf (MIT, LICENSE
+  copied to src/nrc/ext/mpsenet/), `models/model.py` + `models/transformer.py` with the training-only imports / functions removed
+  (src/nrc/ext/mpsenet/SOURCE.md). Weights `best_ckpt/g_best_dns` ["generator"] -> `weights/mpsenet_dns.pt` (plain state_dict,
+  9,134,725 B, SHA-256 760f80d394e61bb71d6dbab70c43ab168a9f5dd68bd6396aca9f2ac8b15ea180; source g_best_dns SHA-256 97a77ba67c5c484c…;
+  every tensor bit-identical, scripts/convert_ext_weights.py). Training data (authors): DNS Challenge. Not fine-tuned.
+- **ZipEnhancer** (inference, frozen): code vendored from modelscope 1.20.1 (pip; Apache-2.0, LICENSE text in
+  src/nrc/ext/zipenhancer/; Zipformer parts carry the Xiaomi / k2-fsa Apache-2.0 notices), modelscope wrapper removed
+  (src/nrc/ext/zipenhancer/SOURCE.md). Weights ModelScope iic/speech_zipenhancer_ans_multiloss_16k_base `pytorch_model.bin`
+  ["generator"] -> `weights/zipenhancer.pt` (8,332,385 B, SHA-256 f28f1c0513e5b54da9590a24b2d0caffbb8c665022ef5c8973d50278a5f18a09;
+  source SHA-256 b18896915e27a821…). Training data (model card): DNS Challenge 2020. Not fine-tuned.
+- **Use per split:** none of the two models saw challenge data in training. P2's post-filter (`weights/post_p2.pt`, own code and
+  training, exp/r2-post) was trained on challenge train speech + challenge train noise + the nrc_ext_z10 train_pool (6 corpora above),
+  checkpoint selected on gen_unseen3_dev only; validation for reference; gen_test sets for the gate only.
+- **Redistribution:** MIT and Apache-2.0 both allow redistribution with the licence text and notices, which ship with the code in
+  src/nrc/ext/ (and in the submission export). No download at inference; modelscope / datasets / pyarrow / librosa / einops are not
+  inference dependencies.

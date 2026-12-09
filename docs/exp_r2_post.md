@@ -137,3 +137,18 @@ P2 −44.4 dB; musical-noise flux 3.62 / 3.49 / 3.54; log-spectral distance in s
 - On P2's worst file (street_pedestrian −5 dB, −0.20 PESQ), P2 adds short broadband bursts near transients.
 
 No human listening has been done yet (Claude cannot listen). The team should listen to the 5 sets in outputs/listen/r2_post/.
+
+## Promotion of P2 (promote/r2-post-p2, 2026-12-09)
+Team decision: P2 goes to the submission path. Code: `nrc.methods.p2_fusion` (configs/submission.yaml = configs/post/p2_fusion.yaml),
+vendored models under src/nrc/ext/ (MP-SENet @ 89932cf MIT, ZipEnhancer from modelscope 1.20.1 Apache-2.0; LICENSE + SOURCE.md each),
+plain state_dict weights weights/mpsenet_dns.pt / zipenhancer.pt (bit-identical tensors, weights_only load). z11a fallback: `main.py --z11a-only`.
+
+**Vendoring check (scripts/verify_vendored.py, logs/r2_promote/verify_validation.csv; local env torch 2.14.1).** Run on 112 of the
+164 validation files (manifest order); the job was stopped by the session for low system memory and, by team decision, not resumed.
+- ZipEnhancer: bit-identical to the cached exp/r2-combo outputs (modelscope pipeline, torch 2.5.1) on 112/112 files.
+- MP-SENet DNS: per-file correlation >= 0.99999999994, at most 1 LSB (16-bit) different (torch 2.14.1 vs 2.5.1 numerics), 0/112 bit-identical.
+- P2 (main.py write path, nrc.io.to_pcm16): correlation >= 0.999997, max 1 LSB vs the cached P2 outputs; mean PESQ 3.9115 vs 3.9117 from
+  the eval per-file CSV (−0.0002), max per-file |diff| 0.024. Cause: the cached P2 files were written with sf.write(float) (libsndfile's
+  int16 conversion), main.py rounds round(y·32768); with the cached model outputs and sf.write, P2 reproduces the cached files
+  bit-exactly (3 files checked). MP-SENet's 1-LSB difference moves PESQ by about 0.0002.
+- **G_unseen3_test: the vendored models were not re-checked** (0 of the planned 40 files).

@@ -113,10 +113,10 @@ def main_failed(stdout: str) -> int:
 
 
 def run_main(main_py: Path, inp: Path, out: Path, cwd: Path | None = None,
-             python: Path | str = sys.executable) -> int:
+             python: Path | str = sys.executable, extra: tuple[str, ...] = ()) -> int:
     """Run main.py (cwd defaults to its repo); return its reported failure count."""
     rmtree(out)
-    return main_failed(run([python, main_py, "--input", inp.resolve(), "--output", out.resolve()],
+    return main_failed(run([python, main_py, "--input", inp.resolve(), "--output", out.resolve(), *extra],
                            cwd=cwd or main_py.parent))
 
 
@@ -291,7 +291,7 @@ def main(argv=None) -> int:
     for rel in manifest.noisy_path:
         shutil.copyfile(root / rel, inp / Path(rel).name)
     check(len(wavs(inp)) == len(manifest), f"(a) copied {len(manifest)} validation noisy wavs")
-    check(run_main(REPO_ROOT / "main.py", inp, out_a) == 0, "(a) main.py failed=0")
+    check(run_main(REPO_ROOT / "main.py", inp, out_a, extra=("--timing",)) == 0, "(a) main.py --timing failed=0")
     compare_to_inputs(inp, out_a, "(a)", items=(6, 7))
     exact_contents(inp, out_a, "(a)", 6)
     flat_val_outputs(inp, out_a, "(a)")
