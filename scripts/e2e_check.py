@@ -273,6 +273,9 @@ def main(argv=None) -> int:
                         help="tag/branch/commit to clone for (b) and (d), e.g. the submission tag")
     parser.add_argument("--repo-url", default=None,
                         help="clone this repository for (b) and (d) instead of the local repo")
+    parser.add_argument("--other-subset", type=int, default=0,
+                        help="(a), (b), (c) on the first N validation files only (0 = all 164); (d) = the fresh "
+                             "clone + fresh venv run of the candidate always uses all 164 files and is the one scored")
     args = parser.parse_args(argv)
     root = resolve_data_root(args.data_root)
     manifest = load_manifest(root, "validation").sort_values("segment_id")
@@ -291,13 +294,23 @@ def main(argv=None) -> int:
     for rel in manifest.noisy_path:
         shutil.copyfile(root / rel, inp / Path(rel).name)
     check(len(wavs(inp)) == len(manifest), f"(a) copied {len(manifest)} validation noisy wavs")
-    check(run_main(REPO_ROOT / "main.py", inp, out_a, extra=("--timing",)) == 0, "(a) main.py --timing failed=0")
-    compare_to_inputs(inp, out_a, "(a)", items=(6, 7))
-    exact_contents(inp, out_a, "(a)", 6)
-    flat_val_outputs(inp, out_a, "(a)")
+    sub = args.other_subset if 0 < args.other_subset < len(manifest) else 0
+    inp_s = inp
+    if sub:  # (a), (b), (c) on a subset; (d) below keeps all files
+        inp_s = E2E / "input_sub"
+        rmtree(inp_s)
+        inp_s.mkdir(parents=True)
+        for rel in wavs(inp)[:sub]:
+            shutil.copyfile(inp / rel, inp_s / rel)
+        print(f"SUBSET: (a), (b), (c) on the first {sub} of {len(manifest)} files; (d) on all {len(manifest)}",
+              flush=True)
+    check(run_main(REPO_ROOT / "main.py", inp_s, out_a, extra=("--timing",)) == 0, "(a) main.py --timing failed=0")
+    compare_to_inputs(inp_s, out_a, "(a)", items=(6, 7))
+    exact_contents(inp_s, out_a, "(a)", 6)
+    flat_val_outputs(inp_s, out_a, "(a)")
     check(CLIPPED.get(str(out_a.resolve())) == 0, f"(a) no clipped samples (main.py clipped_samples="
           f"{CLIPPED.get(str(out_a.resolve()))})")
-    if not args.skip_eval:
+    if not args.skip_eval and not sub:
         stdout = run([sys.executable, REPO_ROOT / "scripts" / "eval.py",
                       "--config", REPO_ROOT / "configs" / "submission.yaml",
                       "--split", "validation", "--pred-dir", out_a, "--jobs", args.jobs,
@@ -330,10 +343,10 @@ def main(argv=None) -> int:
     hits = abs_path_hits(clone)
     check(not hits, "(b) no absolute paths in main.py, src/, configs/, requirements.txt"
           + (f" {hits[:5]}" if hits else ""), 5)
-    check(run_main(clone / "main.py", inp, out_b) == 0, "(b) clone main.py failed=0", 1)
-    compare_to_inputs(inp, out_b, "(b)", items=(6, 7))
-    exact_contents(inp, out_b, "(b)", 6)
-    flat_val_outputs(inp, out_b, "(b)")
+    check(run_main(clone / "main.py", inp_s, out_b) == 0, "(b) clone main.py failed=0", 1)
+    compare_to_inputs(inp_s, out_b, "(b)", items=(6, 7))
+    exact_contents(inp_s, out_b, "(b)", 6)
+    flat_val_outputs(inp_s, out_b, "(b)")
     ok, ndiff = same_bits(out_a, out_b)
     check(ok, f"(a)==(b) bit-identical ({len(wavs(out_a))} files, {ndiff} differ)", 1)
 
@@ -372,8 +385,9 @@ def main(argv=None) -> int:
             for rel in wavs(inp):
                 shutil.copyfile(inp / rel, clone / "input" / rel)
             rmtree(out_d)
-            failed = main_failed(run([py, "main.py"], cwd=clone))
-            check(failed == 0, "(d) README command `python main.py` (clone, fresh venv, input/ -> output/) failed=0", 3)
+            failed = main_failed(run([py, "main.py", "--timing"], cwd=clone))
+            check(failed == 0, f"(d) README command `python main.py` (+ --timing; clone, fresh venv, input/ -> output/, "
+                  f"{len(wavs(inp))} files) failed=0", 3)
             compare_to_inputs(inp, out_d, "(d)", items=(6, 7))
             exact_contents(inp, out_d, "(d)", 6)
             flat_val_outputs(inp, out_d, "(d)")
@@ -384,13 +398,25 @@ def main(argv=None) -> int:
             print(f"venv: Python {ver[0]}, torch {ver[1]}, numpy {ver[2]}")
             check(ver[0].startswith("3.12.") and ver[1].split("+")[0] == "2.15.0",
                   f"(d) venv Python 3.12 / torch 2.15.0 (got {ver[0]} / {ver[1]})", 2)
-            ok, ndiff = same_bits(out_a, out_d)
+            if sub:  # (a) is a subset: compare its files only
+                dd = [r for r in wavs(out_a) if not (out_d / r).is_file()
+                      or (out_a / r).read_bytes() != (out_d / r).read_bytes()]
+                ok, ndiff = not dd, len(dd)
+            else:
+                ok, ndiff = same_bits(out_a, out_d)
+            if sub and not args.skip_eval:  # (d) is the full run: score it
+                stdout = run([sys.executable, REPO_ROOT / "scripts" / "eval.py",
+                              "--config", REPO_ROOT / "configs" / "submission.yaml",
+                              "--split", "validation", "--pred-dir", out_d, "--jobs", args.jobs,
+                              "--notes", f"e2e (d) fresh clone + venv torch {ver[1]} main.py outputs (164)"],
+                             cwd=REPO_ROOT)
+                print("\n".join(stdout.splitlines()[:6]))
             if ok:
                 check(ok, f"(a)==(d) fresh pip venv bit-identical ({len(wavs(out_a))} files)", 3)
             else:  # another torch build (local env vs the pinned TA version) may move pretrained outputs by 1 LSB
                 print(f"NOTE (a)!=(d): {ndiff}/{len(wavs(out_a))} files differ between this env (torch "
                       f"{__import__('torch').__version__}) and the venv (torch {ver[1]}); (d) is scored below", flush=True)
-                if not args.skip_eval:
+                if not args.skip_eval and not sub:
                     stdout = run([sys.executable, REPO_ROOT / "scripts" / "eval.py",
                                   "--config", REPO_ROOT / "configs" / "submission.yaml",
                                   "--split", "validation", "--pred-dir", out_d, "--jobs", args.jobs,
@@ -400,6 +426,7 @@ def main(argv=None) -> int:
             rc = run([sys.executable, REPO_ROOT / "scripts" / "robust_check.py", "--repo", clone, "--python", py,
                       "--work", E2E / "robust"], cwd=REPO_ROOT)
             rows = [ln.split(" | ") for ln in rc.splitlines() if ln.count(" | ") == 3]
+            print("robustness suite:\n" + "\n".join("  " + " | ".join(r) for r in rows), flush=True)
             bad_rows = [r[0] for r in rows if r[2] != "PASS"]
             check(len(rows) == 23 and not bad_rows, f"(d) robustness suite {len(rows) - len(bad_rows)}/{len(rows)} "
                   f"cases PASS (expected 23)" + (f" FAIL {bad_rows}" if bad_rows else ""), 3)
@@ -411,13 +438,13 @@ def main(argv=None) -> int:
 
     # (c) local main.py launched from another working directory
     out_c = E2E / "output_cwd"
-    check(run_main(REPO_ROOT / "main.py", inp, out_c, cwd=REPO_ROOT / "outputs") == 0,
+    check(run_main(REPO_ROOT / "main.py", inp_s, out_c, cwd=REPO_ROOT / "outputs") == 0,
           "(c) main.py from cwd=outputs/ failed=0")
     diff = [r for r in wavs(out_a) if not (out_c / r).is_file()
             or (out_a / r).read_bytes() != (out_c / r).read_bytes()]
     check(wavs(out_a) == wavs(out_c) and not diff,
           f"(a)==(c) bit-identical ({len(wavs(out_a))} files, {len(diff)} differ)")
-    exact_contents(inp, out_c, "(c)", 6)
+    exact_contents(inp_s, out_c, "(c)", 6)
 
     # extra: 44.1 kHz stereo in a subfolder with .WAV, and a 1.7 s file
     x_in, x_out = E2E / "extra_input", E2E / "extra_output"
