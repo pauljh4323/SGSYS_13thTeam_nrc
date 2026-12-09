@@ -1,0 +1,20 @@
+# exp/r2-shape (p2): scored with eval.py --pred-dir outputs/r2shape_hp300_f-15_c625_d10/<set>; wavs by scripts/gen/r2_shape.py
+method: p2_fusion
+params:
+  weights: weights/gru_v8p2z11a.pt
+  level_mode: rms_norm
+  target_rms: 0.07913
+  post_weights: weights/post_p2.pt
+  mpsenet_weights: weights/mpsenet_dns.pt
+  zip_weights: weights/zipenhancer.pt
+  quantize_ext: true
+  max_seconds: 6.0
+shape_source: p2
+shape:
+  hp: 300.0
+  hp_order: 6
+  floor_db: -15.0
+  cut: 625.0
+  depth: 10.0
+  shelf_order: 10
+  eq_db: null

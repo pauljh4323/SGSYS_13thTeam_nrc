@@ -1,0 +1,13 @@
+# exp/r2-shape (prepost): scored with eval.py --pred-dir outputs/r2shapepre_none/<set>; wavs by scripts/gen/r2_shape.py
+method: p2_fusion
+params:
+  weights: weights/gru_v8p2z11a.pt
+  level_mode: rms_norm
+  target_rms: 0.07913
+  post_weights: weights/post_p2.pt
+  mpsenet_weights: weights/mpsenet_dns.pt
+  zip_weights: weights/zipenhancer.pt
+  quantize_ext: true
+  max_seconds: 6.0
+shape_source: prepost
+shape: null
