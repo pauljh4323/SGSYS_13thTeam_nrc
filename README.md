@@ -157,8 +157,8 @@ python main.py
 | 예비 (fallback) | `python main.py --z11a-only` = `gru_v8p2z11a` + `rms_norm` 단독 (`configs/submission_z11a.yaml`, 직전 제출 sub-20261203과 같은 설정; validation 3.6893 / −0.15 dB) |
 | Python / 설치 / 추론 | Python 3.12, `pip install -r requirements.txt`, `python main.py` (1·2·5절) |
 | 학습 계보 | `gru_v5b` → `gru_v8p2` → `gru_v8p2x` → `gru_v8p2y` → `gru_v8p2z2` → `gru_v8p2z3b` → `gru_v8p2z3d` → `gru_v8p2z3e` → `gru_v8p2z6a` (외부 데이터로 이어 학습); `gru_v8p2zw80` = 0.2 × `gru_v8p2z3e` + 0.8 × `gru_v8p2z6a`; `gru_v8p2z7w` = `gru_v8p2zw80`을 hidden 384로 넓혀 이어 학습; `gru_v8p2z8w` = `gru_v8p2z7w`를 hidden 512로 넓혀 이어 학습; `gru_v8p2z9b` = `gru_v8p2z8w`에 위상·크기 보정 출력층을 더해 이어 학습; `gru_v8p2z10a` = `gru_v8p2z9b`를 외부 잡음 코퍼스 6개로 이어 학습; 제출 `gru_v8p2z11a` = `gru_v8p2z10a`에 합성 잡음·잡음 스펙트럼 모양 무작위화를 더해 이어 학습 (4절) |
-| Validation PESQ / SNR | **⟪VAL_PESQ⟫** / ⟪VAL_SNR⟫ dB (164개 파일, `main.py` 출력, `pesq==0.0.4` 광대역; 6절) |
-| 추론 시간 | 3 s 파일 483개 CPU 4스레드 ⟪T483⟫ (모델별 파일당: ⟪TSTAGE⟫; 5절) |
+| Validation PESQ / SNR | **3.8430** / −0.02 dB (164개 파일, `main.py` 출력, `pesq==0.0.4` 광대역; 6절) |
+| 추론 시간 | 3 s 파일 483개 CPU 4스레드 약 3.7시간 (파일당 27.9 s × 483; Intel Core i5-1240P 노트북, 부하 시 클럭 약 1.4 GHz, 2026-12-09 측정) (모델별 파일당: MP-SENet 16.9 s, ZipEnhancer 9.9 s, `gru_v8p2z11a` 0.35 s, 후처리 0.8 s, 합계 27.9 s; 5절) |
 
 **제출 가중치 선택 이유** — 숨겨진 테스트에는 train/validation에 없는 잡음 종류가 포함되므로, 처음 보는 잡음에 대한 일반화를 가장 크게 올리면서
 챌린지 분포(validation, val_remix)의 손실은 정해 둔 범위 안에 두는 가중치를 골랐습니다.
@@ -267,6 +267,8 @@ python main.py
 
 - Python 3.12, CPU만 사용 (GPU 불필요), 추론 중 인터넷 다운로드 없음 (가중치는 저장소에 포함).
 - 조교 환경(Python 3.12 conda, `torch 2.15.0+cpu`, `pesq 0.0.4`)과 같은 `torch==2.15.0` (CPU 빌드)로 고정했습니다.
+- 확인 (2026-12-09, P2): 새 clone + 새 pip venv (`torch 2.15.0+cpu`, `torch_pesq`/`torchaudio` 없음)에서 `python main.py`가 validation 164개를 실패·클리핑 없이 처리했고,
+  개발 환경 `torch 2.14.1+cpu` 출력과 앞 20개 파일이 **바이트 단위로 동일**, 견고성 검사 23개 사례 PASS, 조교 공지 체크리스트 8항목 PASS (`scripts/e2e_check.py`, `logs/r2_promote/e2e_p2.log`).
 - 확인 (2026-11-18, Windows 11, Python 3.12.16): 새 pip venv의 `torch 2.15.0+cpu`와 개발 환경 `torch 2.14.1+cpu`의 `main.py` 출력이 validation 164개 파일 전부 **바이트 단위로 동일**.
 
 ### 2. 패키지 및 설치
@@ -505,11 +507,35 @@ python main.py --timing                          # 파일당·모델별 처리 �
 - `input/`의 WAV 파일을 처리해 `output/` 바로 아래에 **같은 파일명**으로 저장합니다 (16 kHz 모노 16-bit PCM 입력 → 16 kHz 모노 16-bit PCM, 샘플 수 동일).
   `output/`에는 입력 WAV와 같은 이름의 파일만 생기며 로그 등 다른 파일은 쓰지 않습니다 (진행 정보는 화면에만 출력).
 - 16 kHz가 아닌 입력·다채널 입력도 처리하며 입력과 같은 샘플링 주파수, 채널 수, 샘플 수, WAV 서브타입으로 저장합니다. 처리에 실패한 파일은 원본을 복사합니다.
-- **P2 처리 시간**: ⟪TIMING_P2⟫
+- **P2 처리 시간** (2026-12-09, `python main.py --timing`, 새 clone + 새 pip venv `torch 2.15.0+cpu`, validation 164개, `logs/r2_promote/e2e_p2.log`):
+  모델 불러오기 10.6 s, 파일당 **27.9 s** (MP-SENet 16.9 s, ZipEnhancer 9.9 s, `gru_v8p2z11a` 0.35 s, 후처리 0.8 s), 164개 4,580 s.
+  483개 추정 27.9 s × 483 ≈ 13,500 s ≈ **3.7시간**. 측정 PC: Intel Core i5-1240P 노트북 (Windows 11, AC 전원, 최고 성능 전원 모드, `torch.set_num_threads(4)`);
+  부하 중 클럭이 약 1.36–1.43 GHz (기본 1.7 GHz의 약 80 %, 열·전력 제한)로 내려가 있었으므로 더 빠른 CPU에서는 짧아집니다.
+  이전 모델 기준이던 '483개 1.5시간 이내' 목표는 P2에서 이 측정값으로 대신합니다. 시간이 부족하면 `python main.py --z11a-only` (483개 약 2분)를 씁니다.
+  같은 세션의 개발 환경(`torch 2.14.1`) 20개: 27.2 s/파일 (MP-SENet 14.0 s, ZipEnhancer 11.5 s).
 - (이전 모델) 처리 시간 (2026-11-25, Windows 11 노트북, AC 전원, 다른 앱 종료): validation 164개 파일 CPU **33.2 s** (개발 환경 5회 중앙값, 범위 25.5–44.9 s,
   `logs/cpu_time_r2_v8p2z3e.log`, 측정 모델 `gru_v8p2z3e`), 새 pip venv (`torch 2.15.0+cpu`) 24.6 s; val_remix 328개 59.4 s. `gru_v8p2zw80`은 구조·파라미터 수가 같아 연산량이 같습니다. `gru_v8p2z7w` (hidden 384): validation 164개 30.6 s (2026-11-30, 개발 환경 3회 중앙값, 범위 28.2–31.0 s, `logs/cpu_time_r2_v8p2z7w.log`). 제출 모델 `gru_v8p2z8w` (hidden 512): validation 164개 **35.1 s** (2026-11-30, 같은 세션에서 `gru_v8p2z7w`와 번갈아 측정, 부하가 없던 2회 34.1 / 35.1 s, 같은 2회의 `gru_v8p2z7w` 28.4 / 27.7 s; 483개 약 1.8분, `logs/cpu_time_r2_v8p2z8w.log`). 제출 모델 `gru_v8p2z9b`: 같은 세션에서 `gru_v8p2z8w`와 번갈아 측정해 약 5 % 느렸습니다 (2026-12-01, 노트북 배터리 전원이라 전체가 약 3배 느린 세션: `gru_v8p2z9b` 99.0 / 103.9 s, `gru_v8p2z8w` 96.9 / 96.0 s; `logs/cpu_time_r2_v8p2z9b.log`). AC 전원 기준으로 환산하면 validation 164개 약 37 s, 483개 약 2분입니다. 제출 모델 `gru_v8p2z10a`는 `gru_v8p2z9b`와 구조·파라미터 수가 같아 연산량이 같습니다 (2026-12-02, 같은 세션에서 번갈아 측정한 2·3회 평균: `gru_v8p2z10a` 96.5 s, `gru_v8p2z9b` 100.8 s; 다른 부하로 66–117 s 범위; `logs/cpu_time_r2_v8p2z10.log`). 제출 모델 `gru_v8p2z11a`도 구조·파라미터 수·추론 경로가 같아 연산량이 같습니다 (2026-12-03, 같은 세션에서 번갈아 측정한 2·3회 평균: `gru_v8p2z11a` 151.9 s, `gru_v8p2z10a` 159.5 s; 노트북 배터리 전원이라 AC 전원보다 약 3배 느린 세션; `logs/cpu_time_r2_v8p2z11a.log`).
 
 ### 6. 선택 가중치의 validation 점수
+
+**제출 모델 P2** — `main.py` 출력 (새 clone + 새 pip venv `torch 2.15.0+cpu`, 코드 커밋 79073bd, `scripts/eval.py --pred-dir`, `logs/r2_promote/e2e_p2.log`).
+val_remix와 일반화 세트는 승격 평가(`exp/r2-post`, `docs/exp_r2_post.md`)의 값입니다. 차이는 `gru_v8p2z11a` + rms_norm 대비 대응 차이 ± SE (z).
+
+| 세트 | n | PESQ gru_v8p2z11a | PESQ P2 | ΔPESQ (z) | SNR gru_v8p2z11a (dB) | SNR P2 (dB) |
+|---|---|---|---|---|---|---|
+| validation (`main.py`) | 164 | 3.6893 | **3.8430** | +0.154 ± 0.011 (14.1) | −0.15 | **−0.02** |
+| val_remix | 328 | 3.5459 | 3.7154 | +0.170 ± 0.009 (18.6) | −0.11 | +0.00 |
+| G_unseen3_test | 328 | 2.8637 | 3.1436 | +0.280 ± 0.011 (26.2) | +0.06 | +0.10 |
+| G_low | 328 | 2.3348 | 2.5946 | +0.260 ± 0.013 (20.9) | +0.02 | +0.06 |
+
+| validation (P2, `main.py`) | 0 dB (15) | 5 dB (38) | 10 dB (55) | 15 dB (56) | easy (99) | moderate (41) | hard (24) |
+|---|---|---|---|---|---|---|---|
+| PESQ | 3.3343 | 3.6613 | 3.9071 | 4.0398 | 3.7643 | 3.9057 | 4.0608 |
+| SNR (dB) | +0.05 | +0.03 | −0.08 | −0.02 | −0.01 | +0.02 | −0.16 |
+
+승격 평가 때의 validation 3.8437 (캐시된 16-bit 모델 출력)과 `main.py` 출력 3.8430의 차이 −0.0007은 16-bit 반올림과 `torch` 버전 차이(1 LSB)에서 옵니다.
+
+**직전 후보 `gru_v8p2z11a` + rms_norm (P2의 첫 단계, 예비 `--z11a-only`)**
 
 `main.py` 출력 (16-bit WAV), PESQ-WB `pesq==0.0.4` 16 kHz, SNR = 과목 정의. 코드 커밋 6f4d76e (`scripts/e2e_check.py`, `torch 2.15.0` 새 venv 출력도 바이트 단위로 동일; `exp/r2-aug`의 `scripts/eval.py` 16-bit 결과 b11e334와 파일별로 같음).
 val_remix = validation 쌍만으로 만든 보조 검증 세트 (잡음 재조합, 328개, `scripts/make_val_remix.py`); 체크포인트·α 선택에는 쓰지 않았습니다.

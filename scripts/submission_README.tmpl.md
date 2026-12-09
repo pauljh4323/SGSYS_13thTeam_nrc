@@ -5,8 +5,8 @@
 | 팀 / 회차 | 13조 잡음처리반 / 2차 챌린지 |
 | 제출 버전 | 태그 `{{SUB_TAG}}` / 커밋 `{{SUB_COMMIT}}` |
 | 모델 | P2 — `gru_v8p2z11a` (BiGRU 극좌표 복소 마스크) + 공개 사전학습 모델 MP-SENet (DNS 체크포인트, MIT)·ZipEnhancer (Apache-2.0)의 출력을 주파수 bin마다 섞는 후처리 CNN. 설정 `configs/submission.yaml`, 가중치 `weights/` 4개 (각 50 MB 미만) |
-| Validation | PESQ-WB ⟪VAL_PESQ⟫ / SNR ⟪VAL_SNR⟫ dB (164개 파일, `pesq==0.0.4`) |
-| 처리 시간 | 3 s 파일 483개, CPU 4스레드 ⟪T483⟫ |
+| Validation | PESQ-WB 3.8430 / SNR −0.02 dB (164개 파일, `pesq==0.0.4`) |
+| 처리 시간 | 3 s 파일 483개, CPU 4스레드 약 3.7시간 (파일당 27.9 s × 483; Intel Core i5-1240P 노트북, 부하 시 클럭 약 1.4 GHz, 2026-12-09 측정); 파일당 MP-SENet 16.9 s, ZipEnhancer 9.9 s, `gru_v8p2z11a` 0.35 s, 후처리 0.8 s, 합계 27.9 s (`python main.py --timing`) |
 | 예비 | `python main.py --z11a-only` = `gru_v8p2z11a` 단독 (validation 3.6893 / −0.15 dB) |
 
 ## 설치

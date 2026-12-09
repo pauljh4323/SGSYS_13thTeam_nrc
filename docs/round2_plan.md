@@ -35,6 +35,19 @@ Still depends on the round-2 notice: every open question below; whether r2-prep 
 `r2-main` from `round1-final` (branch plan step 2); main's e2e_check stays classical-only (no ROUND setting) until round 1 closes;
 and whether README / submissions.md need a round-2 submission row (only after the team confirms a submission).
 
+## Status 2026-12-09: r2-prep submission -> P2 (z11a + MP-SENet DNS + ZipEnhancer -> PESQ fusion post-filter; tag r2-ready moved)
+- P2 = exp/r2-post 093589c: a 171k-parameter CNN fuses, per STFT bin, z11a + rms_norm with two public pretrained enhancers
+  (MP-SENet DNS checkpoint @ 89932cf, MIT; ZipEnhancer from modelscope 1.20.1, Apache-2.0) and applies a gain, trained with a
+  PESQ loss (docs/exp_r2_post.md, docs/external_data.md).
+- Gate vs z11a (fixed before the results, primary = G_unseen3_test, z >= 2.5): G_unseen3_test +0.280 (z 26.2), pooled 4 test
+  sets +0.300 (z 52.2), validation +0.154, val_remix +0.170, G_low +0.260, level probe flat.
+- Promotion via promote/r2-post-p2: models vendored as plain PyTorch under src/nrc/ext/ (no modelscope), plain state_dict
+  weights (bit-identical tensors, weights_only load, each < 50 MB); vendoring check on 112/164 validation files (ZipEnhancer
+  bit-identical, MP-SENet <= 1 LSB, P2 PESQ -0.0002); G_unseen3_test not re-checked.
+- e2e (fresh clone + fresh venv torch 2.15.0, all 164 files): PASS 1-8; main.py validation 3.8430 / -0.02 dB.
+- CPU: 27.9 s/file (MP-SENet 16.9, ZipEnhancer 9.9) on an i5-1240P at ~1.4 GHz -> ~3.7 h for 483 files, beyond the former
+  1.5 h target; documented as a measurement instead. Fallback `main.py --z11a-only` (z11a alone, ~2 min).
+
 ## Status 2026-12-03: r2-prep submission -> gru_v8p2z11a (z10a + synthetic noise + noise shape randomisation) + rms_norm (tag r2-ready moved)
 - gru_v8p2z11a = gru_v8p2z10a fine-tuned with the same recipe plus two noise-side augmentations (ideas from the
   team-internal CJY-noise-reduction branch, our code src/nrc/data/synth.py on exp/r2-aug): synthetic noise source

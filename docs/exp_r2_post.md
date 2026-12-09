@@ -152,3 +152,18 @@ plain state_dict weights weights/mpsenet_dns.pt / zipenhancer.pt (bit-identical 
   int16 conversion), main.py rounds round(y·32768); with the cached model outputs and sf.write, P2 reproduces the cached files
   bit-exactly (3 files checked). MP-SENet's 1-LSB difference moves PESQ by about 0.0002.
 - **G_unseen3_test: the vendored models were not re-checked** (0 of the planned 40 files).
+
+**End-to-end check (2026-12-09, logs/r2_promote/e2e_p2.log; run by the team in a separate terminal).** Candidate = scratch export of
+98f2181 (submission-repo layout); `scripts/e2e_check.py --other-subset 20` at 79073bd. (d) fresh clone + fresh pip venv from
+requirements.txt (Python 3.12.16, torch 2.15.0+cpu, torch_pesq / torchaudio not importable), `python main.py --timing` on all 164
+validation files: failed 0, clipped 0, flat output/ with the input names, 16 kHz mono 48000 samples; eval.py PESQ **3.8430**, SNR
+**−0.02 dB** (0/5/10/15 dB 3.334 / 3.661 / 3.907 / 4.040); pesq 0.0.4 finite on 164/164; robustness suite 23/23 PASS; (a)/(b)/(c)
+on the first 20 files bit-identical to each other and to (d). Checklist 1-8 PASS, `E2E PASSED: 0 failing check(s)`.
+The gate's validation 3.8437 (cached 16-bit model outputs, torch 2.5.1) vs 3.8430 here: 16-bit writer + torch numerics (1 LSB).
+
+**CPU time (replaces the 1.5 h / 483-file limit with a measurement).** Machine: Intel Core i5-1240P laptop, Windows 11, AC power,
+Best-performance power mode, other apps closed, torch.set_num_threads(4). Under load the clock stayed at about 1.36-1.43 GHz
+(% Processor Performance ~75-80 % of the 1.7 GHz base; thermal / power limited). (d) per file: MP-SENet 16.89 s, ZipEnhancer 9.87 s,
+z11a 0.35 s, post-filter 0.78 s, overall 27.92 s/file (model load 10.6 s; 164 files 4,580 s). Dev env torch 2.14.1 on 20 files:
+27.23 s/file (MP-SENet 13.98, ZipEnhancer 11.53). Estimate for 483 files: 27.9 x 483 = 13,490 s = **about 3.7 h** on this machine
+(z11a-only fallback: about 2 min). No separate 483-file run was made.
