@@ -1,0 +1,18 @@
+submission (p2_fusion) | validation n=164 | pred-dir D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\clone\output | jobs=2 | 24.9s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+  all 164       0     3.8430    0.4754      2.4484 -14.3689 0.9275 -0.0229       -9.6570
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+        0.0000 15       0     3.3343    0.5461      2.2547 -15.6146 0.8806  0.0491        0.0491
+        5.0000 38       0     3.6613    0.5253      2.4432 -13.6465 0.9183  0.0300       -4.9700
+       10.0000 55       0     3.9071    0.3785      2.5496 -14.0934 0.9302 -0.0822      -10.0822
+       15.0000 56       0     4.0398    0.3615      2.4044 -14.7960 0.9437 -0.0198      -15.0198
+
+[by noise_difficulty]
+noise_difficulty  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+            easy 99       0     3.7643    0.5177      2.4532 -14.3415 0.9218 -0.0081       -8.2404
+            hard 24       0     4.0608    0.3592      2.5291 -15.6353 0.9427 -0.1611      -13.4944
+        moderate 41       0     3.9057    0.3770      2.3896 -13.6938 0.9324  0.0222      -10.8314

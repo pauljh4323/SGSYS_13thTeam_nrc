@@ -1,0 +1,118 @@
+ROUND 2: allowed methods ['gru_mask', 'mmse_lsa', 'noisy', 'p2_fusion', 'wiener']
+PASS (compliance) round 2: submission method 'p2_fusion' in ['gru_mask', 'mmse_lsa', 'noisy', 'p2_fusion', 'wiener']
+PASS (a) copied 164 validation noisy wavs
+SUBSET: (a), (b), (c) on the first 20 of 164 files; (d) on all 164
+$ D:\miniconda3\envs\nrc\python.exe D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\main.py --input D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\input_sub --output D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\output --timing
+timing: model load 7.6s; 27.227 s/file overall
+timing: s/file z11a 0.769, mpsenet 13.979, zip 11.532, post 0.917 (files 20, z11a-only fallbacks 0)
+main.py: processed=20 failed=0 clipped_samples=0 total=544.5s -> D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\output
+PASS (a) main.py --timing failed=0
+PASS [6] (a): same filenames/count (20/20)
+PASS [7] (a): sr/length/channels/subtype preserved
+PASS [6] (a): output/ holds exactly the input WAV names (20 entries)
+PASS [6] (a): 20 outputs for 20 inputs, all directly under output/
+PASS [7] (a): every output 16000 Hz, mono, 48000 samples
+PASS (a) no clipped samples (main.py clipped_samples=0)
+$ git clone --quiet --no-hardlinks C:\TempFolder\claude\s\560314136955\scratchpad\subclone D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\clone
+$ git rev-parse origin/HEAD^{commit}
+$ git rev-parse HEAD
+clone of C:\TempFolder\claude\s\560314136955\scratchpad\subclone HEAD: 3537ebb
+PASS (compliance) clone submission method 'p2_fusion' in ['gru_mask', 'mmse_lsa', 'noisy', 'p2_fusion', 'wiener']
+PASS [1] (b) clone checked out HEAD = 3537ebb
+PASS [1] (b) clone has no data/
+PASS [4] (b) clone weights present, no LFS pointers (4 files)
+PASS [5] (b) no absolute paths in main.py, src/, configs/, requirements.txt
+$ D:\miniconda3\envs\nrc\python.exe D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\clone\main.py --input D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\input_sub --output D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\output_clone
+main.py: processed=20 failed=0 clipped_samples=0 total=527.5s -> D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\output_clone
+PASS [1] (b) clone main.py failed=0
+PASS [6] (b): same filenames/count (20/20)
+PASS [7] (b): sr/length/channels/subtype preserved
+PASS [6] (b): output/ holds exactly the input WAV names (20 entries)
+PASS [6] (b): 20 outputs for 20 inputs, all directly under output/
+PASS [7] (b): every output 16000 Hz, mono, 48000 samples
+PASS [1] (a)==(b) bit-identical (20 files, 0 differ)
+$ D:\miniconda3\envs\nrc\python.exe -m venv D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\venv_ci
+$ D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\venv_ci\Scripts\python.exe -m pip install --quiet --disable-pip-version-check -r D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\clone\requirements.txt
+PASS [2] (d) fresh venv: pip install -r requirements.txt
+venv: pip install 286 s, size 813 MB
+$ D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\venv_ci\Scripts\python.exe -m pip freeze
+venv packages: cffi==2.1.1 filelock==4.4.1 fsspec==2026.9.0 Jinja2==3.1.6 MarkupSafe==3.0.4 mpmath==1.3.0 networkx==3.7 numpy==2.5.4 pycparser==3.12 PyYAML==6.0.3 scipy==1.18.1 setuptools==84.2.1 soundfile==0.14.0 sympy==1.14.0 torch==2.15.0+cpu typing_extensions==4.16.0
+PASS [2] (d) torch_pesq / torchaudio not importable in the venv (found: none)
+PASS [2] (d) src/nrc/tpesq.py not in the clone
+PASS [3] (d) README states `pip install -r requirements.txt` and `python main.py`
+$ D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\venv_ci\Scripts\python.exe main.py --timing
+timing: model load 10.6s; 27.924 s/file overall
+timing: s/file z11a 0.351, mpsenet 16.891, zip 9.873, post 0.782 (files 164, z11a-only fallbacks 0)
+main.py: processed=164 failed=0 clipped_samples=0 total=4579.5s -> D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\clone\output
+PASS [3] (d) README command `python main.py` (+ --timing; clone, fresh venv, input/ -> output/, 164 files) failed=0
+PASS [6] (d): same filenames/count (164/164)
+PASS [7] (d): sr/length/channels/subtype preserved
+PASS [6] (d): output/ holds exactly the input WAV names (164 entries)
+PASS [6] (d): 164 outputs for 164 inputs, all directly under output/
+PASS [7] (d): every output 16000 Hz, mono, 48000 samples
+PASS [3] (d) no clipped samples (main.py clipped_samples=0)
+$ D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\venv_ci\Scripts\python.exe -c import sys, torch, numpy; print(sys.version.split()[0], torch.__version__, numpy.__version__)
+venv: Python 3.12.16, torch 2.15.0+cpu, numpy 2.5.4
+PASS [2] (d) venv Python 3.12 / torch 2.15.0 (got 3.12.16 / 2.15.0+cpu)
+$ D:\miniconda3\envs\nrc\python.exe D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\scripts\eval.py --config D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\configs\submission.yaml --split validation --pred-dir D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\clone\output --jobs 2 --notes e2e (d) fresh clone + venv torch 2.15.0+cpu main.py outputs (164)
+submission (p2_fusion) | validation n=164 | pred-dir D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\clone\output | jobs=2 | 24.9s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+  all 164       0     3.8430    0.4754      2.4484 -14.3689 0.9275 -0.0229       -9.6570
+
+PASS [3] (a)==(d) fresh pip venv bit-identical (20 files)
+$ D:\miniconda3\envs\nrc\python.exe D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\scripts\robust_check.py --repo D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\clone --python D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\venv_ci\Scripts\python.exe --work D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\robust
+robustness suite:
+  len_0.5s.wav | 0.5 s | PASS | peak 0.052 rms 0.0137
+  len_2.9s.wav | 2.9 s | PASS | peak 0.154 rms 0.0270
+  len_3s.wav | 3.0 s | PASS | peak 0.107 rms 0.0099
+  len_3.1s.wav | 3.1 s | PASS | peak 0.105 rms 0.0096
+  len_10s.wav | 10.0 s | PASS | peak 0.101 rms 0.0093
+  silence.wav | all zeros | PASS | peak 0.000 rms 0.0000 PASSTHROUGH
+  dc_offset.wav | +0.3 DC | PASS | peak 0.038 rms 0.0068
+  near_full_scale.wav | peak -0.01 dBFS | PASS | peak 0.107 rms 0.0099
+  clipped.wav | x4 hard clipped | PASS | peak 0.116 rms 0.0241
+  minus45dbfs.wav | RMS -45 dBFS | PASS | peak 0.107 rms 0.0099
+  int24.wav | PCM_24 | PASS | peak 0.107 rms 0.0099
+  float32.wav | FLOAT | PASS | peak 0.107 rms 0.0099
+  stereo.wav | 2 ch | PASS | peak 0.154 rms 0.0259
+  sr8k.wav | 8 kHz 3 s | PASS | peak 0.113 rms 0.0101
+  sr48k.wav | 48 kHz 3 s | PASS | peak 0.124 rms 0.0207
+  UPPER.WAV | uppercase ext | PASS | peak 0.107 rms 0.0099
+  sub/in_subfolder.wav | subfolder | PASS | peak 0.107 rms 0.0099
+  normal.wav | reference 16k mono 3 s | PASS | peak 0.107 rms 0.0099
+  uint8.wav | PCM_U8 | PASS | peak 0.109 rms 0.0111
+  empty.wav | 0 samples | PASS | peak 0.000 rms 0.0000 PASSTHROUGH
+  corrupt.wav | unreadable .wav: copy through | PASS | byte copy
+  notes.txt | non-WAV: must not appear in output | PASS | absent
+  (extra files) | nothing else in output/ | PASS | none
+PASS [3] (d) robustness suite 23/23 cases PASS (expected 23)
+PASS (d) venv deleted
+PASS [8] (d): pesq 0.0.4 WB finite on 164/164 outputs (exit code 0)
+$ D:\miniconda3\envs\nrc\python.exe D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\main.py --input D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\input_sub --output D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\output_cwd
+main.py: processed=20 failed=0 clipped_samples=0 total=262.5s -> D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\output_cwd
+PASS (c) main.py from cwd=outputs/ failed=0
+PASS (a)==(c) bit-identical (20 files, 0 differ)
+PASS [6] (c): output/ holds exactly the input WAV names (20 entries)
+$ D:\miniconda3\envs\nrc\python.exe D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\main.py --input D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\extra_input --output D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\extra_output
+main.py: processed=2 failed=0 clipped_samples=0 total=23.3s -> D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\e2e\extra_output
+PASS (extra) main.py failed=0
+PASS (extra): same filenames/count (2/2)
+PASS (extra): sr/length/channels/subtype preserved
+PASS (extra): output/ holds exactly the input WAV names (3 entries)
+PASS (extra) short_1p7s.wav enhanced (not passthrough): 16000 Hz, 1 ch, 27200 frames
+PASS (extra) sub/stereo44k.WAV enhanced (not passthrough): 44100 Hz, 2 ch, 132300 frames
+SKIP (compliance) torch-free probe: round 2 allows torch
+
+TA notice checklist (clone of C:\TempFolder\claude\s\560314136955\scratchpad\subclone HEAD = 3537ebb):
+  1. PASS  fresh clone of the tag/ref runs (4/4 checks)
+  2. PASS  fresh venv install from requirements.txt (4/4 checks)
+  3. PASS  README install + inference commands run (5/5 checks)
+  4. PASS  weights present (no Git LFS pointer files) (1/1 checks)
+  5. PASS  no absolute paths (main.py, src/, configs/, requirements.txt) (1/1 checks)
+  6. PASS  exactly one output per input, directly under output/ (10/10 checks)
+  7. PASS  outputs 16 kHz mono 48000 samples (6/6 checks)
+  8. PASS  PESQ computable on every validation output (1/1 checks)
+
+E2E PASSED: 0 failing check(s)
