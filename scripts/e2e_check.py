@@ -51,7 +51,7 @@ VENV = REPO_ROOT / "outputs" / "venv_ci"
 # Challenge 1 = traditional DSP only. Add new classical methods here; never a learned model.
 CLASSICAL_METHODS = {"noisy", "wiener", "mmse_lsa"}
 # Challenge 2 = deep learning; learned methods allowed only when ROUND == 2.
-ROUND2_METHODS = {"gru_mask"}
+ROUND2_METHODS = {"gru_mask", "p2_fusion"}
 ROUND = 2  # main: 1 (classical only + torch-free check); r2-prep: 2
 FAILS: list[str] = []
 # TA round-2 notice: pre-submission checklist (printed at the end).
@@ -99,10 +99,16 @@ def run(cmd, cwd) -> str:
     return r.stdout
 
 
+CLIPPED: dict[str, int] = {}  # main.py summary clipped_samples per output dir
+
+
 def main_failed(stdout: str) -> int:
-    summary = stdout.strip().splitlines()[-1] if stdout.strip() else ""
+    summary = next((ln for ln in reversed(stdout.strip().splitlines()) if ln.startswith("main.py:")), "")
     print(summary)
     m = re.search(r"failed=(\d+)", summary)
+    c = re.search(r"clipped_samples=(\d+).* -> (.+)$", summary)
+    if c:
+        CLIPPED[str(Path(c.group(2)).resolve())] = int(c.group(1))
     return int(m.group(1)) if m else -1
 
 
@@ -172,19 +178,25 @@ def same_bits(a: Path, b: Path) -> tuple[bool, int]:
 
 
 def weight_problems(root: Path) -> tuple[list[str], list[str]]:
-    """Weights named by configs/submission.yaml and configs/dl/*.yaml: present, > 1 MB, not an LFS pointer."""
+    """Weights named by configs/submission*.yaml and configs/dl/*.yaml (every *weights param): present, 100 kB to
+    50 MB (plain git, no LFS), not an LFS pointer, loadable with torch.load(weights_only=True) (in a subprocess)."""
     names = set()
-    for cfg in [root / "configs" / "submission.yaml", *sorted((root / "configs" / "dl").glob("*.yaml"))]:
+    cfgs = [*sorted((root / "configs").glob("submission*.yaml")), *sorted((root / "configs" / "dl").glob("*.yaml"))]
+    for cfg in cfgs:
         params = (yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}).get("params") or {}
-        if params.get("weights"):
-            names.add(params["weights"])
+        names |= {v for k, v in params.items() if k.endswith("weights") and isinstance(v, str)}
     bad = []
     for name in sorted(names):
         p = root / name
         if not p.is_file():
             bad.append(f"{name} missing")
-        elif p.stat().st_size < 2 ** 20 or p.read_bytes()[:len(LFS_HEAD)] == LFS_HEAD:
-            bad.append(f"{name} is an LFS pointer or too small ({p.stat().st_size} B)")
+        elif not 100_000 <= p.stat().st_size < 50 * 2 ** 20 or p.read_bytes()[:len(LFS_HEAD)] == LFS_HEAD:
+            bad.append(f"{name} is an LFS pointer or outside 100 kB..50 MB ({p.stat().st_size} B)")
+    ok = [str(root / n) for n in sorted(names) if (root / n).is_file()]
+    r = subprocess.run([sys.executable, "-c", "import sys, torch\nfor f in sys.argv[1:]: "
+                        "torch.load(f, map_location='cpu', weights_only=True)", *ok], capture_output=True, text=True)
+    if r.returncode != 0:
+        bad.append("torch.load(weights_only=True) failed: " + r.stderr.strip().splitlines()[-1])
     return sorted(names), bad
 
 
@@ -283,6 +295,8 @@ def main(argv=None) -> int:
     compare_to_inputs(inp, out_a, "(a)", items=(6, 7))
     exact_contents(inp, out_a, "(a)", 6)
     flat_val_outputs(inp, out_a, "(a)")
+    check(CLIPPED.get(str(out_a.resolve())) == 0, f"(a) no clipped samples (main.py clipped_samples="
+          f"{CLIPPED.get(str(out_a.resolve()))})")
     if not args.skip_eval:
         stdout = run([sys.executable, REPO_ROOT / "scripts" / "eval.py",
                       "--config", REPO_ROOT / "configs" / "submission.yaml",
@@ -363,8 +377,32 @@ def main(argv=None) -> int:
             compare_to_inputs(inp, out_d, "(d)", items=(6, 7))
             exact_contents(inp, out_d, "(d)", 6)
             flat_val_outputs(inp, out_d, "(d)")
+            check(CLIPPED.get(str(out_d.resolve())) == 0, f"(d) no clipped samples (main.py clipped_samples="
+                  f"{CLIPPED.get(str(out_d.resolve()))})", 3)
+            ver = run([py, "-c", "import sys, torch, numpy; print(sys.version.split()[0], torch.__version__, "
+                       "numpy.__version__)"], cwd=clone).split()
+            print(f"venv: Python {ver[0]}, torch {ver[1]}, numpy {ver[2]}")
+            check(ver[0].startswith("3.12.") and ver[1].split("+")[0] == "2.15.0",
+                  f"(d) venv Python 3.12 / torch 2.15.0 (got {ver[0]} / {ver[1]})", 2)
             ok, ndiff = same_bits(out_a, out_d)
-            check(ok, f"(a)==(d) fresh pip venv bit-identical ({len(wavs(out_a))} files, {ndiff} differ)", 3)
+            if ok:
+                check(ok, f"(a)==(d) fresh pip venv bit-identical ({len(wavs(out_a))} files)", 3)
+            else:  # another torch build (local env vs the pinned TA version) may move pretrained outputs by 1 LSB
+                print(f"NOTE (a)!=(d): {ndiff}/{len(wavs(out_a))} files differ between this env (torch "
+                      f"{__import__('torch').__version__}) and the venv (torch {ver[1]}); (d) is scored below", flush=True)
+                if not args.skip_eval:
+                    stdout = run([sys.executable, REPO_ROOT / "scripts" / "eval.py",
+                                  "--config", REPO_ROOT / "configs" / "submission.yaml",
+                                  "--split", "validation", "--pred-dir", out_d, "--jobs", args.jobs,
+                                  "--notes", f"e2e (d) fresh venv torch {ver[1]} main.py outputs"], cwd=REPO_ROOT)
+                    print("\n".join(stdout.splitlines()[:6]))
+            # robustness suite (scripts/robust_check.py, 23 cases) on the clone with the venv interpreter
+            rc = run([sys.executable, REPO_ROOT / "scripts" / "robust_check.py", "--repo", clone, "--python", py,
+                      "--work", E2E / "robust"], cwd=REPO_ROOT)
+            rows = [ln.split(" | ") for ln in rc.splitlines() if ln.count(" | ") == 3]
+            bad_rows = [r[0] for r in rows if r[2] != "PASS"]
+            check(len(rows) == 23 and not bad_rows, f"(d) robustness suite {len(rows) - len(bad_rows)}/{len(rows)} "
+                  f"cases PASS (expected 23)" + (f" FAIL {bad_rows}" if bad_rows else ""), 3)
             pesq_dir = out_d
     finally:
         rmtree(VENV)

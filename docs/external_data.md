@@ -77,6 +77,49 @@ Overlap: `scripts/gen/check_overlap_new.py` (log logs/gen_overlap_new.txt).
 
 **Total 6.934 GB.** Upload to `MyDrive/nrc_ext_z10`.
 
+## z12 corpora (exp/r2-final, gru_v8p2z12a; 2026-12-04; pending verification)
+Real recordings of people-rich places, to fill the babble / crowd gap. Prepared with
+`python -I scripts/gen/prepare_corpora.py --corpus cochl_select cochl tau_select tau` → 16 kHz mono 16-bit
+(44.1 kHz → resample_poly 160/441) under data_ext/{cochl,tau}/ with meta.csv. Only the selected archive members were read
+by HTTP range (`scripts/gen/remote_zip.py fetch-split` for the Info-ZIP split archive, `fetch` for the TAU parts),
+each member's CRC-32 and size checked; log logs/r2_z12/download.log.
+
+| corpus | URL / version | licence | archive(s) | kept | files / hours | split (unit) → train_pool / gen_dev / gen_test |
+|---|---|---|---|---|---|---|
+| CochlScene v1.0.0 (Jeong & Park, APSIPA ASC 2022) | https://zenodo.org/records/7080122 | CC BY-SA 3.0 (Zenodo record) | CochlScene.z01–.z05 (10,737,418,240 B each) + .zip (172,984,028 B; md5 492b955f…), whole archive not downloaded | classes Cafe, Restaurant, CrowdedIndoor, SubwayStation, Street (crowdsourced smartphone recordings, Korea, 831 users), 3.0 h each, clips round-robin over submissions (crc32 order) | 5,400 / 15.0 h | user ID, sha1 mod 100 → 3,734 / 544 / 1,106 |
+| TAU Urban Acoustic Scenes 2020 Mobile, development (Heittola, Mesaros & Virtanen, DCASE 2020) | https://zenodo.org/records/3819968 | Tampere University licence: non-commercial / academic research use only (Zenodo "other-nc") | TAU-urban-acoustic-scenes-2020-mobile-development.audio.1–16.zip (md5 = Zenodo) + meta.zip; selected members only | device a only; scenes airport, shopping_mall, metro_station, street_pedestrian, public_square, 2.0 h each (720 × 10 s), round-robin over recording locations | 3,600 / 10.0 h | recording location `scene-city-loc`, sha1 mod 100 → 2,570 / 323 / 707 |
+
+Overlap: `python -I scripts/gen/check_overlap_new.py --tag z12` (logs/gen_overlap_z12.txt, logs/r2_z12/overlap.log).
+The index holds all 8 corpora (every split, including gen_dev / gen_test / excluded files): 33,268 files.
+- Challenge noise vs the new files: 1,460 queries, 0 matches (best BER 0.443).
+- New-file windows vs everything (other users / locations only): 27,000 windows, 16 matches, all CochlScene vs CochlScene
+  across different user IDs (8 pairs). Both members of each pair are excluded (splits/gen/excluded_z12.txt,
+  overlap_matches_z12.csv); TAU 0. Positive control 33/40.
+- The 18 older split lists are unchanged (asserted by make_splits.py).
+
+### Use per split (z12)
+- **Training:** `{cochl,tau}_train_pool.txt` minus the excluded files, in `nrc_ext_z12` (gru_v8p2z12a only;
+  gru_v8p2z12b draws the six z10 corpora only and runs from `nrc_ext_z10` + `nrc_dev_z12`, which holds only
+  gen_unseen3_dev, 657 files / 63.1 MB, built with `build_ext_package.py --name nrc_dev_z12 --dev-only`).
+- **Model selection:** gen_unseen3_dev (328, seed 2030) from the new gen_dev lists, alongside validation, gen_unseen_dev,
+  gen_multi_dev and gen_unseen2_dev.
+- **Never used in training or selection:** the new gen_test lists and G_unseen3_test (328, seed 2029; cochl/tau 164/164,
+  SNR −5/0/5/10). `check_noise_rels` refuses any gen_dev / gen_test / excluded rel of all 8 corpora
+  (`scripts/gen/z12_leak_test.py`; logs/r2_z12/leak_test.log: 28 cases, 0 failures).
+
+### Drive package `data_ext/pkg/nrc_ext_z12` (logs/r2_z12/package.log, logs/r2_ext_package_z12.txt)
+Built 2026-12-04 at cab4d4f, streamed file by file with a free-memory check between corpora (min 3.42 GB free):
+`python -I scripts/gen/build_ext_package.py --name nrc_ext_z12 --corpora all --dev-sets gen_unseen_dev gen_multi_dev
+gen_unseen2_dev gen_unseen3_dev --libri-from data_ext/pkg/nrc_ext_z10 --same-rows-as data_ext/pkg/nrc_ext_z10`.
+- `librispeech/` (copy of z10, hash-checked): 2.602 GB.
+- `noise_pool/`: 6.191 GB, 22,523 files over 8 corpora (z10's 16,219 rows unchanged at the same positions, same
+  samples; + cochl 3,734 files / 10.37 h, tau 2,570 files / 7.14 h = 2.017 GB, under the 3.0 GB budget).
+- `gen/` (4 dev sets): 0.221 GB.
+- `MANIFEST.json`: 2,337 files; `--verify`: 0 bad (logs/r2_z12/package_verify.log).
+
+**Total 9.015 GB (8.396 GiB).** Upload to `MyDrive/nrc_ext_z12` (account A, gru_v8p2z12a). Account B (gru_v8p2z12b)
+uses `MyDrive/nrc_ext_z10` + `MyDrive/nrc_dev_z12` (`data_ext/pkg/nrc_dev_z12`, 63.1 MB, gen_unseen3_dev only).
+
 ## exp/r2-ext / exp/r2-aug (2026-12-02): team-internal code from the CJY-noise-reduction branch (no new external data)
 - **Source:** CHOI JUNYEONG (team 13), branch `CJY-noise-reduction` of the submission repo, commit e1ce987; team-internal,
   used with attribution (review: docs/cjy_review.md). Fetched read-only as `refs/remotes/cjy/CJY-noise-reduction`.
@@ -89,3 +132,46 @@ Overlap: `scripts/gen/check_overlap_new.py` (log logs/gen_overlap_new.txt).
   for gru_v8p2z11a, which trains on synthetic noise of related kinds.
 - **Training (exp/r2-aug):** gru_v8p2z11a synthesises noise on the fly (no files); gru_v8p2z11b's babble draws
   LibriSpeech utterances already in nrc_ext_z10 and challenge train clean. The Drive package is unchanged.
+
+## exp/r2-ideas A0 (2026-12-04): pretrained reference MossFormerGAN_SE_16K (evaluation only)
+- **Code:** ClearerVoice-Studio, https://github.com/modelscope/ClearerVoice-Studio @ 6b3774dc79c46ae8bed2a4fa5f706f0ac8c75c61,
+  Apache-2.0, data_ext/repos/ClearerVoice-Studio (sparse checkout `clearvoice/`). Conda env `ext_cvs`, not in requirements*.txt.
+- **Weights:** https://huggingface.co/alibabasglab/MossFormerGAN_SE_16K revision dcb1b20e1e44d435090072ab9b223c792ea1f624,
+  Apache-2.0; `last_best_checkpoint.pt` SHA-256 04bf00db575389e1ea8b1fcca48d9efcf073e50ad170e6dd5230df3bac98be27.
+  Training data per the model card: "large scale datasets including open-sourced and private data" (not listed).
+- **Use:** zero-shot inference on validation and G_unseen3_test only (scripts/gen/ext_infer.py), scored with eval.py as a
+  calibration point for the hidden score (docs/exp_r2_ideas.md). Not trained on, not distilled from, not used for
+  selection or gating, never part of main.py or any submission.
+
+## exp/r2-combo C4 (2026-12-05): pretrained 16 kHz SE models screened against gru_v8p2z11a (evaluation only)
+Use for all: zero-shot inference (scripts/gen/ext_infer.py, own conda envs, never in requirements*.txt) on gen_unseen3_dev and
+validation only, scored with eval.py `--pred-dir` for the C4 oracle screen (docs/exp_r2_combo.md). Not trained on, not distilled
+from, no test set scored, never part of main.py or any submission. The screen stopped (no oracle gain >= +0.05).
+- **MossFormerGAN_SE_16K:** as in exp/r2-ideas A0 above (same code, weights, hash); added gen_unseen3_dev.
+- **MP-SENet (DNS checkpoint):** https://github.com/yxlu-0102/MP-SENet @ 89932cf, MIT, `best_ckpt/g_best_dns`
+  SHA-256 97a77ba67c5c484c65363bb703ea85962f773ca0819e22ce81b4ec33db5e7206 (DNS Challenge data per the repo). Env `ext_mpsenet`.
+- **ZipEnhancer:** ModelScope iic/speech_zipenhancer_ans_multiloss_16k_base (revision master, downloaded 2026-12-05 to
+  data_ext/models/zipenhancer), Apache-2.0 per the model card, `pytorch_model.bin`
+  SHA-256 b18896915e27a821585584221d0c0820f35e12145315ae3f1e73ccd5a68d195f; trained on DNS Challenge 2020 open data (model
+  card). Code: modelscope 1.20.1 (pip). Env `ext_zip` (Python 3.10, torch 2.5.1+cpu).
+- **FRCRN_SE_16K:** https://huggingface.co/alibabasglab/FRCRN_SE_16K revision 3766e6a64b0d8cb58f08d913d617bf129f11ed53,
+  Apache-2.0, `last_best_checkpoint.pt` (161 MB) SHA-256 b22256adbb91b68cf5a3db8f6657a4fb17066eecd5f069803e59c186c1cf3ebb.
+  Downloaded by ClearVoice; 2-file smoke test only (~45 s per 3 s file), excluded from the screen as infeasible.
+
+## exp/r2-post (2026-12-07): post-filter on z11a (docs/exp_r2_post.md; pending verification)
+- **Team 10 post-filters (P0, diagnostic only):** github.com/HDS-program/deep-learning-noise-reduction-challenge, tag
+  submission-3b (commit 09d31fb5ca8baaa33d3a21904c4353f54bb98b8e), `denoise.py` + `weights/postnet_v2_seed0.pt`
+  (SHA-256 4614c0e78ea15701d48065ec5c28f10b7c8e8341fd8af4cb3a663b54d96589dc), `postnet_v2aug_seed0.pt`
+  (42ca920c6541fe2e934d10e6d3b2f0a79dd04ab5782401ca0f85086e3cd129eb), `postnet_v3_seed0.pt`
+  (2a2831ee4b5025ccfebc58c582cac010ea55df98db537d200d8c2dfe230c030e). **No licence file** (GitHub API: license null), so
+  no redistribution: kept in git-ignored data_ext/repos/team10_sub3b, loaded at run time by scripts/gen/r2_post_p0.py,
+  run on cached z11a outputs of gen_unseen3_dev and validation only, scored with eval.py. Not trained on, not distilled
+  from, never in main.py or any submission. Their own training data per their README: challenge train, remixed train
+  noise, ESC-50.
+- **MP-SENet g_best_dns and ZipEnhancer (P2 candidates; frozen):** same code, weights and hashes as exp/r2-combo C4 above.
+  Use: (a) outputs on the training-cache mixtures (challenge train speech only) as P2 inputs, (b) cached outputs on
+  gen_unseen3_dev / validation for checkpoint selection, (c) outputs on the eval sets for scoring. Both are copied into the
+  Colab package data_ext/pkg/nrc_post (MP-SENet LICENSE included). Not fine-tuned. If P2 were ever promoted, their model
+  code would have to be vendored into the submission with the licences (MIT / Apache-2.0) and the weights (9.1 / 8.4 MB).
+- **Training noise:** challenge train noise + the nrc_ext_z10 train_pool (DEMAND, ESC-50, MUSAN, WHAM!, UrbanSound8K,
+  FSD50K-eval; licences above). CochlScene / TAU are not used, so G_unseen3 stays an unseen noise family.
