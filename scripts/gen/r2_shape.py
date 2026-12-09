@@ -14,6 +14,7 @@ Run from the repo root (env nrc), long stages in their own window; every stage i
   python scripts/gen/r2_shape.py sanity          # PESQ(clean, shape(clean)) on validation
   python scripts/gen/r2_shape.py gate <id>       # the ONE selected config on the gate sets (gen_test used once)
   python scripts/gen/r2_shape.py report <id>     # paired tables vs P2                      -> logs/r2_shape/gate.txt
+  python scripts/gen/r2_shape.py diag [<id>]     # same filter on cached MP-SENet / ZipEnhancer outputs (not selection)
 """
 from __future__ import annotations
 
@@ -46,10 +47,12 @@ P2_CFG = yaml.safe_load((ROOT / "configs" / "submission.yaml").read_text(encodin
 GRID = {"hp": [300.0, 400.0, 500.0], "floor_db": [-15.0, -20.0, -25.0, -30.0], "cut": [625.0, 750.0, 1000.0, 1500.0],
         "depth": [10.0, 15.0, 20.0, 25.0, 30.0], "eq_db": [None, S.TEAM4_TUNED.eq_db]}
 MAX_CONFIGS = 60
+EXT = {"mpsenet": "ext_mpsenet_dns", "zip": "ext_zipenhancer"}  # diag: cached pretrained outputs (not P2)
 
 
 def stem(src: str, cfg: S.ShapeConfig | None) -> str:
-    return {"p2": "r2shape_", "prepost": "r2shapepre_", "clean": "r2shapeclean_"}[src] + (
+    return {"p2": "r2shape_", "prepost": "r2shapepre_", "clean": "r2shapeclean_",
+            "mpsenet": "r2shapemp_", "zip": "r2shapezip_"}[src] + (
         "none" if cfg is None else S.config_name(cfg))
 
 
@@ -131,6 +134,8 @@ def build_prepost(split: str) -> Path:
 def source_dir(src: str, split_tag: str) -> Path:
     if src == "p2":
         return ROOT / "outputs" / P2 / split_tag
+    if src in EXT:
+        return ROOT / "outputs" / EXT[src] / split_tag
     if src == "prepost":
         return build_prepost(split_tag)
     raise ValueError(src)
@@ -341,9 +346,23 @@ def report(i: str, src: str) -> None:
     (LOG / f"gate_{st}.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
+# ---------------------------------------------------------------- diag: same filter on plain enhancer outputs
+def diag(ids: list[str], jobs: int) -> None:
+    """Not selection: does the filter hurt only P2 (PESQ-trained output) or any enhancer? gen_unseen3_dev."""
+    cfgs = [S.TEAM4_DEFAULT, S.TEAM4_TUNED] + [cfg_from_id(i) for i in ids]
+    for src, d in EXT.items():
+        base = pd.read_csv(ROOT / "outputs" / d / f"eval_{DEV}_pred.csv").set_index("segment_id")
+        print(f"diag {src} unshaped {DEV} {base.pesq.mean():.4f}  SNR {base.snr_db.mean():+.2f}")
+        for c in cfgs:
+            e = run_eval(src, c, DEV, jobs, notes="diag (not selection)")
+            dm, se, z, n = paired(base.pesq, e.pesq)
+            print(f"diag {src} {S.config_name(c):<45} {e.pesq.mean():.4f}  d {dm:+.4f} (z {z:+.1f})  "
+                  f"SNR {e.snr_db.mean():+.2f}", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=("screen", "sanity", "gate", "report"))
+    ap.add_argument("stage", choices=("screen", "sanity", "gate", "report", "diag"))
     ap.add_argument("ids", nargs="*", help="config id(s) (gate/report: exactly one; sanity: extra ones)")
     ap.add_argument("--source", default="p2", choices=("p2", "prepost"))
     ap.add_argument("--jobs", type=int, default=2)
@@ -352,6 +371,8 @@ def main() -> int:
         screen(a.jobs)
     elif a.stage == "sanity":
         sanity(a.ids, a.jobs)
+    elif a.stage == "diag":
+        diag(a.ids, a.jobs)
     elif a.stage == "gate":
         gate(a.ids[0], a.source, a.jobs)
     else:
