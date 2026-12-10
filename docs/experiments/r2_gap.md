@@ -1,0 +1,50 @@
+# exp/r2-gap: GAP-URGENet Predictor (TF-GridNet) as a 4th input to the P2 fusion + PESQ post-filter
+
+Status: rule fixed 2026-12-10 before any GAP PESQ result. Candidate stays P2 (tag sub-20261209, r2-ready 5ba0ca1).
+Branch exp/r2-gap = r2-prep 7165ff6 + eval code from exp/r2-shape 592fbf6 (gen splits, --pred-dir). r2-prep and the
+submission repo are not changed. No export from this branch.
+
+## Idea source
+Team 4 public repo (jh5235/LLM_SAS, tag submission-4) is the idea source only: they submitted the GAP-URGENet Predictor
+zero-shot + a fixed shaping filter. Their numbers (hidden 3.5565, raw validation 3.534 after the istft length fix) are
+hypotheses, not re-measured facts. Nothing of theirs is used: code and weights come from the official GAP-URGENet release.
+
+## Source (official release)
+- Paper: X. Rong, Y. Wang, Z. Wang, J. Lu, "GAP-URGENet: A Generative-Predictive Fusion Framework for Universal Speech Enhancement", arXiv:2604.01832, 2026 (ICASSP 2026 URGENT Challenge, track 1).
+- Code: https://github.com/Xiaobin-Rong/gap-urgenet @ fbf467378fbfd27dd8fd8d0318c05a98eb926705 (2026-08-08), MIT
+  (LICENSE); the predictor file is adapted by the authors from ESPnet tfgridnetv3_separator.py, Apache-2.0 (licenses/LICENSE_espnet).
+- Weights: https://huggingface.co/Xiaobin-Rong/gap-urgenet @ f1916ff86b83777e2c3e7ecae8752a04b8d88d41, `Predictor.pt`
+  (88,469,158 bytes, sha256 1e58c270c12ab953e4df32a34e4b580f780d016bee9bf5580684d6c982f77866; keys model + cfg, 446 tensors,
+  22,087,196 params, fp32). Only the predictive branch is used (not the generative branch, PostNet or vocoder).
+- Vendored: src/nrc/ext/gap/ (tfgridnet.py + LICENSE + LICENSE_espnet + SOURCE.md); changes in SOURCE.md.
+
+## Rule (fixed before any GAP result)
+### Stage 1: zero-shot screen (inference on Colab T4; scoring local CPU with eval.py --pred-dir)
+- GAP outputs (16-bit, ext_infer write) for G_unseen3_dev (328) and validation (164); Colab outputs must match local CPU
+  outputs on 20 validation files (corr >= 0.995) before they are used.
+- Report on both sets: raw PESQ / SNR of GAP, z11a, MP-SENet DNS, ZipEnhancer and P2 (cached outputs; P2 = outputs/r2post_p2);
+  per-file Pearson correlation of GAP's PESQ with each P2 member's and with P2's; oracle gain = mean max(P2, GAP) - mean P2.
+- **Stage-1 gate (G_unseen3_dev only): continue only if GAP raw PESQ >= max(MP-SENet DNS raw, ZipEnhancer raw) AND oracle
+  gain vs P2 >= +0.03.** Otherwise stop and report; nothing goes further.
+- Local CPU time of GAP alone: 20 validation files, one process, 4 threads, model load excluded.
+
+### Stage 2 (only if stage 1 passes; Colab)
+- GAP outputs for the P2 training mixtures (the r2-post cache, same mixtures) and for the gen sets.
+- P2' = P2 recipe (src/nrc/models/postfilt.py, configs/post/p2.yaml, same cache, optimiser, steps 16,000 with eval every
+  1000) with GAP as the 4th fusion candidate (fusion logit bias for GAP = 0, like MP-SENet / ZipEnhancer). Seeds 0 and 1.
+- Checkpoint selection per seed on G_unseen3_dev only (max mean PESQ). Validation reported, not used.
+- Gate on gen_test (each set scored once per seed, selected checkpoint only), vs P2, paired per file:
+  - primary: pooled delta on G_unseen_test + G_unseen2_test + G_unseen3_test + G_multi_test + G_low (1476 files) > 0 with
+    z >= 2.5 **for both seeds**;
+  - spread: per-noise-category and per-SNR deltas reported; leave-top-category-out pooled delta > 0;
+  - secondary: val_remix delta >= -0.02, validation delta >= -0.03; level probe -30/-20/-10/0 dB range <= 0.02;
+  - SNR reported, not gated.
+- If it passes: CPU time per file of the full pipeline (P2 + GAP), estimate for 483 files, --z11a-only fallback still
+  works, full e2e (fresh venv, torch 2.15.0 CPU, flat output/, 48000 samples, 16-bit, torch-pesq not importable, every
+  weight file < 50 MB). No export.
+
+## Weights: fp16 conversion (scripts/convert_gap_weights.py; logs/r2_gap/convert.log, fpcheck.log)
+(filled in below)
+
+## Stage 1 result
+(pending)

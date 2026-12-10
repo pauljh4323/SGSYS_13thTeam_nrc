@@ -1,0 +1,5 @@
+# GAP-URGENet Predictor (TF-GridNet; github.com/Xiaobin-Rong/gap-urgenet @ fbf4673, MIT; HF weights @ f1916ff, fp16 copy
+# weights/gap_predictor_fp16.pt), zero-shot, exp/r2-gap stage 1; scored from outputs/ext_gap/<split> written by
+# scripts/gen/gap_infer.py. Use only with eval.py --pred-dir; placeholder method.
+method: noisy
+params: {}
