@@ -1,0 +1,4 @@
+﻿# GAP-URGENet Predictor with the release fp32 weights (data_ext/gap_urgenet/hf/Predictor.pt), exp/r2-gap fp16-vs-fp32 check only
+# (scripts/convert_gap_weights.py check -> outputs/ext_gap/fpcheck_fp32). Use only with eval.py --pred-dir; placeholder method.
+method: noisy
+params: {}

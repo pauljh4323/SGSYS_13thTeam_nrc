@@ -113,6 +113,9 @@ def main(argv=None) -> int:
                      help="score existing wavs in DIR, matched by noisy filename")
     src.add_argument("--from-perfile", default=None,
                      help="re-summarize an existing per-file eval CSV (no enhancement, no scoring)")
+    parser.add_argument("--head", type=int, default=None,
+                        help="first N manifest rows in samples.csv order (diagnostic, e.g. exp/r2-gap fp16 check); "
+                             "not with --subset")
     parser.add_argument("--notes", default="")
     parser.add_argument("--shift-start", type=float, default=0.0,
                         help="robustness probe: circular shift fraction (e.g. 0.4); "
@@ -128,7 +131,10 @@ def main(argv=None) -> int:
         parser.error("--resume needs --jobs 1")
     cfg = load_config(args.config)
     root = resolve_data_root(args.data_root)
-    manifest = stratified_subset(load_manifest(root, args.split), args.subset)
+    if args.head and args.subset:
+        parser.error("--head and --subset are exclusive")
+    manifest = (load_manifest(root, args.split).head(args.head).sort_values("segment_id").reset_index(drop=True)
+                if args.head else stratified_subset(load_manifest(root, args.split), args.subset))
     data_root, root = root, split_root(root, args.split)  # val_remix: data/val_remix
     get_method(cfg["method"], **cfg["params"])  # fail fast on bad config
     import pesq  # noqa: F401  # fail fast if PESQ is missing; never silently omit it
@@ -163,7 +169,7 @@ def main(argv=None) -> int:
              for _, row in manifest.iterrows()]
     out_dir = output_dir(cfg["name"], args.split).parent
     out_dir.mkdir(parents=True, exist_ok=True)
-    tag = f"_sub{args.subset}" if args.subset else ""
+    tag = f"_sub{args.subset}" if args.subset else f"_head{args.head}" if args.head else ""
     sfx = ("" if source == "mem16" else f"_{source}") + (
         f"_shift{args.shift_start:g}" if args.shift_start else "") + (
         f"_gain{args.input_gain_db:g}dB" if args.input_gain_db is not None else "")
@@ -241,7 +247,7 @@ def main(argv=None) -> int:
     notes = (f"split={args.split} n={len(detail)} failed={n_failed} "
              f"snr={detail.snr_db.mean():.3f} stoi={detail.stoi.mean():.4f} "
              f"clipped={n_clipped} src={source}"
-             + (f" subset={args.subset}" if args.subset else "")
+             + (f" subset={args.subset}" if args.subset else "") + (f" head={args.head}" if args.head else "")
              + ("".join(f" pesq@{s:g}dB={v:.4f}" for s, v in by_snr.items()
                         if s not in (0.0, 5.0, 10.0, 15.0)))  # gen_* sets: -10/-5 dB columns
              + (f" | {args.notes}" if args.notes else ""))
