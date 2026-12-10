@@ -1,0 +1,16 @@
+ext_gap (noisy) | gen_unseen3_dev n=328 | pred-dir outputs\ext_gap\gen_unseen3_dev | jobs=4 | 127.0s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group   n  failed  pesq_mean  pesq_std  delta_pesq  si_sdr   stoi  snr_db  delta_snr_db
+  all 328       0     2.5158    0.7786      1.3260 14.0883 0.9045 14.1321       11.6321
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq  si_sdr   stoi  snr_db  delta_snr_db
+       -5.0000 82       0     1.7561    0.4327      0.6516  8.5319 0.8166  8.7290       13.7290
+        0.0000 82       0     2.1980    0.5509      1.1175 12.6465 0.8937 12.6658       12.6658
+        5.0000 82       0     2.8023    0.5598      1.6296 15.8012 0.9374 15.7787       10.7787
+       10.0000 82       0     3.3068    0.4901      1.9054 19.3735 0.9703 19.3550        9.3550
+
+[by noise_difficulty]
+noise_difficulty   n  failed  pesq_mean  pesq_std  delta_pesq  si_sdr   stoi  snr_db  delta_snr_db
+         unseen3 328       0     2.5158    0.7786      1.3260 14.0883 0.9045 14.1321       11.6321

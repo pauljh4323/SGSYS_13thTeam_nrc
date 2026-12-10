@@ -1,6 +1,7 @@
 # exp/r2-gap: GAP-URGENet Predictor (TF-GridNet) as a 4th input to the P2 fusion + PESQ post-filter
 
-Status: rule fixed 2026-12-10 before any GAP PESQ result. Candidate stays P2 (tag sub-20261209, r2-ready 5ba0ca1).
+Status: rule fixed 2026-12-10 before any GAP PESQ result (331acda). Result 2026-12-10: **STAGE 1 FAIL -> stopped; stage 2 not run.**
+Candidate stays P2 (tag sub-20261209, r2-ready 5ba0ca1).
 Branch exp/r2-gap = r2-prep 7165ff6 + eval code from exp/r2-shape 592fbf6 (gen splits, --pred-dir). r2-prep and the
 submission repo are not changed. No export from this branch.
 
@@ -55,5 +56,39 @@ hypotheses, not re-measured facts. Nothing of theirs is used: code and weights c
   For comparison P2 = 27.9 s/file in the promote e2e. P2 + GAP would be about 50–58 s/file, about 6.7–7.8 h for 483 files
   on this machine. Recorded now, before stage 1, as a feasibility caveat for stage 2 (not part of the gate).
 
-## Stage 1 result
-(pending)
+## Stage 1 result (2026-12-10; logs/r2_gap/stage1.txt, device_check.txt, eval_*.log)
+Colab T4 (torch 2.14.1+cu130, TF32 off) wrote the GAP outputs. Device check vs local CPU fp16 on 20 validation files:
+correlation 1.000000, max 1 LSB (both the notebook's check folder and the validation run). All PESQ from eval.py --pred-dir
+(16-bit outputs, pesq 0.0.4). Members are the cached outputs of exp/r2-post. z11a validation was re-scored from its cached
+16-bit outputs (3.6893, same as the exp/r2-post table).
+
+| system | G_unseen3_dev PESQ / SNR | corr(PESQ_GAP, ·) | GAP − system (z) | validation PESQ / SNR | corr | GAP − system (z) |
+|---|---|---|---|---|---|---|
+| **GAP Predictor (zero-shot)** | **2.5158** / +14.13 | 1 | | **3.5342** / +21.80 | 1 | |
+| z11a | 2.7362 / +0.06 | 0.888 | −0.220 (−10.7) | 3.6893 / −0.15 | 0.831 | −0.155 (−5.1) |
+| MP-SENet DNS | 2.1835 / +11.63 | 0.928 | +0.332 (+20.5) | 3.1758 / +18.23 | 0.892 | +0.359 (+13.3) |
+| ZipEnhancer | 2.1556 / +2.22 | 0.904 | +0.360 (+19.1) | 3.0803 / +2.80 | 0.835 | +0.454 (+12.9) |
+| P2 | 3.0054 / +0.10 | 0.871 | −0.490 (−22.1) | 3.8437 / −0.02 | 0.820 | −0.310 (−9.7) |
+| **oracle max(P2, GAP) − P2** | **+0.0260 ± 0.0071** (GAP > P2 on 27/328) | | | +0.0391 ± 0.0067 (42/164) | | |
+| (ref.) oracle best-of-4 members − best-of-3 | +0.046 | | | +0.065 | | |
+
+- GAP's raw validation 3.5342 reproduces team 4's reported 3.534 (with the istft fix). GAP is the best pretrained member
+  (+0.33 to +0.45 over MP-SENet / ZipEnhancer) and has the highest SNR. It is still below z11a and far below P2.
+- Per-file PESQ of GAP correlates 0.87 (G3 dev) / 0.82 (validation) with P2's. GAP rarely beats P2, and only by a small
+  margin: an oracle picking the better of the two per file gains +0.026 on G3 dev.
+- Oracle per SNR on G3 dev: −5 dB +0.040, 0 dB +0.006, +5 dB +0.024, +10 dB +0.034. No SNR band where GAP is clearly
+  complementary.
+
+**Stage-1 gate (G_unseen3_dev):** GAP raw 2.5158 >= max(MP-SENet DNS, ZipEnhancer) 2.1835: PASS; oracle gain vs P2
++0.0260 >= +0.03: **FAIL**. **Stage 1 FAIL: stopped as the rule requires.** Stage 2 (GAP outputs for the training mixtures,
+4-input fusion retrain, seeds 0 / 1, gen_test gate) was not run, and no gen_test set was touched.
+
+Notes for the team / report:
+- The oracle is an upper bound on what a per-file switch could gain. A learned per-bin fusion can in principle do better
+  (the member oracle, best-of-4 − best-of-3, is +0.046), but the rule's threshold was fixed beforehand and it failed.
+  The margin is small (0.004 under the threshold, SE 0.007), so this is "not enough evidence of complementarity", not
+  "proven useless".
+- Cost is the stronger argument against it anyway: GAP alone is 30.1 s/file on the local CPU (more than all of P2,
+  27.9 s/file). P2 + GAP would be about 7 h for 483 files on this laptop.
+- Team 4's hidden 3.5565 comes from GAP + shaping. Our exp/r2-shape result fits that: fixed shaping helps plain enhancer
+  outputs by +0.5-0.6, but P2's PESQ-trained post-filter already absorbs it.

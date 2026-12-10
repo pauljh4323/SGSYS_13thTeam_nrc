@@ -1,0 +1,18 @@
+gru_v8p2z11a (gru_mask) | validation n=164 | pred-dir outputs\gru_v8p2z11a\validation\noisy | jobs=4 | 66.3s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group   n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+  all 164       0     3.6893    0.5207      2.2946 -16.3475 0.8961 -0.1503       -9.7844
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+        0.0000 15       0     3.0541    0.6630      1.9745 -17.7366 0.8365 -0.0136       -0.0136
+        5.0000 38       0     3.4944    0.5679      2.2763 -15.6744 0.8848 -0.0544       -5.0544
+       10.0000 55       0     3.7666    0.3759      2.4091 -15.9003 0.8998 -0.2337      -10.2337
+       15.0000 56       0     3.9157    0.3761      2.2804 -16.8714 0.9162 -0.1699      -15.1699
+
+[by noise_difficulty]
+noise_difficulty  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+            easy 99       0     3.6167    0.5816      2.3055 -16.1722 0.8909 -0.1245       -8.3569
+            hard 24       0     3.8696    0.3727      2.3379 -17.4593 0.9087 -0.3780      -13.7113
+        moderate 41       0     3.7591    0.3984      2.2429 -16.1200 0.9013 -0.0791      -10.9328

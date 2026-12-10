@@ -1,0 +1,2 @@
+outputs/ext_gap/colab_check vs local CPU fp16: 20 files, min corr 1.000000, max |diff| 1 LSB
+outputs/ext_gap/validation vs local CPU fp16: 20 files, min corr 1.000000, max |diff| 1 LSB

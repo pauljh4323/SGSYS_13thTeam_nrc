@@ -113,3 +113,6 @@ date,git_hash,config,method,pesq_mean,pesq_0db,pesq_5db,pesq_10db,pesq_15db,si_s
 2026-12-09,79073bd,submission,p2_fusion,3.8430,3.3343,3.6613,3.9071,4.0398,-14.369,split=validation n=164 failed=0 snr=-0.023 stoi=0.9275 clipped=0 src=pred | e2e (d) fresh clone + venv torch 2.15.0+cpu main.py outputs (164)
 2026-12-10,4f10128,ext_gap,noisy,3.6922,3.3072,3.4396,3.5467,4.1072,23.141,split=validation n=20 failed=0 snr=23.113 stoi=0.9833 clipped=0 src=pred head=20 | exp/r2-gap fp16 vs fp32 check (fp16)
 2026-12-10,4f10128,ext_gap_fp32,noisy,3.6922,3.3064,3.4399,3.5470,4.1073,23.141,split=validation n=20 failed=0 snr=23.115 stoi=0.9833 clipped=0 src=pred head=20 | exp/r2-gap fp16 vs fp32 check (fp32)
+2026-12-10,2993f93,ext_gap,noisy,2.5158,2.1980,2.8023,3.3068,nan,14.088,split=gen_unseen3_dev n=328 failed=0 snr=14.132 stoi=0.9045 clipped=0 src=pred pesq@-5dB=1.7561 | exp/r2-gap stage 1 GAP zero-shot
+2026-12-10,2993f93,ext_gap,noisy,3.5342,2.8462,3.3161,3.5345,3.8662,21.826,split=validation n=164 failed=0 snr=21.798 stoi=0.9692 clipped=0 src=pred | exp/r2-gap stage 1 GAP zero-shot
+2026-12-10,2993f93,gru_v8p2z11a,gru_mask,3.6893,3.0541,3.4944,3.7666,3.9157,-16.347,split=validation n=164 failed=0 snr=-0.150 stoi=0.8961 clipped=0 src=pred | exp/r2-gap stage 1 member

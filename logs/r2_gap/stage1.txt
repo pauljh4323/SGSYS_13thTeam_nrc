@@ -1,0 +1,30 @@
+exp/r2-gap stage 1: GAP-URGENet Predictor zero-shot (eval.py --pred-dir per-file CSVs, PESQ-WB pesq 0.0.4)
+
+## gen_unseen3_dev (n = 328)
+| system | PESQ | SNR dB | corr(PESQ_GAP, PESQ_system) | GAP - system (z) |
+|---|---|---|---|---|
+| GAP | 2.5158 | +14.13 | 1.000 |  |
+| z11a | 2.7362 | +0.06 | 0.888 | -0.2204 (-10.7) |
+| MP-SENet DNS | 2.1835 | +11.63 | 0.928 | +0.3323 (+20.5) |
+| ZipEnhancer | 2.1556 | +2.22 | 0.904 | +0.3602 (+19.1) |
+| P2 | 3.0054 | +0.10 | 0.871 | -0.4896 (-22.1) |
+oracle gain mean max(P2, GAP) - P2 = +0.0260 ± 0.0071; GAP > P2 on 27 / 328 files
+(reference) oracle over members: best of 4 incl. GAP - best of 3 = +0.0460
+per target SNR: -5 dB GAP 1.756 / P2 2.175 / oracle +0.040; +0 dB GAP 2.198 / P2 2.843 / oracle +0.006; +5 dB GAP 2.802 / P2 3.288 / oracle +0.024; +10 dB GAP 3.307 / P2 3.715 / oracle +0.034
+
+## validation (n = 164)
+| system | PESQ | SNR dB | corr(PESQ_GAP, PESQ_system) | GAP - system (z) |
+|---|---|---|---|---|
+| GAP | 3.5342 | +21.80 | 1.000 |  |
+| z11a | 3.6893 | -0.15 | 0.831 | -0.1551 (-5.1) |
+| MP-SENet DNS | 3.1758 | +18.23 | 0.892 | +0.3585 (+13.3) |
+| ZipEnhancer | 3.0803 | +2.80 | 0.835 | +0.4539 (+12.9) |
+| P2 | 3.8437 | -0.02 | 0.820 | -0.3095 (-9.7) |
+oracle gain mean max(P2, GAP) - P2 = +0.0391 ± 0.0067; GAP > P2 on 42 / 164 files
+(reference) oracle over members: best of 4 incl. GAP - best of 3 = +0.0646
+per target SNR: +0 dB GAP 2.846 / P2 3.336 / oracle +0.053; +5 dB GAP 3.316 / P2 3.664 / oracle +0.059; +10 dB GAP 3.534 / P2 3.906 / oracle +0.020; +15 dB GAP 3.866 / P2 4.040 / oracle +0.040
+
+## Stage-1 gate (G_unseen3_dev)
+- GAP raw 2.5158 >= max(MP-SENet DNS, ZipEnhancer) 2.1835: PASS
+- oracle gain vs P2 +0.0260 >= +0.03: FAIL
+**STAGE 1: FAIL -> stop**
