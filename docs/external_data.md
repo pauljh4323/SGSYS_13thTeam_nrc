@@ -193,3 +193,20 @@ from, no test set scored, never part of main.py or any submission. The screen st
 - **Redistribution:** MIT and Apache-2.0 both allow redistribution with the licence text and notices, which ship with the code in
   src/nrc/ext/ (and in the submission export). No download at inference; modelscope / datasets / pyarrow / librosa / einops are not
   inference dependencies.
+
+## exp/r2-gap (2026-12-10): GAP-URGENet Predictor (pretrained, frozen, inference only)
+- **Source:** official release. Code https://github.com/Xiaobin-Rong/gap-urgenet @ fbf467378fbfd27dd8fd8d0318c05a98eb926705
+  (MIT; the predictor file is the authors' adaptation of ESPnet tfgridnetv3_separator.py, Apache-2.0). Weights
+  https://huggingface.co/Xiaobin-Rong/gap-urgenet @ f1916ff86b83777e2c3e7ecae8752a04b8d88d41 `Predictor.pt` (MIT, 88,469,158 B,
+  sha256 1e58c270c12ab953e4df32a34e4b580f780d016bee9bf5580684d6c982f77866), downloaded 2026-12-10 to data_ext/gap_urgenet/
+  (git-ignored). Team 4's public repo (jh5235/LLM_SAS) was only the pointer; nothing was taken from it.
+- **In the repo:** src/nrc/ext/gap/ (tfgridnet.py, LICENSE, LICENSE_espnet, SOURCE.md); weights/gap_predictor_fp16.pt
+  (fp16 plain state_dict, 44,316,975 B, sha256 fa1189c91333124a105c418676b5e8594cb066c56ad71ab2678ac157714448dd,
+  scripts/convert_gap_weights.py). Loaded with weights_only=True; no download at inference.
+- **Training data of the release:** official URGENT 2026 training corpora (README; configs/simulation_train.yaml: speech DNS5,
+  LibriTTS, VCTK, WSJ, EARS, CommonVoice 19, MLS; noise DNS5 noise, WHAM!, FMA, FSD50K, wind; DNS5 RIRs). Not our train /
+  validation files, but our noise corpora may overlap in source (e.g. Freesound-derived clips); overlap with the hidden
+  test is unknown. This weakens "unseen" for any of our gen sets built from such sources.
+- **Use:** stage 1 = zero-shot on G_unseen3_dev and validation (evaluation only, no training, no selection of GAP weights);
+  stage 2 (only if stage 1 passes) = frozen 4th input of the P2 fusion, outputs cached for the r2-post training mixtures
+  (train split + train_pool only) and the gen sets. Validation / val_remix / gen_test never used for training.
