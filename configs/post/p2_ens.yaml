@@ -1,0 +1,20 @@
+# exp/r2-p3 P2-ens inference (default OFF: configs/submission.yaml is unchanged). Same front end as P2 (z11a + MP-SENet DNS +
+# ZipEnhancer); the 5 post-filters (P2 = seed 2, plus members seeds 1, 3, 4, 5 trained by notebooks/colab_p3.ipynb stage
+# p2ens) run on the same inputs and their output complex STFTs are averaged, one iSTFT (postfilt.enhance_ens).
+# The member weights are added only after the Colab run: copy MyDrive/nrc_ckpt/post_p2_s<seed>/best.pt to
+# weights/post_p2_s<seed>.pt. Rule and gate: docs/experiments/r2_p3.md.
+method: p2_ens
+params:
+  weights: weights/gru_v8p2z11a.pt
+  level_mode: rms_norm
+  target_rms: 0.079130
+  post_weights:
+    - weights/post_p2.pt        # P2 (seed 2, exp/r2-post best.pt step 1000)
+    - weights/post_p2_s1.pt
+    - weights/post_p2_s3.pt
+    - weights/post_p2_s4.pt
+    - weights/post_p2_s5.pt
+  mpsenet_weights: weights/mpsenet_dns.pt
+  zip_weights: weights/zipenhancer.pt
+  quantize_ext: true
+  max_seconds: 6.0

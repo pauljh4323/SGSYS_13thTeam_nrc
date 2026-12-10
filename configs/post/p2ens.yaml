@@ -1,0 +1,18 @@
+# exp/r2-p3 P2-ens member training: the P2 recipe unchanged (configs/post/p2.yaml: architecture, 8000-mixture cache =
+# chunks 000..031 via --n-chunks 32, PESQ-only, Adam 3e-4 -> 3e-5 cosine over 16000 steps, batch 8), eval every 1000 steps
+# on G_unseen3_dev as P2, plus early stop after 3 evals without a new best. Seed per member via --seed (1, 3, 4, 5;
+# P2 itself = seed 2). Rule: docs/experiments/r2_p3.md.
+model:
+  cands: [z11a, mpdns, zip]
+  ch: 48
+  fuse_bias: 3.0
+train:
+  seed: 1                # overridden by --seed
+  batch_size: 8
+  steps: 16000
+  lr: 3.0e-4
+  lr_min: 3.0e-5
+  grad_clip: 5.0
+  eval_every: 1000
+  early_stop: 3
+  lambda_mrstft: 0.0

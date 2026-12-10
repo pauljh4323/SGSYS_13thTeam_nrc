@@ -1,0 +1,8 @@
+﻿cache 2 mixtures, cands ['z11a', 'mpdns', 'zip'], dev gen_unseen3_dev 4, validation 4, loaded in 1 s, device cpu
+seed 3, chunks 2 x 250, params 171093, steps 16000, batch 2, lr 0.0003 -> 3e-05, lambda_mrstft 0.0
+z11a cached: G3 dev 1.9179, validation 3.9839; post-filter at init: G3 dev 1.8895
+step 1 loss -3.9419
+step 1: loss -3.9419 mos 3.9419 | G3 dev 1.9002 val 3.8942 | lr 3.0e-04 15 s, non-finite 0 *best
+step 2 loss -3.9554
+step 2: loss -3.9554 mos 3.9554 | G3 dev 1.9072 val 3.9037 | lr 3.0e-04 10 s, non-finite 0 *best
+done at step 2 (max-steps); best gen_unseen3_dev 1.9072 -> C:\TempFolder\claude\s\222956924346\scratchpad\p2ens_smoke\ck_s3\best.pt

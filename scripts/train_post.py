@@ -71,6 +71,9 @@ def load_cache(cache: Path, cands: list[str], n_chunks: int | None, npy_dir: Pat
     mix = sorted(cache.glob("chunk_*_mix.npz"))
     if n_chunks:
         mix = mix[:n_chunks]
+        want = [f"chunk_{c:03d}_mix.npz" for c in range(n_chunks)]
+        if [p.name for p in mix] != want:  # e.g. P2-ens must train on exactly P2's chunks 000..n-1
+            raise FileNotFoundError(f"--n-chunks {n_chunks}: expected {want[0]}..{want[-1]} in {cache}")
     if not mix:
         raise FileNotFoundError(f"no chunk_*_mix.npz in {cache}")
     if npy_dir:
@@ -148,6 +151,7 @@ def main(argv=None) -> int:
     ap.add_argument("--batch-size", type=int, default=None, help="smoke: override train.batch_size")
     ap.add_argument("--npy-dir", default=None, help="unpack chunks to DIR/*.npy once and memory-map them (exp/r2-p3)")
     ap.add_argument("--eval-every", type=int, default=None, help="smoke: override train.eval_every")
+    ap.add_argument("--seed", type=int, default=None, help="override train.seed (exp/r2-p3 P2-ens members)")
     a = ap.parse_args(argv)
 
     import torch
@@ -160,7 +164,7 @@ def main(argv=None) -> int:
     device = ("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device
     ck = Path(a.ckpt_dir)
     ck.mkdir(parents=True, exist_ok=True)
-    seed = int(t.get("seed", 0))
+    seed = int(a.seed if a.seed is not None else t.get("seed", 0))
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
 
@@ -198,7 +202,8 @@ def main(argv=None) -> int:
         print(f"resumed at step {step}, best gen_unseen3_dev {best:.4f}", flush=True)
     elif logp.is_file() and not a.resume:
         raise SystemExit(f"{logp} exists: pass --resume or use a fresh --ckpt-dir")
-    print(f"params {nparam}, steps {steps}, batch {bs}, lr {t['lr']} -> {lr_min}, lambda_mrstft {lam}", flush=True)
+    print(f"seed {seed}, {len(D['noisy'])} mixtures in {len(D['noisy'].parts)} chunks, "
+          f"params {nparam}, steps {steps}, batch {bs}, lr {t['lr']} -> {lr_min}, lambda_mrstft {lam}", flush=True)
 
     pool = ProcessPoolExecutor(a.pesq_jobs)
     if step == 0:  # fresh start (also --resume without last.pt: a crash before the first eval)

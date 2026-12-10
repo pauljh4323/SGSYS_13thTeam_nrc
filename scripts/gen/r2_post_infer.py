@@ -32,7 +32,8 @@ EXT = {"mpdns": "ext_mpsenet_dns", "zip": "ext_zipenhancer"}
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--ckpt", required=True, nargs="+",
+                    help="one post-filter, or several = P2-ens (complex-STFT mean, postfilt.enhance_ens; exp/r2-p3)")
     ap.add_argument("--name", required=True)
     ap.add_argument("--split", required=True)
     ap.add_argument("--gain", type=float, default=None)
@@ -40,8 +41,9 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=None, help="chunked run: skip files already written, do at most N")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
-    model = postfilt.load(REPO / a.ckpt)
-    extra = ["mpdns", "zip"][: model.k - 1]
+    models = [postfilt.load(REPO / c) for c in a.ckpt]
+    assert len({m.k for m in models}) == 1, "ensemble members differ in K"
+    extra = ["mpdns", "zip"][: models[0].k - 1]
     root, df = split_files(a.split)
     sub = a.split if a.gain is None else f"{a.split}_gain{a.gain:g}dB"
     out = REPO / "outputs" / a.name / sub
@@ -65,7 +67,8 @@ def main() -> int:
         for k in extra:
             o, _ = sf.read(str(REPO / "outputs" / EXT[k] / a.split / name), dtype="float64")
             cands.append(np.pad(o, (0, max(0, len(x) - len(o))))[:len(x)])
-        y = postfilt.enhance(model, x, cands)
+        y = (postfilt.enhance(models[0], x, cands) if len(models) == 1
+             else postfilt.enhance_ens(models, x, cands))
         tz.append(t1 - t0)
         tp.append(time.perf_counter() - t1)
         sf.write(str(out / name), y, 16000, subtype="PCM_16")

@@ -92,6 +92,12 @@ class PostFilter(nn.Module):
     def forward_norm(self, xn: torch.Tensor, on: torch.Tensor):
         """xn: (B, L) noisy / rms(noisy); on: (B, K, L) candidates / rms(noisy) (not gain matched).
         Returns (waveform (B, L), gain (B, F, T), fusion weights (B, K, F, T) or None, LS gains a (B, K))."""
+        Y, gain, wts, a = self.forward_spec(xn, on)
+        y = torch.istft(Y, N_FFT, HOP, window=self.window.to(xn.dtype), length=xn.shape[-1])
+        return y, gain, wts, a
+
+    def forward_spec(self, xn: torch.Tensor, on: torch.Tensor):
+        """As forward_norm, but returns the output complex STFT Y (B, F, T) instead of the waveform."""
         b, k, n = on.shape
         if k != self.k:
             raise ValueError(f"PostFilter built for K = {self.k}, got {k} candidates")
@@ -119,8 +125,7 @@ class PostFilter(nn.Module):
         for st in self.extra:
             Y, g = st(X, Y)
             gain = gain * g
-        y = torch.istft(Y, N_FFT, HOP, window=self.window.to(xn.dtype), length=n)
-        return y, gain, wts, a
+        return Y, gain, wts, a
 
 
 def prepare(x: np.ndarray, cands) -> tuple[np.ndarray, np.ndarray, float]:
@@ -139,6 +144,29 @@ def enhance(model: PostFilter, x: np.ndarray, cands, device: str = "cpu") -> np.
     y, _, _, a = model.forward_norm(torch.from_numpy(xn.astype(np.float32))[None].to(device),
                                     torch.from_numpy(on.astype(np.float32))[None].to(device))
     y = y[0].double().cpu().numpy() * (r / float(a[0, 0]))
+    y = np.nan_to_num(y)
+    pk = float(np.max(np.abs(y))) if y.size else 0.0
+    return y * (OUT_PEAK / pk) if pk > OUT_PEAK else y
+
+
+@torch.inference_mode()
+def enhance_ens(models, x: np.ndarray, cands, device: str = "cpu") -> np.ndarray:
+    """exp/r2-p3 P2-ens: mean of the models' output complex STFTs (same inputs), one iSTFT, then as enhance().
+    The LS gains a depend only on the inputs, so they are identical across models. With one model = enhance()."""
+    xn, on, r = prepare(x, cands)
+    if not np.any(on[0]):
+        return np.asarray(cands[0], np.float64)
+    xt = torch.from_numpy(xn.astype(np.float32))[None].to(device)
+    ot = torch.from_numpy(on.astype(np.float32))[None].to(device)
+    Ys, a0 = [], None
+    for m in models:
+        Y, _, _, a = m.forward_spec(xt, ot)
+        Ys.append(Y)
+        a0 = a if a0 is None else a0
+    Y = torch.stack(Ys).mean(0)
+    m0 = models[0]
+    y = torch.istft(Y, N_FFT, HOP, window=m0.window.to(xt.dtype), length=xt.shape[-1])
+    y = y[0].double().cpu().numpy() * (r / float(a0[0, 0]))
     y = np.nan_to_num(y)
     pk = float(np.max(np.abs(y))) if y.size else 0.0
     return y * (OUT_PEAK / pk) if pk > OUT_PEAK else y
