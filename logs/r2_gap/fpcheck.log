@@ -1,0 +1,21 @@
+﻿{'file': 'speaker015_utt01_seg0001_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00010433793067932129, 'rms_y32': 0.07657144486500313, 'sec_fp16': 42.87, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0002_noisy.wav', 'n': 48000, 'max_abs_diff': 0.0001518726348876953, 'rms_y32': 0.08393288150894086, 'sec_fp16': 51.235, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0003_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00010162591934204102, 'rms_y32': 0.0776514682991432, 'sec_fp16': 38.871, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0004_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00010189414024353027, 'rms_y32': 0.08236077670677447, 'sec_fp16': 33.674, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0005_noisy.wav', 'n': 48000, 'max_abs_diff': 0.0001370757818222046, 'rms_y32': 0.08258556511106109, 'sec_fp16': 38.387, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0006_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00014951080083847046, 'rms_y32': 0.07161333401055443, 'sec_fp16': 36.709, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0007_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00014378875494003296, 'rms_y32': 0.09308906428955376, 'sec_fp16': 23.481, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0008_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00014220178127288818, 'rms_y32': 0.08243323304493097, 'sec_fp16': 21.259, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0009_noisy.wav', 'n': 48000, 'max_abs_diff': 0.0001598447561264038, 'rms_y32': 0.07930753619474017, 'sec_fp16': 21.416, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0010_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00012175302254036069, 'rms_y32': 0.08595110911457128, 'sec_fp16': 21.247, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0011_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00012472271919250488, 'rms_y32': 0.084024937791808, 'sec_fp16': 21.478, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0012_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00014591217041015625, 'rms_y32': 0.08462879254869267, 'sec_fp16': 21.505, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0013_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00013595819473266602, 'rms_y32': 0.08869695512902821, 'sec_fp16': 21.367, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0014_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00010776519775390625, 'rms_y32': 0.08229827035104274, 'sec_fp16': 21.505, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0015_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00017011165618896484, 'rms_y32': 0.07831456789004114, 'sec_fp16': 21.585, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0016_noisy.wav', 'n': 48000, 'max_abs_diff': 9.867548942565918e-05, 'rms_y32': 0.07288565472883049, 'sec_fp16': 21.366, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0017_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00013571977615356445, 'rms_y32': 0.0728819733967171, 'sec_fp16': 21.417, 'tail128_zero': False}
+{'file': 'speaker015_utt01_seg0018_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00011354684829711914, 'rms_y32': 0.0687967286305117, 'sec_fp16': 45.443, 'tail128_zero': False}
+{'file': 'speaker015_utt02_seg0001_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00012543797492980957, 'rms_y32': 0.09775730096890409, 'sec_fp16': 37.912, 'tail128_zero': False}
+{'file': 'speaker015_utt02_seg0002_noisy.wav', 'n': 48000, 'max_abs_diff': 0.00010817497968673706, 'rms_y32': 0.08080329736008839, 'sec_fp16': 39.89, 'tail128_zero': False}
+20 files, threads 4: max |y16 - y32| 0.00017; fp16 model s/file mean 30.13 (median 22.53, first 42.87); files with zero last 128 samples 0

@@ -1,0 +1,18 @@
+﻿ext_gap_fp32 (noisy) | validation n=20 | pred-dir outputs/ext_gap/fpcheck_fp32 | jobs=4 | 8.9s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group  n  failed  pesq_mean  pesq_std  delta_pesq  si_sdr   stoi  snr_db  delta_snr_db
+  all 20       0     3.6922    0.6666      2.3217 23.1411 0.9833 23.1146       13.6146
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq  si_sdr   stoi  snr_db  delta_snr_db
+        0.0000  2       0     3.3064    1.5469      2.2256 21.4064 0.9817 21.4507       21.4507
+        5.0000  5       0     3.4399    0.8055      2.2071 20.6628 0.9746 20.6371       15.6371
+       10.0000  6       0     3.5470    0.3522      2.2368 19.8883 0.9791 19.8438        9.8438
+       15.0000  7       0     4.1073    0.3843      2.5037 28.1951 0.9935 28.1633       13.1633
+
+[by noise_difficulty]
+noise_difficulty  n  failed  pesq_mean  pesq_std  delta_pesq  si_sdr   stoi  snr_db  delta_snr_db
+            easy 12       0     3.5503    0.7860      2.2606 22.3449 0.9786 22.3257       14.4090
+            hard  3       0     4.2139    0.3113      2.6248 27.8899 0.9963 27.8817       14.5484
+        moderate  5       0     3.7201    0.3128      2.2862 22.2026 0.9868 22.1480       11.1480

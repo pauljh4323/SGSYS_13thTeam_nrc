@@ -1,0 +1,2 @@
+﻿src Predictor.pt: sha256 1e58c270c12ab953e4df32a34e4b580f780d016bee9bf5580684d6c982f77866, 88469158 bytes, 446 tensors, 22087196 params; missing [], unexpected []
+dst weights\gap_predictor_fp16.pt: sha256 fa1189c91333124a105c418676b5e8594cb066c56ad71ab2678ac157714448dd, 44316975 bytes (42.26 MiB); finite True; max |w| 5.094; max |w16 - w32| 0.00178; max rel err (|w| >= 6.1e-5) 0.000486; reload weights_only OK, strict load OK

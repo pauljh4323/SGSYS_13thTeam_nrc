@@ -43,8 +43,17 @@ hypotheses, not re-measured facts. Nothing of theirs is used: code and weights c
   works, full e2e (fresh venv, torch 2.15.0 CPU, flat output/, 48000 samples, 16-bit, torch-pesq not importable, every
   weight file < 50 MB). No export.
 
-## Weights: fp16 conversion (scripts/convert_gap_weights.py; logs/r2_gap/convert.log, fpcheck.log)
-(filled in below)
+## Weights: fp16 conversion (scripts/convert_gap_weights.py; logs/r2_gap/convert.log, fpcheck.log, fpcheck.csv)
+- Release checkpoint: strict key match with the vendored class (446 tensors, 22,087,196 params; missing / unexpected none).
+- weights/gap_predictor_fp16.pt: 44,316,975 B (42.3 MiB, < 50 MB), sha256 fa1189c9…48dd; torch.load(weights_only=True) OK.
+  Weights: max |w16 − w32| 1.78e-3 (max |w| 5.09), max relative error 4.9e-4.
+- Output, first 20 validation files (manifest order), local CPU (torch 2.14.1, 4 threads), both models float32 compute:
+  max |y16 − y32| 1.7e-4 (full scale 1). PESQ (eval.py --pred-dir --head 20, 16-bit): fp16 3.6922 vs fp32 3.6922,
+  **delta −0.0001**, max per-file |delta| 0.0014. SNR 23.11 vs 23.12 dB. No file has a zero last-128-sample tail (istft fix).
+- **Local CPU time, GAP alone** (same run, fp16 model, model load excluded, one process, 4 threads, i5-1240P laptop):
+  **30.1 s/file** mean (median 22.5, range 21.2–51.2; the slow files are the first 7 and last 3, i.e. machine state).
+  For comparison P2 = 27.9 s/file in the promote e2e. P2 + GAP would be about 50–58 s/file, about 6.7–7.8 h for 483 files
+  on this machine. Recorded now, before stage 1, as a feasibility caveat for stage 2 (not part of the gate).
 
 ## Stage 1 result
 (pending)
