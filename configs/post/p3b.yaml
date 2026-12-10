@@ -1,0 +1,20 @@
+# exp/r2-p3 P3b: P2 fusion + gain (stage 1) followed by 2 more per-bin gain stages (GainStage, 40 ch each; each stage's
+# gain multiplies the previous stage's spectrum; identity at init). 407,129 params, 1.55 MiB fp32 (<= 2 MB rule).
+# Same 40000-mixture cache, loss and schedule as P3a. Rule: docs/experiments/r2_p3.md.
+model:
+  cands: [z11a, mpdns, zip]
+  ch: 48
+  fuse_bias: 3.0
+  stages: 3
+  stage_ch: 40
+train:
+  seed: 2
+  batch_size: 8
+  steps: 16000
+  lr: 3.0e-4
+  lr_min: 3.0e-5
+  grad_clip: 5.0
+  eval_every: 500
+  early_stop: 4
+  max_params: 525000     # 2 MB / 4 bytes
+  lambda_mrstft: 0.0

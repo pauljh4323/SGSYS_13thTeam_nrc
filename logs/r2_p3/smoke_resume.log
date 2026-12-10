@@ -1,0 +1,6 @@
+﻿cache 2 mixtures, cands ['z11a', 'mpdns', 'zip'], dev gen_unseen3_dev 4, validation 4, loaded in 0 s, device cpu
+resumed at step 2, best gen_unseen3_dev 1.9117
+params 407129, steps 16000, batch 2, lr 0.0003 -> 3e-05, lambda_mrstft 0.0
+step 3 loss -3.9820
+step 3: loss -3.9820 mos 3.9820 | G3 dev 1.9307 val 3.9413 | lr 3.0e-04 28 s, non-finite 0 *best
+done at step 3 (max-steps); best gen_unseen3_dev 1.9307 -> C:\TempFolder\claude\s\222956924346\scratchpad\p3smoke\ck_p3b\best.pt
