@@ -1,0 +1,4 @@
+# exp/r2-post P1 (scripts/gen/r2_post_infer.py --ckpt outputs/ckpt/post_p1/best.pt).
+# Scored only with eval.py --pred-dir outputs/r2post_p1/<split>; placeholder method.
+method: noisy
+params: {}
