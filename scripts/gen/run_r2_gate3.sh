@@ -29,7 +29,7 @@ PYEOF
     csv=outputs/r2g3_$c/eval_${s}_pred$( [ -n "$g" ] && echo "_gain${g}dB").csv
     [ -f "$csv" ] && continue
     (( SECONDS - T0 > B )) && { echo "BUDGET: stop before eval $c $lg"; exit 3; }
-    $PY scripts/eval.py --config configs/post/r2g3_$c.yaml --split $s --jobs 1 --resume --pred-dir outputs/r2g3_$c/$sub \
+    $PY scripts/eval.py --config configs/post/r2g3_$c.yaml --split $s --jobs 2 --pred-dir outputs/r2g3_$c/$sub \
       "${ea[@]}" --notes "exp/r2-gate3 $c (rule bbb34d6/fb938ce)" > logs/r2_gate3/eval_${c}_$lg.log 2>&1 \
       && grep -m1 -A2 "\[overall\]" logs/r2_gate3/eval_${c}_$lg.log | tail -1 | sed "s/^/$c $lg: /" | tee -a logs/r2_gate3/eval.log \
       || { echo "FAILED $c $lg"; tail -5 logs/r2_gate3/eval_${c}_$lg.log; exit 1; }
