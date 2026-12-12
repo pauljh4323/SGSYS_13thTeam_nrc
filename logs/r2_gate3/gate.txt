@@ -1,0 +1,53 @@
+| set | n | P2 PESQ / SNR dB | p2ens PESQ | p2ens dPESQ (z) | p2ens dSNR | p3a PESQ | p3a dPESQ (z) | p3a dSNR | p3b PESQ | p3b dPESQ (z) | p3b dSNR |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| G_unseen3_test | 328 | 3.1436 / +0.10 | 3.1670 | +0.0234 (+5.7) | -0.00 | 3.1695 | +0.0258 (+4.7) | -0.02 | 3.1632 | +0.0195 (+3.5) | -0.00 |
+| G_unseen_test | 328 | 3.6026 / -0.01 | 3.6277 | +0.0251 (+8.8) | +0.01 | 3.6355 | +0.0329 (+6.4) | -0.05 | 3.6239 | +0.0213 (+5.5) | -0.01 |
+| G_unseen2_test | 328 | 3.2691 / +0.10 | 3.3024 | +0.0333 (+9.9) | -0.00 | 3.3010 | +0.0319 (+5.1) | -0.03 | 3.2809 | +0.0118 (+2.5) | -0.01 |
+| G_multi_test | 164 | 3.2950 / +0.10 | 3.3253 | +0.0303 (+7.4) | -0.00 | 3.3230 | +0.0281 (+4.0) | -0.03 | 3.3130 | +0.0181 (+3.0) | -0.01 |
+| G_low | 328 | 2.5946 / +0.06 | 2.6156 | +0.0210 (+2.7) | -0.00 | 2.6181 | +0.0235 (+3.1) | -0.00 | 2.6284 | +0.0338 (+4.5) | +0.00 |
+| validation | 164 | 3.8437 / -0.02 | 3.8584 | +0.0147 (+5.5) | +0.01 | 3.8454 | +0.0016 (+0.3) | -0.05 | 3.8519 | +0.0082 (+2.3) | -0.01 |
+| val_remix | 328 | 3.7154 / +0.00 | 3.7334 | +0.0179 (+4.2) | +0.01 | 3.7179 | +0.0025 (+0.6) | -0.04 | 3.7295 | +0.0141 (+4.3) | -0.01 |
+| G_unseen3_dev (P3 choice, not gated) | 328 | 3.0054 / +0.10 | 3.0271 | +0.0217 (+4.0) | -0.00 | 3.0236 | +0.0182 (+2.3) | -0.02 | 3.0222 | +0.0168 (+3.0) | -0.00 |
+| pooled 4 test sets | 1148 |  |   | +0.0277 (+15.2) |   |   | +0.0299 (+10.0) |   |   | +0.0176 (+7.0) |   |
+| probe range -30/-20/-10/0 | 164x4 | 0.0000 | 0.0006 |   |   | 0.0000 |   |   | 0.0000 |   |   |
+
+=== p2ens vs P2 ===
+  primary G3 test +0.0234 z +5.65 (> 0, z >= 2.5): PASS
+  primary pooled 4 sets +0.0277 z +15.15 (> 0): PASS
+  expected hidden effect 1.17 x +0.0234 = +0.0274
+  secondary validation +0.0147 (>= -0.03): PASS
+  secondary val_remix +0.0179 (>= -0.02): PASS
+  secondary gen_low +0.0210 (>= -0.03): PASS
+  probe -30 dB 3.8584, -20 dB 3.8590, -10 dB 3.8590, +0 dB 3.8584; range 0.0006 (<= 0.02): PASS
+  G3 test per SNR: -5 dB +0.0254, 0 dB +0.0188, 5 dB +0.0302, 10 dB +0.0191
+  G3 test per category: Cafe +0.027, CrowdedIndoor +0.026, Restaurant +0.022, Street +0.026, SubwayStation +0.025, airport +0.022, metro_station -0.009, public_square +0.014, shopping_mall +0.033, street_pedestrian +0.030
+  local G_unseen3_dev 3.0271
+  GATE p2ens: PASS
+
+=== p3a vs P2 ===
+  primary G3 test +0.0258 z +4.65 (> 0, z >= 2.5): PASS
+  primary pooled 4 sets +0.0299 z +10.03 (> 0): PASS
+  expected hidden effect 1.17 x +0.0258 = +0.0302
+  secondary validation +0.0016 (>= -0.03): PASS
+  secondary val_remix +0.0025 (>= -0.02): PASS
+  secondary gen_low +0.0235 (>= -0.03): PASS
+  probe -30 dB 3.8454, -20 dB 3.8454, -10 dB 3.8454, +0 dB 3.8454; range 0.0000 (<= 0.02): PASS
+  G3 test per SNR: -5 dB +0.0412, 0 dB +0.0259, 5 dB +0.0212, 10 dB +0.0151
+  G3 test per category: Cafe +0.033, CrowdedIndoor +0.029, Restaurant +0.026, Street +0.019, SubwayStation +0.039, airport +0.012, metro_station -0.024, public_square +0.017, shopping_mall +0.030, street_pedestrian +0.050
+  local G_unseen3_dev 3.0236
+  GATE p3a: PASS
+
+=== p3b vs P2 ===
+  primary G3 test +0.0195 z +3.47 (> 0, z >= 2.5): PASS
+  primary pooled 4 sets +0.0176 z +7.02 (> 0): PASS
+  expected hidden effect 1.17 x +0.0195 = +0.0229
+  secondary validation +0.0082 (>= -0.03): PASS
+  secondary val_remix +0.0141 (>= -0.02): PASS
+  secondary gen_low +0.0338 (>= -0.03): PASS
+  probe -30 dB 3.8519, -20 dB 3.8519, -10 dB 3.8519, +0 dB 3.8519; range 0.0000 (<= 0.02): PASS
+  G3 test per SNR: -5 dB +0.0376, 0 dB +0.0154, 5 dB +0.0204, 10 dB +0.0047
+  G3 test per category: Cafe +0.016, CrowdedIndoor -0.005, Restaurant +0.013, Street +0.014, SubwayStation -0.000, airport +0.034, metro_station -0.013, public_square +0.017, shopping_mall +0.039, street_pedestrian +0.063
+  local G_unseen3_dev 3.0222
+  GATE p3b: PASS
+
+P3 candidate (higher local G_unseen3_dev among passing): p3a

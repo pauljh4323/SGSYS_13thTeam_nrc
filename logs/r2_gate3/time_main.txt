@@ -1,0 +1,14 @@
+== p2ens a
+timing: model load 2.1s; 12.470 s/file overall
+timing: s/file z11a 0.245, mpsenet 5.106, zip 5.219, post 1.885 (files 10, z11a-only fallbacks 0)
+main.py: processed=10 failed=0 clipped_samples=0 total=124.7s -> C:\TempFolder\claude\s\073541287455\scratchpad\time\out_p2ens_a
+== p2 b
+timing: model load 2.1s; 9.653 s/file overall
+timing: s/file z11a 0.224, mpsenet 4.661, zip 4.373, post 0.370 (files 10, z11a-only fallbacks 0)
+main.py: processed=10 failed=0 clipped_samples=0 total=96.5s -> C:\TempFolder\claude\s\073541287455\scratchpad\time\out_p2_b
+== p2ens b
+timing: model load 2.2s; 12.477 s/file overall
+timing: s/file z11a 0.247, mpsenet 5.127, zip 5.272, post 1.815 (files 10, z11a-only fallbacks 0)
+main.py: processed=10 failed=0 clipped_samples=0 total=124.8s -> C:\TempFolder\claude\s\073541287455\scratchpad\time\out_p2ens_b
+main.py p2 vs outputs/r2post_p2: 20 files, max |diff| 1 LSB, files with diff 20
+main.py p2ens vs outputs/r2g3_p2ens: 20 files, max |diff| 1 LSB, files with diff 20

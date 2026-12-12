@@ -1,0 +1,16 @@
+cochl/Cafe/Cafe_user0510_15519089_005.wav
+cochl/CrowdedIndoor/CrowdedIndoor_user0234_14864901_004.wav
+cochl/CrowdedIndoor/CrowdedIndoor_user0478_14881478_002.wav
+cochl/CrowdedIndoor/CrowdedIndoor_user0478_14881483_000.wav
+cochl/CrowdedIndoor/CrowdedIndoor_user0748_14879664_000.wav
+cochl/Restaurant/Restaurant_user0044_15441273_002.wav
+cochl/Restaurant/Restaurant_user0376_15325391_003.wav
+cochl/Restaurant/Restaurant_user0509_14879661_000.wav
+cochl/Street/Street_user0050_14851764_004.wav
+cochl/Street/Street_user0407_14828104_003.wav
+cochl/Street/Street_user0660_14838326_003.wav
+cochl/Street/Street_user0728_14826557_004.wav
+cochl/SubwayStation/SubwayStation_user0044_15519156_000.wav
+cochl/SubwayStation/SubwayStation_user0297_15519678_000.wav
+cochl/SubwayStation/SubwayStation_user0297_15519683_002.wav
+cochl/SubwayStation/SubwayStation_user0510_15519095_000.wav

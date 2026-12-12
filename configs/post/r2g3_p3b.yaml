@@ -1,0 +1,4 @@
+# exp/r2-gate3 p3b (scripts/gen/r2_gate3_infer.py; rules docs/experiments/r2_p3.md bbb34d6 / fb938ce).
+# Scored only with eval.py --pred-dir outputs/r2g3_p3b/<split>; placeholder method.
+method: noisy
+params: {}

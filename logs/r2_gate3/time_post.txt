@@ -1,0 +1,4 @@
+p2     post-filter 0.329 s/file (median 0.318), extra vs P2 +0.000 s/file, x483 +0.0 min
+p2ens  post-filter 1.600 s/file (median 1.554), extra vs P2 +1.271 s/file, x483 +10.2 min
+p3a    post-filter 0.324 s/file (median 0.312), extra vs P2 -0.006 s/file, x483 -0.0 min
+p3b    post-filter 0.840 s/file (median 0.810), extra vs P2 +0.510 s/file, x483 +4.1 min

@@ -1,0 +1,13 @@
+# exp/r2-post P1: own post-filter on z11a (scripts/train_post.py, nrc.models.postfilt; rule docs/exp_r2_post.md)
+model:
+  cands: [z11a]          # K = 1: per-bin gain 2 sigmoid on the LS-matched z11a STFT
+  ch: 48
+train:
+  seed: 1
+  batch_size: 8
+  steps: 16000           # 16 passes over the 8000-mixture cache
+  lr: 3.0e-4             # Adam, cosine to lr_min
+  lr_min: 3.0e-5
+  grad_clip: 5.0
+  eval_every: 1000       # G_unseen3_dev (selection) + validation (reference), pesq 0.0.4 on 16-bit outputs
+  lambda_mrstft: 0.0     # PESQ-only (rule); set 0.1 only if PESQ-only diverges, and record it
