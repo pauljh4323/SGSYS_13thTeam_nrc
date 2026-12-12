@@ -4,8 +4,7 @@
 각 절 아래의 문서·그림을 근거로 씁니다. 브랜치 이름이 없으면 `r2-prep`에 있는 파일입니다.
 숫자는 `results/experiments.csv`와 각 문서의 값을 그대로 옮기고, 순위는 `docs/leaderboard.md`에서만 인용합니다.
 표·그림은 `scripts/report/make_assets.py`가 `docs/final_report/assets/`에 만듭니다 (목록과 빈 칸: `assets/README.md`).
-절 구성: 과제 공지의 5개 필수 절 (제목은 공지 문구 그대로). `assets/README.md`의 "절" 열은 아직 이전 9개 절 번호를 씁니다
-(`make_assets.py`의 `sec` 값; 이 개요가 기준).
+절 구성: 과제 공지의 5개 필수 절 (제목은 공지 문구 그대로) + 부록 (표 3d·3e, S1–S3). `assets/README.md`의 "절" 열도 같은 구성.
 
 ## 머리말 (0.25쪽, 절 번호 없음)
 - 과제, 평가 지표 (PESQ-WB 순위, SNR 보조), 숨겨진 테스트 483개 파일 (16 kHz 모노 48000 샘플, train/validation에 없는 잡음 포함).
@@ -61,10 +60,10 @@
 - 줄어든 잡음·보존된 말소리: 그림 5의 사례별 관찰 (잔여 잡음, 고역 자음·고조파 보존, 레벨 변화), 형식은 `docs/ai_report/round1.md`
   "스펙트로그램·청취 분석".
 - 성능이 떨어진 조건: 표 3b `assets/T3b_weakest_p2.md` (약한 잡음 유형), 표 3c `assets/T3c_p2_below_z11a.md` (P2 < z11a 비율).
-  지면이 부족하면 표 3d `assets/T3d_worst_p2.md` (최저 5개 파일), 표 3e `assets/T3e_largest_drop_p2.md` (z11a 대비 최대 하락 5개)는 부록으로.
+  파일 단위 사례는 부록: 표 3d `assets/T3d_worst_p2.md` (최저 5개 파일), 표 3e `assets/T3e_largest_drop_p2.md` (z11a 대비 최대 하락 5개).
 
 ## 5. 한계와 개선 방향 (남은 오류·취약 잡음 조건, 다음 개선 방법, 참고 문헌) (1쪽)
-- 남은 오류·취약 잡음 조건: 저 SNR 군중·교통 잡음 (표 3d), bin별 융합의 위상 상쇄 위험 (표 3e), 외부 잡음에서 validation 대비 PESQ 하락
+- 남은 오류·취약 잡음 조건: 저 SNR 군중·교통 잡음 (부록 표 3d), bin별 융합의 위상 상쇄 위험 (부록 표 3e), 외부 잡음에서 validation 대비 PESQ 하락
   (값은 표 2), 약 0.66 kHz 선 성분 (그림 5), SNR 하락 (PESQ 손실이 레벨·위상을 제약하지 않음), P2의 CPU 시간 (파일당 약 28 s, 그림 1),
   단일 seed, GPU 학습의 비트 단위 비재현성, 일반화 세트 overlap 검사의 하한 성격.
 - 다음 개선 방법: 근거가 있는 항목만 (`docs/exp_r2_post.md`, `docs/round2_plan.md`의 미실행 항목).
@@ -72,4 +71,4 @@
   AI 활용 보고서: `docs/ai_report/round1.md`, `docs/ai_report/round2.md`.
 
 ## 쪽수 배분
-머리말 0.25 + 1절 2 + 2절 2 + 3절 1.5 + 4절 3.5 + 5절 1 = 10.25쪽 (부록 표 3d·3e, S1–S3는 쪽수 밖으로 옮길 수 있음).
+머리말 0.25 + 1절 2 + 2절 2 + 3절 1.5 + 4절 3.5 + 5절 1 = 10.25쪽 (부록 표 3d·3e, S1–S3는 쪽수 밖).

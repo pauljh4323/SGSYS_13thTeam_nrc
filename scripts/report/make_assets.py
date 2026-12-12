@@ -862,16 +862,16 @@ README = """# 최종 보고서 자료 (표·그림, P2 제출 기준)
 | 표 3a P2 세트·코퍼스별 | T3a_corpus_p2.md / .csv | {sec_result} |
 | 표 3b P2 약한 잡음 유형 (8개 이상) | T3b_weakest_p2.md / .csv | {sec_analysis} |
 | 표 3c P2 < z11a 파일 비율 (세트별) | T3c_p2_below_z11a.md / .csv | {sec_analysis} |
-| 표 3d P2 최저 5개 파일, 표 3e z11a 대비 최대 하락 5개 | T3d_worst_p2.md, T3e_largest_drop_p2.md (+ .csv) | {sec_analysis} |
+| 표 3d P2 최저 5개 파일, 표 3e z11a 대비 최대 하락 5개 | T3d_worst_p2.md, T3e_largest_drop_p2.md (+ .csv) | {sec_appendix} |
 | 그림 1 P2 추론 흐름 (파라미터 수, 파일당 CPU 시간) | F1_p2_flow.png | {sec_algo} |
 | 그림 2 점수 이력 (validation, G_unseen3_test, 숨겨진 테스트) | F2_score_history.png | {sec_progress} |
 | 그림 3 PESQ vs 출력 SNR (P1·P2 강조) | F3_pesq_vs_snr.png | {sec_result} |
 | 그림 4 입력 SNR별 PESQ, z11a vs P2 (세트별) | F4_pesq_by_snr.png | {sec_result} |
 | 그림 5 스펙트로그램 4개 파일 (babble / 광대역 / 충격성 / 낮은 SNR) | F5_spectrograms.png, 파일 목록 F5_files.md | {sec_analysis} |
 | 청취 자료 (git 미포함) | listening/r2_final/index.md + WAV 16개 | {sec_analysis} |
-| 부록 S1 2차 채택 계보 | S1_lineage.md / .csv | {sec_progress} |
-| 부록 S2 채택하지 않은 실험 | S2_not_adopted.md / .csv | {sec_progress} |
-| 부록 S3 z11a 가지 구조 (층 크기·파라미터) | S3_z11a_model.png | {sec_algo} |
+| 부록 S1 2차 채택 계보 | S1_lineage.md / .csv | {sec_appendix} |
+| 부록 S2 채택하지 않은 실험 | S2_not_adopted.md / .csv | {sec_appendix} |
+| 부록 S3 z11a 가지 구조 (층 크기·파라미터) | S3_z11a_model.png | {sec_appendix} |
 
 ## 채우지 못한 값 / 확인할 점
 {missing}
@@ -916,10 +916,9 @@ def main(argv=None) -> int:
     missing += warnings
     missing.append("P1 (r2post_p1) G_unseen_test / G_unseen2_test: exp/r2-post의 -dirty 행만 있음 (이 브랜치 eval.py는 "
                    "gen 세트 --from-perfile 미지원); 이 자료에는 쓰지 않음")
-    missing.append("보고서 절 이름: 과제 공지의 5개 절이 저장소에 없음 -> 자료 목록의 절 열은 현재 outline.md 기준")
 
-    sec = dict(sec_progress="2. 회차별 진행 과정", sec_algo="3. 알고리즘", sec_result="5. 결과",
-               sec_analysis="6. 스펙트로그램과 청취 분석, 7. 한계")
+    sec = dict(sec_progress="1. 챌린지 진행 과정", sec_algo="2. 사용한 알고리즘", sec_result="4. 실험 결과와 분석",
+               sec_analysis="4. 실험 결과와 분석", sec_appendix="부록")
     hid_desc = ", ".join(f"{k} {v[1]:.4f} ({v[0]})" for k, v in hidden.items() if v[1] is not None)
     (OUT / "README.md").write_text(README.format(
         final_arg=f" --final {args.final}" if args.final else "",
