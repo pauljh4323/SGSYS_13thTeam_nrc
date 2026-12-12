@@ -1,4 +1,4 @@
-# 표 3. 채택하지 않은 실험 (기준 모델 대비 PESQ 차이)
+# 부록 표 S2. 채택하지 않은 실험 (기준 모델 대비 PESQ 차이)
 
 | 실험 | 기준 모델 | 측정 차이 (후보 - 기준) | 채택하지 않은 이유 | 근거 문서 |
 |---|---|---|---|---|
@@ -21,6 +21,7 @@
 | 합성 babble (z11b) | — | eval.py 행 없음 (사유 참고) | dev 선택 지표 3.1060 < z10a 3.1233 (epoch 6 이후 하락), test 평가 없이 종료 | exp/r2-final:docs/exp_r2_ext.md |
 | 잡음 유형별 dsp/gru 혼합 (분석) | — | eval.py 행 없음 (사유 참고) | 유형별 혼합 가중치의 상한 이득 약 +0.02, 라우팅은 모든 유형에서 gru 선택 → 이득 0 | exp/r2-diag:docs/r2_diag.md |
 | 사전학습 모델 zero-shot (DFN3) | gru_v8p2z3e | validation -1.5515; G_unseen_test -0.7524; G_multi_test -0.5963 | 공개 모델 중 최고지만 unseen 잡음에서 z3e보다 -0.75 | exp/r2-final:docs/r2_gen_suite.md |
+| P1: z11a 출력에만 후처리 필터 | gru_v8p2z11a | validation +0.0075; val_remix +0.0150; G_unseen3_test +0.0358; G_low +0.0211 | 관문은 통과 (G_unseen3_test +0.036, z 6.0)했으나 P2가 모든 세트에서 더 높음 | docs/exp_r2_post.md |
 
 - 차이는 results/experiments.csv의 두 eval.py 평균의 차 (비대응); 이유에 적힌 z는 문서의 paired 분석 값.
 - 기준 모델 = 당시의 제출 후보 (실험 시점 기준).

@@ -18,3 +18,4 @@ BiGRU H 384 확장 (z4w),gru_v8p2z3e,validation -0.0079; val_remix +0.0027; G_un
 합성 babble (z11b),—,eval.py 행 없음 (사유 참고),"dev 선택 지표 3.1060 < z10a 3.1233 (epoch 6 이후 하락), test 평가 없이 종료",exp/r2-final:docs/exp_r2_ext.md
 잡음 유형별 dsp/gru 혼합 (분석),—,eval.py 행 없음 (사유 참고),"유형별 혼합 가중치의 상한 이득 약 +0.02, 라우팅은 모든 유형에서 gru 선택 → 이득 0",exp/r2-diag:docs/r2_diag.md
 사전학습 모델 zero-shot (DFN3),gru_v8p2z3e,validation -1.5515; G_unseen_test -0.7524; G_multi_test -0.5963,공개 모델 중 최고지만 unseen 잡음에서 z3e보다 -0.75,exp/r2-final:docs/r2_gen_suite.md
+P1: z11a 출력에만 후처리 필터,gru_v8p2z11a,validation +0.0075; val_remix +0.0150; G_unseen3_test +0.0358; G_low +0.0211,"관문은 통과 (G_unseen3_test +0.036, z 6.0)했으나 P2가 모든 세트에서 더 높음",docs/exp_r2_post.md

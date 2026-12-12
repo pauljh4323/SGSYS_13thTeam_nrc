@@ -20,8 +20,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 # Refs whose results/experiments.csv is merged. Order matters only for reporting; identical rows are de-duplicated.
+# Refs that do not exist locally (e.g. exp/r2-gate3 before it is fetched) are skipped.
 DEFAULT_REFS = ("exp/r2-final", "exp/r2-dpesq", "exp/r2-ens", "exp/r2-soup", "exp/r2-mpost", "exp/r2-diag",
-                "exp/r2-aug")
+                "exp/r2-aug", "exp/r2-ext", "exp/r2-ideas", "exp/r2-z13", "exp/r2-post", "exp/r2-p3",
+                "exp/r2-gate3")
 CLEAN_HASH = re.compile(r"^[0-9a-f]{7,40}$")
 
 
@@ -66,6 +68,7 @@ class Row:
     per_snr: dict = field(default_factory=dict)  # target SNR dB (int) -> PESQ
     notes: str = ""
     source: str = ""
+    method: str = ""
 
     @property
     def clean(self) -> bool:
@@ -88,7 +91,7 @@ def parse_rows(text: str, source: str) -> list[Row]:
             per[int(m.group(1))] = float(m.group(2))
         rows.append(Row(r["date"], r["git_hash"], r["config"], sp.group(1) if sp else "?",
                         int(nn.group(1)) if nn else 0, _f(r["pesq_mean"]), _f(snr.group(1)) if snr else math.nan,
-                        per, notes, source))
+                        per, notes, source, r.get("method", "") or ""))
     return rows
 
 
@@ -112,8 +115,9 @@ class Results:
                 seen.add(key)
                 self.rows.append(row)
 
-    def get(self, config: str, split: str, allow_dirty: bool = False) -> Row | None:
-        cand = [r for r in self.rows if r.config == config and r.split == split and (r.clean or allow_dirty)]
+    def get(self, config: str, split: str, allow_dirty: bool = False, method: str | None = None) -> Row | None:
+        cand = [r for r in self.rows if r.config == config and r.split == split and (r.clean or allow_dirty)
+                and (method is None or r.method == method)]
         if not cand:
             return None
         cand.sort(key=lambda r: (r.clean, r.date))  # prefer clean, then newest
