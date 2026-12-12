@@ -6,11 +6,15 @@ Everything is read from the tag with `git cat-file` (never from the working tree
 reproducible from the tag alone. The target folder (a clone of the submission repo, outside this repo)
 is emptied except for .git/ and filled with exactly:
   main.py, src/ (only the modules main.py imports: traced with an "open" audit hook + sys.modules on
-  validation files), configs/submission.yaml (self-contained: header + the tag's method/params, no
-  reference to configs/dl/), the one weights file named by that config, requirements.txt, .gitignore
-  (output/), input/.gitkeep, README.md (from scripts/submission_README.tmpl.md).
-The only code change: src/nrc/methods/__init__.py registers gru_mask alone, so the DSP methods
+  validation files, plus the LICENSE / SOURCE.md of every vendored model under src/nrc/ext/),
+  configs/submission.yaml (self-contained: header + the tag's method/params, no reference to configs/dl/ or
+  configs/post/), configs/submission_z11a.yaml (main.py --z11a-only fallback, gru_mask), every weights file named by
+  the two configs (each < 50 MB), requirements.txt, .gitignore (output/), input/.gitkeep, README.md (from
+  scripts/submission_README.tmpl.md).
+The only code change: src/nrc/methods/__init__.py registers gru_mask and p2_fusion alone, so the DSP methods
 (mmse_lsa, noisy, wiener) and nrc.stft are neither imported nor shipped.
+--dry-run: write the tree to --target as usual (a scratch clone) but print `git status --short` + `git diff --stat`
+there and do not write the manifest; nothing is committed or pushed in either mode.
 A MANIFEST (SHA-256 + size per file, source tag/commit, exporter commit) is written to
 docs/submission_manifest.txt in this repo; it is not exported.
 """
@@ -40,21 +44,44 @@ SOURCE_FILES = (
     "src/nrc/io.py",
     "src/nrc/methods/__init__.py",
     "src/nrc/methods/gru_mask.py",
+    "src/nrc/methods/p2_fusion.py",
     "src/nrc/models/__init__.py",
     "src/nrc/models/gru_mask.py",
+    "src/nrc/models/postfilt.py",
+    "src/nrc/ext/__init__.py",
+    "src/nrc/ext/mpsenet/__init__.py",
+    "src/nrc/ext/mpsenet/model.py",
+    "src/nrc/ext/mpsenet/transformer.py",
+    "src/nrc/ext/mpsenet/LICENSE",
+    "src/nrc/ext/mpsenet/SOURCE.md",
+    "src/nrc/ext/zipenhancer/__init__.py",
+    "src/nrc/ext/zipenhancer/zipenhancer.py",
+    "src/nrc/ext/zipenhancer/generator.py",
+    "src/nrc/ext/zipenhancer/scaling.py",
+    "src/nrc/ext/zipenhancer/zipenhancer_layer.py",
+    "src/nrc/ext/zipenhancer/zipformer.py",
+    "src/nrc/ext/zipenhancer/LICENSE",
+    "src/nrc/ext/zipenhancer/SOURCE.md",
+    "configs/submission_z11a.yaml",
 )
+# canonical method/params source per submission method (configs/submission.yaml must equal it)
+CANONICAL = {"gru_mask": "configs/dl/{stem}.yaml", "p2_fusion": "configs/post/p2_fusion.yaml"}
 # (old, new) replacements in src/nrc/methods/__init__.py; each old must occur exactly once.
 REGISTRY_PATCH = (
-    ("from . import gru_mask, mmse_lsa, noisy, wiener\n", "from . import gru_mask\n"),
+    ("from . import gru_mask, mmse_lsa, noisy, p2_fusion, wiener\n", "from . import gru_mask, p2_fusion\n"),
     ('    "mmse_lsa": mmse_lsa.enhance,\n', ""),
     ('    "noisy": noisy.enhance,\n', ""),
     ('    "wiener": wiener.enhance,\n', ""),
 )
-CONFIG_HEADER = """\
+CONFIG_HEADER = {"gru_mask": """\
 # Submission config (round 2): {model} + input level mode {level_mode} (inference only).
 # rms_norm: the input is scaled to target_rms (median whole-file RMS of the train noisy files) before
 # the model; the output stays at that level (peak capped at 0.99). weights is relative to the repo root.
-"""
+""", "p2_fusion": """\
+# Submission config (round 2): P2 = z11a (gru_v8p2z11a, rms_norm) + MP-SENet DNS + ZipEnhancer -> per-bin
+# softmax fusion + post-filter (nrc.methods.p2_fusion; model code + licences in src/nrc/ext/). Inference only;
+# weight paths are relative to the repo root. Fallback: python main.py --z11a-only (configs/submission_z11a.yaml).
+"""}
 GITIGNORE = "output/\n__pycache__/\n.venv/\n"
 
 
@@ -82,9 +109,9 @@ def patch_registry(text: str) -> str:
     return text
 
 
-def submission_config(commit: str) -> tuple[bytes, str]:
+def submission_config(commit: str) -> tuple[bytes, list[str]]:
     """Self-contained configs/submission.yaml (header + the tag's method/params block); returns
-    (bytes, weights path). Checks the block equals configs/dl/<weights stem>.yaml method/params."""
+    (bytes, weight paths). Checks the block equals the method's canonical config (CANONICAL)."""
     text = blob(commit, "configs/submission.yaml").decode("utf-8")
     cfg = yaml.safe_load(text)
     lines = text.splitlines(keepends=True)
@@ -92,17 +119,27 @@ def submission_config(commit: str) -> tuple[bytes, str]:
     body = "".join(lines[start:])
     if yaml.safe_load(body) != {"method": cfg["method"], "params": cfg["params"]}:
         raise SystemExit("configs/submission.yaml: the method/params block is not the whole config")
-    if "configs/dl" in body:
-        raise SystemExit("configs/submission.yaml: method/params block refers to configs/dl/")
-    weights = cfg["params"]["weights"]
-    stem = Path(weights).stem
-    dl = yaml.safe_load(blob(commit, f"configs/dl/{stem}.yaml").decode("utf-8"))
-    if (dl["method"], dl["params"]) != (cfg["method"], cfg["params"]):
-        raise SystemExit(f"configs/submission.yaml method/params differ from configs/dl/{stem}.yaml")
-    if not weights.startswith("weights/") or Path(weights).is_absolute():
-        raise SystemExit(f"unexpected weights path {weights!r}")
-    header = CONFIG_HEADER.format(model=stem, level_mode=cfg["params"].get("level_mode", "none"))
+    if "configs/dl" in body or "configs/post" in body:
+        raise SystemExit("configs/submission.yaml: method/params block refers to configs/dl/ or configs/post/")
+    if cfg["method"] not in CANONICAL:
+        raise SystemExit(f"configs/submission.yaml: method {cfg['method']!r} has no canonical config")
+    weights = config_weights(cfg)
+    stem = Path(cfg["params"]["weights"]).stem
+    canon = CANONICAL[cfg["method"]].format(stem=stem)
+    ref = yaml.safe_load(blob(commit, canon).decode("utf-8"))
+    if (ref["method"], ref["params"]) != (cfg["method"], cfg["params"]):
+        raise SystemExit(f"configs/submission.yaml method/params differ from {canon}")
+    header = CONFIG_HEADER[cfg["method"]].format(model=stem, level_mode=cfg["params"].get("level_mode", "none"))
     return (header + body).encode("utf-8"), weights
+
+
+def config_weights(cfg: dict) -> list[str]:
+    """Every *weights param (relative weights/ paths only)."""
+    out = [v for k, v in (cfg.get("params") or {}).items() if k.endswith("weights")]
+    for w in out:
+        if not isinstance(w, str) or not w.startswith("weights/") or Path(w).is_absolute():
+            raise SystemExit(f"unexpected weights path {w!r}")
+    return out
 
 
 def clear_target(target: Path) -> None:
@@ -118,6 +155,21 @@ def clear_target(target: Path) -> None:
             p.unlink()
 
 
+VERSION_ROW = "| 제출 버전 |"
+
+
+def render_readme(template: str, sub_tag: str, sub_commit: str) -> str:
+    """Fill the README template. The 제출 버전 row must exist once and carry both {{SUB_TAG}} and {{SUB_COMMIT}},
+    so --sub-tag / --sub-commit always control it (a hard-coded version line would silently ignore them)."""
+    rows = [ln for ln in template.splitlines() if ln.startswith(VERSION_ROW)]
+    if len(rows) != 1 or "{{SUB_TAG}}" not in rows[0] or "{{SUB_COMMIT}}" not in rows[0]:
+        raise SystemExit("README template: the 제출 버전 row must exist once and hold {{SUB_TAG}} and {{SUB_COMMIT}}")
+    out = template.replace("{{SUB_TAG}}", sub_tag).replace("{{SUB_COMMIT}}", sub_commit)
+    if "{{" in out:
+        raise SystemExit("README template has unfilled placeholders")
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tag", required=True, help="source tag (must be on --branch), e.g. r2-ready")
@@ -126,6 +178,8 @@ def main(argv=None) -> int:
     ap.add_argument("--sub-tag", default="[태그]", help="README 제출 버전 tag (placeholder by default)")
     ap.add_argument("--sub-commit", default="[커밋]", help="README 제출 버전 commit (placeholder by default)")
     ap.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
+    ap.add_argument("--dry-run", action="store_true",
+                    help="target is a scratch clone: show git status / diff --stat there, write no manifest")
     args = ap.parse_args(argv)
 
     commit = git("rev-parse", f"{args.tag}^{{commit}}").decode().strip()
@@ -141,14 +195,14 @@ def main(argv=None) -> int:
     init = "src/nrc/methods/__init__.py"
     files[init] = patch_registry(files[init].decode("utf-8")).encode("utf-8")
     files["configs/submission.yaml"], weights = submission_config(commit)
-    files[weights] = blob(commit, weights)
+    weights += config_weights(yaml.safe_load(files["configs/submission_z11a.yaml"].decode("utf-8")))
+    for w in sorted(set(weights)):
+        files[w] = blob(commit, w)
+        if len(files[w]) >= 50 * 2 ** 20:
+            raise SystemExit(f"{w}: {len(files[w])} bytes >= 50 MB (plain git, no LFS)")
     files[".gitignore"] = GITIGNORE.encode()
     files["input/.gitkeep"] = b""
-    readme = TEMPLATE.read_text(encoding="utf-8")
-    files["README.md"] = (readme.replace("{{SUB_TAG}}", args.sub_tag)
-                          .replace("{{SUB_COMMIT}}", args.sub_commit)).encode("utf-8")
-    if "{{" in files["README.md"].decode("utf-8"):
-        raise SystemExit("README template has unfilled placeholders")
+    files["README.md"] = render_readme(TEMPLATE.read_text(encoding="utf-8"), args.sub_tag, args.sub_commit).encode("utf-8")
 
     clear_target(target)
     for rel, data in sorted(files.items()):
@@ -170,8 +224,18 @@ def main(argv=None) -> int:
         f"files: {len(files)}  total_bytes: {total}",
         "# sha256  bytes  path",
         *rows, ""])
-    Path(args.manifest).write_text(manifest, encoding="utf-8", newline="\n")
-    print(manifest)
+    if args.dry_run:
+        print(manifest)
+        print("--- dry run: git status --short / diff --stat in the target (nothing committed) ---")
+        for cmd in (["status", "--short"], ["add", "-A", "--dry-run"]):
+            print(subprocess.run(["git", *cmd], cwd=target, capture_output=True, text=True).stdout)
+        subprocess.run(["git", "add", "-A"], cwd=target, capture_output=True)
+        print(subprocess.run(["git", "diff", "--cached", "--stat", "-M"], cwd=target, capture_output=True,
+                             text=True).stdout)
+        subprocess.run(["git", "reset", "-q"], cwd=target, capture_output=True)
+    else:
+        Path(args.manifest).write_text(manifest, encoding="utf-8", newline="\n")
+        print(manifest)
     print(f"exported {len(files)} files ({total / 2 ** 20:.2f} MiB) from {args.tag} {commit[:7]} -> {target}")
     return 0
 

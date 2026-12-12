@@ -1,21 +1,41 @@
 # Submission repo MANIFEST (scripts/export_submission.py; not exported)
 source_tag: r2-ready
-source_commit: 8bf2d3413d240e048926d2739c451202fd1e2ff4
+source_commit: 5ba0ca1011408fc164e05aaa684816c7cf60340a
 source_branch: r2-prep
-exporter_commit: 6c882967280e594a2b81d915a41dedd5962438a6
-exported_utc: 2026-12-03T08:34:31Z
-files: 13  total_bytes: 36862392
+exporter_commit: 5ba0ca1011408fc164e05aaa684816c7cf60340a
+exported_utc: 2026-12-09T11:40:55Z
+files: 33  total_bytes: 55188505
 # sha256  bytes  path
 2a99d4e17243d1fd623430eef5485a046e6c7bd8521789a2756def3027562b1a         28  .gitignore
-88e709f0a7c1b8394b02180a01c029657cebf56af74559f16d881062542ec04e       3356  README.md
-9be731e60031ed466f7ddce78abaa2a7c19ab4ed402ae34a1c0255d9b4948e00        483  configs/submission.yaml
+a20cc2891eead90ea120d2dbc22354c6188189708de76f15e5fe22fc98a5d3a0       5971  README.md
+2a93223caee14b1e883f35c4f1cb57011abe110415ece1df7ab4d759aa81cc0d       1011  configs/submission.yaml
+a72dae5c14496a97345c0431736e4fc92799fc9057b45886028a6c99940dbd79       1941  configs/submission_z11a.yaml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855          0  input/.gitkeep
-b3a7ef9968f0bc77a56eed0ba211e19b0356c48c1ee7160be59d03f142310e83       4289  main.py
+87af476db0a4b3f9acbf5fcb400c0a65d0bd6710979d6a337ad0729fce4ab6a4       7359  main.py
 fcca13c4e48dbefaf8cb43633a871df41423453b6f255281feae366162b80411        601  requirements.txt
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855          0  src/nrc/__init__.py
+c1da26e7c5988703b997162460b16e482674484acc9797d5d02ae2a80396c5f2        920  src/nrc/ext/__init__.py
+858f31052a5df6bcec94b015607bfade5a7cc6e950f7a9822aa4da3cc6f62fca       1065  src/nrc/ext/mpsenet/LICENSE
+04978f3d28c3d3df2ab98ec4385f927c1747c4d0475916b8c4adb88a92a2f1a1       1509  src/nrc/ext/mpsenet/SOURCE.md
+5b36dbcdea0af33b57a11f9b96223c6b28f615148dacd93e88566d55205bab54       3430  src/nrc/ext/mpsenet/__init__.py
+98cbb57e7210c1332a821c00772552af0ed21641b197abf862299ffd6d718342       6609  src/nrc/ext/mpsenet/model.py
+8b431520784390054a5badca79b467e2e6cdec7823c8af0592d9408e639bfaeb       2104  src/nrc/ext/mpsenet/transformer.py
+aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe      11360  src/nrc/ext/zipenhancer/LICENSE
+a0210bc4dbc39f383c21b66d995e37dcf00ebc3c03fa254320ef6b1121d4ee01       2322  src/nrc/ext/zipenhancer/SOURCE.md
+baa5560aeb2c30a91b1402c59a7f0db126be0af2257aea10cbe0138d0793b4ba       5036  src/nrc/ext/zipenhancer/__init__.py
+86e9416f0033c5e07482bf829b9dfc744a386e9bb853b6f4570cbd0ea791998c       7564  src/nrc/ext/zipenhancer/generator.py
+da1b4d0971cacd56c354881da2bfe814cbe80c2b2170e47bb9db4dbc95ab5f27      39589  src/nrc/ext/zipenhancer/scaling.py
+35fbe47dfbc400375250b2a7b45266d6505f5e25e45225b17407f5557db4d2c8       4862  src/nrc/ext/zipenhancer/zipenhancer.py
+07c2479a65543803d78beef60cb7ccaa902ee67868b2b4095ca6970b61d04daa      19475  src/nrc/ext/zipenhancer/zipenhancer_layer.py
+a2bf845158d629638612c165c88e2069e5fbbd943ba90facfd127944a38379c5      42980  src/nrc/ext/zipenhancer/zipformer.py
 b42344323a2646eefcdd57e8506a99ef0595e3648eb017887e35dc1a98fe81fb       5608  src/nrc/io.py
-1ac1242c0cac652fd6bde9c676d16a693523a07c0331f3b05c7a3b1332292245        999  src/nrc/methods/__init__.py
+9c0dd1a3cdbd93b3515d67f7e5792432d74f1ca9a010ffee10b7f5d5a5c6503c       1121  src/nrc/methods/__init__.py
 6a1da68a74546927092cb80c23dfdf5869dc51dd1aa9e5fb5fa2d3d4753c6753       7495  src/nrc/methods/gru_mask.py
+e40b471dcac0b0e434f2e660e2cdcf7877ec778139cb9605b582ed3d45c6a7d5       4037  src/nrc/methods/p2_fusion.py
 00b4fc9a2fd8937ed145e451f82e5b902622e89628748fe9faaf5783c96c659c         82  src/nrc/models/__init__.py
 521a43fc8906216843d56cca43c3e3fdccdde226854cc216972a35fa147bc935      13738  src/nrc/models/gru_mask.py
+e93c84c92b14e8bed5946348a743bde5211635adbe5b77f25238d586abf3e946       5868  src/nrc/models/postfilt.py
 23de5ec475a223b812ad1fb787d2d42991b3085588216d3259bed8ab15f3333d   36825713  weights/gru_v8p2z11a.pt
+760f80d394e61bb71d6dbab70c43ab168a9f5dd68bd6396aca9f2ac8b15ea180    9134725  weights/mpsenet_dns.pt
+fa3e99feb6c7cf4694e7aca5b6421eb94ac4f561489682a4d18088b53a9e4228     691997  weights/post_p2.pt
+f28f1c0513e5b54da9590a24b2d0caffbb8c665022ef5c8973d50278a5f18a09    8332385  weights/zipenhancer.pt

@@ -7,11 +7,12 @@ from __future__ import annotations
 import functools
 import inspect
 
-from . import gru_mask, mmse_lsa, noisy, wiener
+from . import gru_mask, mmse_lsa, noisy, p2_fusion, wiener
 
 _REGISTRY = {
     "gru_mask": gru_mask.enhance,  # round 2 (DL); torch is imported lazily on first call
     "mmse_lsa": mmse_lsa.enhance,
+    "p2_fusion": p2_fusion.enhance,  # round 2: z11a + MP-SENet DNS + ZipEnhancer + post-filter (torch lazily)
     "noisy": noisy.enhance,
     "wiener": wiener.enhance,
 }

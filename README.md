@@ -68,7 +68,9 @@ Python 3.12, pip만으로 설치할 수 있습니다 (conda 불필요):
 
 ```bash
 python -m venv .venv
-.venv/Scripts/activate        # Windows; Linux/macOS는 `source .venv/bin/activate`
+.venv\Scripts\activate          # Windows 명령 프롬프트(cmd)
+.venv\Scripts\Activate.ps1      # Windows PowerShell
+source .venv/Scripts/activate    # Windows Git Bash (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt
 ```
 
@@ -93,7 +95,7 @@ conda activate nrc
 python main.py
 ```
 
-3. 처리 결과가 `output/` 폴더에 **같은 파일명**으로 저장됩니다. 출력은 16-bit PCM이며 입력과 **샘플링 주파수, 채널 수, 샘플 수가 같습니다**.
+3. 처리 결과가 `output/` 폴더에 **같은 파일명**으로 저장됩니다. 출력은 입력과 **샘플링 주파수, 채널 수, 샘플 수, WAV 서브타입(16-bit PCM, 24-bit PCM, float 등)이 같습니다** (`docs/robustness_check.md`).
 
 - 다채널 입력은 모노로 평균해 처리한 뒤 결과를 모든 채널에 씁니다.
 - 16 kHz가 아닌 입력은 16 kHz로 리샘플링해 처리한 뒤 원래 샘플링 주파수로 되돌립니다.
@@ -151,10 +153,12 @@ python main.py
 | 팀 | 13조 잡음처리반 |
 | 회차 | 2차 챌린지 (딥러닝 허용) |
 | 태그 / 커밋 | `[태그]` / `[커밋]` (제출 시 기입; 현재 후보 = 태그 `r2-ready`) |
-| 제출 모델 | `gru_v8p2z11a` + 입력 레벨 모드 `rms_norm` (`configs/submission.yaml`, `weights/gru_v8p2z11a.pt`): 직전 후보 `gru_v8p2z10a`(hidden 512, 극좌표 복소 마스크 M = m · g · e^{jφ}, 외부 잡음 코퍼스 6개)에 잡음 쪽 증강 두 가지(합성 잡음, 잡음 스펙트럼 모양 무작위화)를 더해 같은 방법으로 이어 학습한 가중치 (구조·파라미터 수·추론 경로는 `gru_v8p2z10a`와 같음) |
+| 제출 모델 | **P2** (`p2_fusion`, `configs/submission.yaml`): 직전 후보 `gru_v8p2z11a` + `rms_norm`의 출력과 공개 사전학습 모델 두 개(MP-SENet DNS 체크포인트, ZipEnhancer)의 출력을 주파수 bin마다 학습된 softmax 가중치로 섞고 이득(0–2배)을 곱하는 후처리 CNN (17.1만 파라미터, PESQ 손실로 학습). 가중치 `weights/gru_v8p2z11a.pt`, `weights/mpsenet_dns.pt`, `weights/zipenhancer.pt`, `weights/post_p2.pt` (아래 '선택 이유' 9번, 3절) |
+| 예비 (fallback) | `python main.py --z11a-only` = `gru_v8p2z11a` + `rms_norm` 단독 (`configs/submission_z11a.yaml`, 직전 제출 sub-20261203과 같은 설정; validation 3.6893 / −0.15 dB) |
 | Python / 설치 / 추론 | Python 3.12, `pip install -r requirements.txt`, `python main.py` (1·2·5절) |
 | 학습 계보 | `gru_v5b` → `gru_v8p2` → `gru_v8p2x` → `gru_v8p2y` → `gru_v8p2z2` → `gru_v8p2z3b` → `gru_v8p2z3d` → `gru_v8p2z3e` → `gru_v8p2z6a` (외부 데이터로 이어 학습); `gru_v8p2zw80` = 0.2 × `gru_v8p2z3e` + 0.8 × `gru_v8p2z6a`; `gru_v8p2z7w` = `gru_v8p2zw80`을 hidden 384로 넓혀 이어 학습; `gru_v8p2z8w` = `gru_v8p2z7w`를 hidden 512로 넓혀 이어 학습; `gru_v8p2z9b` = `gru_v8p2z8w`에 위상·크기 보정 출력층을 더해 이어 학습; `gru_v8p2z10a` = `gru_v8p2z9b`를 외부 잡음 코퍼스 6개로 이어 학습; 제출 `gru_v8p2z11a` = `gru_v8p2z10a`에 합성 잡음·잡음 스펙트럼 모양 무작위화를 더해 이어 학습 (4절) |
-| Validation PESQ / SNR | **3.6893** / −0.15 dB (164개 파일, `main.py` 출력, `pesq==0.0.4` 광대역; 6절) |
+| Validation PESQ / SNR | **3.8430** / −0.02 dB (164개 파일, `main.py` 출력, `pesq==0.0.4` 광대역; 6절) |
+| 추론 시간 | 3 s 파일 483개 CPU 4스레드 약 3.7시간 (파일당 27.9 s × 483; Intel Core i5-1240P 노트북, 부하 시 클럭 약 1.4 GHz, 2026-12-09 측정) (모델별 파일당: MP-SENet 16.9 s, ZipEnhancer 9.9 s, `gru_v8p2z11a` 0.35 s, 후처리 0.8 s, 합계 27.9 s; 5절) |
 
 **제출 가중치 선택 이유** — 숨겨진 테스트에는 train/validation에 없는 잡음 종류가 포함되므로, 처음 보는 잡음에 대한 일반화를 가장 크게 올리면서
 챌린지 분포(validation, val_remix)의 손실은 정해 둔 범위 안에 두는 가중치를 골랐습니다.
@@ -201,6 +205,16 @@ python main.py
    - `gru_v8p2z11a` (합성 잡음 확률 0.15 + 잡음 스펙트럼 모양 무작위화 확률 0.5): 합산 +0.018 (z 4.8). G_unseen_test +0.022 (z 4.2), G_unseen2_test +0.013 (z 2.2), G_multi_test +0.019 (z 1.9), G_low −0.010 (z −1.1).
      validation −0.003, val_remix −0.003, 입력 레벨 네 단계에서 같은 PESQ로 모든 조건과 누적 하한을 만족해 제출 가중치로 골랐습니다.
      외부 잡음 코퍼스 여섯 개 모두에서 같거나 올랐고 (ESC-50 +0.029, MUSAN +0.021, WHAM! +0.016), 혼합(WiSE-FT)은 필요하지 않았습니다.
+9. 처음 보는 잡음에서 `gru_v8p2z11a` 혼자로는 이득이 작아졌으므로 (+0.018), 다른 방식의 모델을 더했습니다 (`exp/r2-post`, `docs/exp_r2_post.md`).
+   `gru_v8p2z11a`의 출력은 위상을 바꾸므로 파형이 clean과 거의 상관이 없고 (G_unseen3_dev 중앙값 상관 0.14), DNS 데이터로 학습된 공개 모델 MP-SENet (MIT)과 ZipEnhancer (Apache-2.0)의 출력은 clean과 위상이 맞습니다 (0.97, 0.96).
+   두 공개 모델은 혼자서는 `gru_v8p2z11a`보다 PESQ가 낮지만 (G_unseen3_dev 2.18, 2.16 vs 2.74) 틀리는 곳이 다르므로, 세 출력의 STFT를 bin마다 고르는 작은 CNN을 PESQ 손실로 학습했습니다 (P2).
+   규칙은 결과를 보기 전에 정했습니다 (2026-12-07; CLAUDE.md 2차 후처리 규칙): G_unseen3_test 대응 차이 > 0, z ≥ 2.5, 4개 테스트 세트 합산 > 0, validation ≥ −0.03, val_remix ≥ −0.02, G_low ≥ −0.03, 입력 레벨 평탄.
+   학습 데이터는 챌린지 train 음성 + train 잡음 + 외부 잡음 train_pool로 만든 혼합 8,000개뿐이며, 체크포인트는 G_unseen3_dev로만 골랐습니다 (step 1000).
+   `gru_v8p2z11a` 대비 대응 차이:
+   - P2: G_unseen3_test +0.280 (z 26.2), 4개 세트 합산(1,148개) +0.300 (z 52.2), G_unseen_test +0.274, G_unseen2_test +0.307, G_multi_test +0.377, G_low +0.260, validation +0.154 (z 14.1), val_remix +0.170, 입력 레벨 네 단계에서 같은 PESQ (3.844). SNR은 `gru_v8p2z11a`와 같은 수준 (±0.13 dB).
+   - 같은 구조로 `gru_v8p2z11a` 출력만 후처리한 P1도 통과했지만 이득이 작았습니다 (G_unseen3_test +0.036, 합산 +0.030).
+   - 처음 보는 잡음 계열(CochlScene, TAU)로만 만든 G_unseen3에서 차이가 가장 크게 났고, 다른 팀의 숨은 테스트 결과로 맞춘 환산 계수로 기대 효과는 +0.21 (계열 간 0.74배) – +0.47 (계열 내 1.66배)입니다.
+   - 위험: 사전학습 모델 두 개가 추가되어 추론이 느립니다 (5절). 3 s보다 긴 입력(> 6 s)이나 무음 입력은 `gru_v8p2z11a` 출력만 씁니다.
    일반화 세트(`docs/r2_gen_suite.md`, `exp/r2-gen`)는 학습·선택에 쓰지 않은 잡음(gen_test 목록)과 학습 범위 밖 SNR로 만든 평가 전용 세트입니다. PESQ:
 
 | 모델 | validation (164) | val_remix (328) | G_unseen_test (외부 잡음, 328) | G_multi_test (외부 잡음 2종 합성, 164) | G_low (−5/−10 dB, 328) | G_unseen2_test (새 외부 잡음, 328) |
@@ -218,7 +232,8 @@ python main.py
 | `gru_v8p2z9b` + rms_norm (hidden 512, 위상 + 크기 보정 마스크, 이전 후보 (준비했으나 제출하지 않음), 예비) | 3.682 | 3.535 | 3.266 | 2.854 | 2.309 | 2.898 |
 | `gru_v8p2z10b` + rms_norm (외부 잡음 6개, 비율 0.8) | 3.677 | 3.537 | 3.307 | 2.890 | 2.328 | 2.942 |
 | `gru_v8p2z10a` + rms_norm (외부 잡음 6개, 비율 0.6, 직전 후보, 예비) | 3.692 | 3.549 | 3.307 | 2.900 | 2.345 | 2.949 |
-| **`gru_v8p2z11a` + rms_norm (+ 합성 잡음, 잡음 스펙트럼 모양 무작위화, 제출 sub-20261203)** | **3.689** | **3.546** | **3.328** | **2.918** | **2.335** | **2.963** |
+| `gru_v8p2z11a` + rms_norm (+ 합성 잡음, 잡음 스펙트럼 모양 무작위화, 제출 sub-20261203, 예비 `--z11a-only`) | 3.689 | 3.546 | 3.328 | 2.918 | 2.335 | 2.963 |
+| **P2 = `gru_v8p2z11a` + MP-SENet DNS + ZipEnhancer → 융합 후처리 (현재 후보)** | **3.844** | **3.715** | **3.603** | **3.295** | **2.595** | **3.269** |
 
 ### 외부 자료
 
@@ -240,13 +255,20 @@ python main.py
 - **공개 코드 (학습에만 사용)**: torch-pesq (audiolabs, 0.1.2, MIT 라이선스)의 `PesqLoss`를 미분 가능한 PESQ 손실로 썼고,
   torch-pesq가 쓰는 TorchAudio 함수(`Spectrogram`, `lfilter`, `Resample`)는 순수 torch로 다시 구현했습니다 (`src/nrc/tpesq.py`, `exp/r2-dpesq`).
   둘 다 추론 경로에 없으며 `requirements.txt`에도 없습니다 (`scripts/e2e_check.py`가 확인).
-- **사전학습 가중치: 사용하지 않았습니다.** 모든 가중치는 챌린지 train split으로 처음부터 학습한 `gru_v5b`에서 이어서 학습했습니다.
-- 가중치 파일은 각각 9.5 MB (hidden 384인 `gru_v8p2z7w`는 19.2 MB, hidden 512인 `gru_v8p2z8w`는 33.1 MB, `gru_v8p2z9b`, `gru_v8p2z10a`와 제출 `gru_v8p2z11a`는 35.1 MB, 모두 50 MB 미만)로 Git LFS 없이 일반 파일로 커밋했습니다.
+- **사전학습 가중치 (P2에서 사용, 고정, 추가 학습 없음)**: 코드는 순수 PyTorch로 저장소에 포함했습니다 (`src/nrc/ext/`, 모델별 `LICENSE`, `SOURCE.md`에 원본과 바꾼 곳 기록). 추론 중 다운로드는 없습니다.
+  - MP-SENet (Lu et al. 2023), https://github.com/yxlu-0102/MP-SENet commit 89932cf, MIT 라이선스, `best_ckpt/g_best_dns` (DNS Challenge 데이터로 학습) → `weights/mpsenet_dns.pt` (9.1 MB).
+  - ZipEnhancer (Wang et al. 2025), ModelScope `iic/speech_zipenhancer_ans_multiloss_16k_base`, 코드 modelscope 1.20.1, Apache-2.0 → `weights/zipenhancer.pt` (8.3 MB).
+  - 두 파일은 원본 체크포인트의 `generator` state_dict를 그대로 옮긴 것입니다 (텐서 비트 단위 동일, `scripts/convert_ext_weights.py`, `torch.load(..., weights_only=True)`).
+  - `gru_v8p2z11a`까지의 가중치는 사전학습 가중치 없이 챌린지 train split으로 처음부터 학습한 `gru_v5b`에서 이어서 학습했습니다.
+- **P2 후처리 학습 데이터**: 챌린지 train clean 음성 + 챌린지 train 잡음 + 외부 잡음 6개 코퍼스의 train_pool로 만든 3 s 혼합 8,000개 (CochlScene, TAU는 쓰지 않아 G_unseen3가 처음 보는 잡음으로 남음). validation·dev·test 음성은 학습에 쓰지 않았습니다.
+- 가중치 파일은 각각 9.5 MB (hidden 384인 `gru_v8p2z7w`는 19.2 MB, hidden 512인 `gru_v8p2z8w`는 33.1 MB, `gru_v8p2z9b`, `gru_v8p2z10a`와 `gru_v8p2z11a`는 35.1 MB; P2의 `mpsenet_dns.pt` 9.1 MB, `zipenhancer.pt` 8.3 MB, `post_p2.pt` 0.66 MB, 모두 50 MB 미만)로 Git LFS 없이 일반 파일로 커밋했습니다.
 
 ### 1. 실행 환경
 
 - Python 3.12, CPU만 사용 (GPU 불필요), 추론 중 인터넷 다운로드 없음 (가중치는 저장소에 포함).
 - 조교 환경(Python 3.12 conda, `torch 2.15.0+cpu`, `pesq 0.0.4`)과 같은 `torch==2.15.0` (CPU 빌드)로 고정했습니다.
+- 확인 (2026-12-09, P2): 새 clone + 새 pip venv (`torch 2.15.0+cpu`, `torch_pesq`/`torchaudio` 없음)에서 `python main.py`가 validation 164개를 실패·클리핑 없이 처리했고,
+  개발 환경 `torch 2.14.1+cpu` 출력과 앞 20개 파일이 **바이트 단위로 동일**, 견고성 검사 23개 사례 PASS, 조교 공지 체크리스트 8항목 PASS (`scripts/e2e_check.py`, `logs/r2_promote/e2e_p2.log`).
 - 확인 (2026-11-18, Windows 11, Python 3.12.16): 새 pip venv의 `torch 2.15.0+cpu`와 개발 환경 `torch 2.14.1+cpu`의 `main.py` 출력이 validation 164개 파일 전부 **바이트 단위로 동일**.
 
 ### 2. 패키지 및 설치
@@ -254,7 +276,9 @@ python main.py
 ```bash
 git checkout r2-prep
 python -m venv .venv
-.venv/Scripts/activate        # Windows; Linux/macOS는 `source .venv/bin/activate`
+.venv\Scripts\activate          # Windows 명령 프롬프트(cmd)
+.venv\Scripts\Activate.ps1      # Windows PowerShell
+source .venv/Scripts/activate    # Windows Git Bash (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt
 ```
 
@@ -264,7 +288,14 @@ pip install -r requirements.txt
 
 ### 3. 모델 및 가중치 경로
 
-- 모델: `gru_v8p2z11a` — `gru_v8p2z10a`, `gru_v8p2z9b`와 같은 구조(파라미터 9,202,965개 (9.20M); 설정 `mask_type: polar`, `polar_gain: true`)이며, `gru_v8p2z10a`(`gru_v8p2z9b`를 외부 잡음 코퍼스 6개로 넓힌 잡음 풀에서 이어 학습, 4절 17단계)에 잡음 쪽 증강 두 가지를 더해 같은 손실로 이어 학습한 가중치입니다 (4절 18단계). 증강은 학습에만 쓰며 추론 경로는 `gru_v8p2z10a`와 같습니다.
+- **제출 모델 P2** (`src/nrc/methods/p2_fusion.py`, 설정 `configs/submission.yaml` = `configs/post/p2_fusion.yaml`): 입력 x에 대해
+  ① z = `gru_v8p2z11a` + `rms_norm` (아래), ② m = MP-SENet DNS (`src/nrc/ext/mpsenet`, RMS 정규화 → 압축 크기·위상 STFT 400/100 → 모델 → ISTFT, 16-bit 양자화),
+  ③ q = ZipEnhancer (`src/nrc/ext/zipenhancer`, `audio_norm` → 같은 STFT → 모델 → ISTFT, 16-bit 양자화),
+  ④ 후처리 CNN (`src/nrc/models/postfilt.py`, `weights/post_p2.pt`, 171,093 파라미터): x와 세 출력을 STFT (512/128 Hann) 하고 각 출력을 크기 기준 최소제곱 이득으로 x에 맞춘 뒤,
+  log 크기 특징으로 3x3 팽창 Conv2d 9층 (48채널, PReLU, 잔차)이 bin마다 softmax 융합 가중치 3개와 이득 2·sigmoid ∈ [0, 2]를 냅니다. Y = 이득 × Σ 가중치 × 출력 → ISTFT → `gru_v8p2z11a` 출력 레벨로 맞춤, 피크 0.99 제한.
+  모든 모델은 첫 파일 전에 한 번 읽고 (`torch.load(..., weights_only=True)`), CPU 4스레드로 파일을 하나씩 처리합니다. 사전학습 모델 출력은 학습·채점 때와 같게 16-bit로 양자화합니다.
+  모두 0인 입력이나 6 s보다 긴 입력, 또는 사전학습·후처리 단계의 오류는 `gru_v8p2z11a` 출력 z를 그대로 씁니다 (화면에 한 줄 출력).
+- `gru_v8p2z11a` (P2의 ① 단계이자 예비 `--z11a-only`) — `gru_v8p2z10a`, `gru_v8p2z9b`와 같은 구조(파라미터 9,202,965개 (9.20M); 설정 `mask_type: polar`, `polar_gain: true`)이며, `gru_v8p2z10a`(`gru_v8p2z9b`를 외부 잡음 코퍼스 6개로 넓힌 잡음 풀에서 이어 학습, 4절 17단계)에 잡음 쪽 증강 두 가지를 더해 같은 손실로 이어 학습한 가중치입니다 (4절 18단계). 증강은 학습에만 쓰며 추론 경로는 `gru_v8p2z10a`와 같습니다.
 - `gru_v8p2z9b` — `gru_v8p2z8w`(hidden 512)와 같은 Conv2d 전단 + BiGRU에 출력층 두 개를 더한 극좌표 복소 마스크 모델입니다.
   기존 sigmoid 크기 마스크 m은 그대로 두고, 위상 회전 φ = π · tanh(Linear(2H → F)), 크기 보정 g = 1 + 0.5 · tanh(Linear(2H → F)) ∈ (0.5, 1.5)를 더해
   향상 STFT = m · g · e^{jφ} × 잡음 STFT로 계산합니다. 두 출력층은 가중치·편향을 0으로 시작하므로(φ = 0, g = 1) 학습 직전 출력이 `gru_v8p2z8w`와 같고, 여기서 같은 외부 데이터·손실로 이어 학습했습니다 (4절 16단계).
@@ -334,6 +365,7 @@ validation은 체크포인트 선택에만 사용, clean 음성은 학습 목표
 | 16 | `configs/dl/gru_v8p2z9b.yaml` (`exp/r2-ext`) | `gru_v8p2z8w.pt` (위상·크기 보정 출력층 0 초기화 추가) | 12단계와 같음 (cmag는 m · g · \|X\|에 적용) | 5e-5 (고정) | 300 | 146 (조기 종료) | 106 (선택 지표 3.1688; validation 3.6819) |
 | 17 | `configs/dl/gru_v8p2z10a.yaml` (`exp/r2-ext`) | `gru_v8p2z9b.pt` | 16단계와 같음 (외부 잡음 6개 코퍼스, 비율 0.6; 선택 지표에 gen_unseen2_dev 추가) | 5e-5 (고정) | 300 | 242 (조기 종료) | 202 (선택 지표 3.1233; validation 3.6920) |
 | 18 | `configs/dl/gru_v8p2z11a.yaml` (`exp/r2-aug`) | `gru_v8p2z10a.pt` | 17단계와 같음 (+ 합성 잡음 0.15, 잡음 스펙트럼 모양 무작위화 0.5) | 5e-5 (고정) | 300 | 102 (조기 종료) | **62 (선택 지표 3.1359; validation 3.6893)** |
+| P2 | `configs/post/p2.yaml` (`exp/r2-post`, `scripts/train_post.py`) | `gru_v8p2z11a`, MP-SENet DNS, ZipEnhancer 고정; 후처리 CNN은 무작위 초기화 (헤드 0, 융합 편향 (3, 0, 0)) | −torch-pesq (PESQ 손실만) | 3e-4 → 3e-5 cosine | 16,000 step (batch 8, 혼합 8,000개 16회) | 16,000 | **step 1000 (G_unseen3_dev 2.987; validation 참고)** |
 
 공통 설정: seed 0 (1–9단계; 10·11단계는 앞 단계와 다른 증강 난수를 쓰도록 각각 seed 2, 3, `numpy.random.default_rng(seed)` + `torch.manual_seed(seed)`), batch size 16 (3 s 구간), Adam, grad clip 5.0,
 크기 압축 지수 0.3, MR-STFT 해상도 256/512/1024 (hop 64/128/256), 2 epoch마다 validation 전체 PESQ로 평가,
@@ -468,15 +500,42 @@ Colab 노트북 실행 순서 (`notebooks/colab_train.ipynb`): 런타임을 T4 G
 ```bash
 python main.py                                   # input/ -> output/
 python main.py --input <noisy dir> --output <out dir>
+python main.py --z11a-only                       # 예비: gru_v8p2z11a 단독 (configs/submission_z11a.yaml)
+python main.py --timing                          # 파일당·모델별 처리 시간 출력
 ```
 
-- `input/`의 WAV 파일을 처리해 `output/` 바로 아래에 **같은 파일명**으로 저장합니다 (16 kHz 모노 입력 → 16 kHz 모노 16-bit PCM, 샘플 수 동일).
+- `input/`의 WAV 파일을 처리해 `output/` 바로 아래에 **같은 파일명**으로 저장합니다 (16 kHz 모노 16-bit PCM 입력 → 16 kHz 모노 16-bit PCM, 샘플 수 동일).
   `output/`에는 입력 WAV와 같은 이름의 파일만 생기며 로그 등 다른 파일은 쓰지 않습니다 (진행 정보는 화면에만 출력).
-- 16 kHz가 아닌 입력·다채널 입력도 처리하며 입력과 같은 샘플링 주파수, 채널 수, 샘플 수로 저장합니다. 처리에 실패한 파일은 원본을 복사합니다.
-- 처리 시간 (2026-11-25, Windows 11 노트북, AC 전원, 다른 앱 종료): validation 164개 파일 CPU **33.2 s** (개발 환경 5회 중앙값, 범위 25.5–44.9 s,
+- 16 kHz가 아닌 입력·다채널 입력도 처리하며 입력과 같은 샘플링 주파수, 채널 수, 샘플 수, WAV 서브타입으로 저장합니다. 처리에 실패한 파일은 원본을 복사합니다.
+- **P2 처리 시간** (2026-12-09, `python main.py --timing`, 새 clone + 새 pip venv `torch 2.15.0+cpu`, validation 164개, `logs/r2_promote/e2e_p2.log`):
+  모델 불러오기 10.6 s, 파일당 **27.9 s** (MP-SENet 16.9 s, ZipEnhancer 9.9 s, `gru_v8p2z11a` 0.35 s, 후처리 0.8 s), 164개 4,580 s.
+  483개 추정 27.9 s × 483 ≈ 13,500 s ≈ **3.7시간**. 측정 PC: Intel Core i5-1240P 노트북 (Windows 11, AC 전원, 최고 성능 전원 모드, `torch.set_num_threads(4)`);
+  부하 중 클럭이 약 1.36–1.43 GHz (기본 1.7 GHz의 약 80 %, 열·전력 제한)로 내려가 있었으므로 더 빠른 CPU에서는 짧아집니다.
+  이전 모델 기준이던 '483개 1.5시간 이내' 목표는 P2에서 이 측정값으로 대신합니다. 시간이 부족하면 `python main.py --z11a-only` (483개 약 2분)를 씁니다.
+  같은 세션의 개발 환경(`torch 2.14.1`) 20개: 27.2 s/파일 (MP-SENet 14.0 s, ZipEnhancer 11.5 s).
+- (이전 모델) 처리 시간 (2026-11-25, Windows 11 노트북, AC 전원, 다른 앱 종료): validation 164개 파일 CPU **33.2 s** (개발 환경 5회 중앙값, 범위 25.5–44.9 s,
   `logs/cpu_time_r2_v8p2z3e.log`, 측정 모델 `gru_v8p2z3e`), 새 pip venv (`torch 2.15.0+cpu`) 24.6 s; val_remix 328개 59.4 s. `gru_v8p2zw80`은 구조·파라미터 수가 같아 연산량이 같습니다. `gru_v8p2z7w` (hidden 384): validation 164개 30.6 s (2026-11-30, 개발 환경 3회 중앙값, 범위 28.2–31.0 s, `logs/cpu_time_r2_v8p2z7w.log`). 제출 모델 `gru_v8p2z8w` (hidden 512): validation 164개 **35.1 s** (2026-11-30, 같은 세션에서 `gru_v8p2z7w`와 번갈아 측정, 부하가 없던 2회 34.1 / 35.1 s, 같은 2회의 `gru_v8p2z7w` 28.4 / 27.7 s; 483개 약 1.8분, `logs/cpu_time_r2_v8p2z8w.log`). 제출 모델 `gru_v8p2z9b`: 같은 세션에서 `gru_v8p2z8w`와 번갈아 측정해 약 5 % 느렸습니다 (2026-12-01, 노트북 배터리 전원이라 전체가 약 3배 느린 세션: `gru_v8p2z9b` 99.0 / 103.9 s, `gru_v8p2z8w` 96.9 / 96.0 s; `logs/cpu_time_r2_v8p2z9b.log`). AC 전원 기준으로 환산하면 validation 164개 약 37 s, 483개 약 2분입니다. 제출 모델 `gru_v8p2z10a`는 `gru_v8p2z9b`와 구조·파라미터 수가 같아 연산량이 같습니다 (2026-12-02, 같은 세션에서 번갈아 측정한 2·3회 평균: `gru_v8p2z10a` 96.5 s, `gru_v8p2z9b` 100.8 s; 다른 부하로 66–117 s 범위; `logs/cpu_time_r2_v8p2z10.log`). 제출 모델 `gru_v8p2z11a`도 구조·파라미터 수·추론 경로가 같아 연산량이 같습니다 (2026-12-03, 같은 세션에서 번갈아 측정한 2·3회 평균: `gru_v8p2z11a` 151.9 s, `gru_v8p2z10a` 159.5 s; 노트북 배터리 전원이라 AC 전원보다 약 3배 느린 세션; `logs/cpu_time_r2_v8p2z11a.log`).
 
 ### 6. 선택 가중치의 validation 점수
+
+**제출 모델 P2** — `main.py` 출력 (새 clone + 새 pip venv `torch 2.15.0+cpu`, 코드 커밋 79073bd, `scripts/eval.py --pred-dir`, `logs/r2_promote/e2e_p2.log`).
+val_remix와 일반화 세트는 승격 평가(`exp/r2-post`, `docs/exp_r2_post.md`)의 값입니다. 차이는 `gru_v8p2z11a` + rms_norm 대비 대응 차이 ± SE (z).
+
+| 세트 | n | PESQ gru_v8p2z11a | PESQ P2 | ΔPESQ (z) | SNR gru_v8p2z11a (dB) | SNR P2 (dB) |
+|---|---|---|---|---|---|---|
+| validation (`main.py`) | 164 | 3.6893 | **3.8430** | +0.154 ± 0.011 (14.1) | −0.15 | **−0.02** |
+| val_remix | 328 | 3.5459 | 3.7154 | +0.170 ± 0.009 (18.6) | −0.11 | +0.00 |
+| G_unseen3_test | 328 | 2.8637 | 3.1436 | +0.280 ± 0.011 (26.2) | +0.06 | +0.10 |
+| G_low | 328 | 2.3348 | 2.5946 | +0.260 ± 0.013 (20.9) | +0.02 | +0.06 |
+
+| validation (P2, `main.py`) | 0 dB (15) | 5 dB (38) | 10 dB (55) | 15 dB (56) | easy (99) | moderate (41) | hard (24) |
+|---|---|---|---|---|---|---|---|
+| PESQ | 3.3343 | 3.6613 | 3.9071 | 4.0398 | 3.7643 | 3.9057 | 4.0608 |
+| SNR (dB) | +0.05 | +0.03 | −0.08 | −0.02 | −0.01 | +0.02 | −0.16 |
+
+승격 평가 때의 validation 3.8437 (캐시된 16-bit 모델 출력)과 `main.py` 출력 3.8430의 차이 −0.0007은 16-bit 반올림과 `torch` 버전 차이(1 LSB)에서 옵니다.
+
+**직전 후보 `gru_v8p2z11a` + rms_norm (P2의 첫 단계, 예비 `--z11a-only`)**
 
 `main.py` 출력 (16-bit WAV), PESQ-WB `pesq==0.0.4` 16 kHz, SNR = 과목 정의. 코드 커밋 6f4d76e (`scripts/e2e_check.py`, `torch 2.15.0` 새 venv 출력도 바이트 단위로 동일; `exp/r2-aug`의 `scripts/eval.py` 16-bit 결과 b11e334와 파일별로 같음).
 val_remix = validation 쌍만으로 만든 보조 검증 세트 (잡음 재조합, 328개, `scripts/make_val_remix.py`); 체크포인트·α 선택에는 쓰지 않았습니다.
@@ -533,7 +592,7 @@ val_remix = validation 쌍만으로 만든 보조 검증 세트 (잡음 재조�
 ### 7. 절대 경로 수정 위치
 
 - 추론 (`main.py`): 절대 경로를 쓰지 않습니다. 입출력 폴더는 `--input` / `--output` (기본값 `input/`, `output/`, 작업 폴더 기준)으로 바꾸고,
-  가중치 경로는 `configs/submission.yaml`의 `params.weights` (저장소 폴더 기준 상대 경로)에서 바꿉니다.
+  가중치 경로는 `configs/submission.yaml`의 `params.weights`, `post_weights`, `mpsenet_weights`, `zip_weights` (저장소 폴더 기준 상대 경로)에서 바꿉니다.
 - 학습 (`dl-main`): 데이터 폴더는 `scripts/train.py --data-root` 또는 환경 변수 `NRC_DATA_ROOT` (기본값 `data/noise_reduction_challenge`),
   체크포인트 폴더는 `--ckpt-dir` (기본값 `outputs/ckpt/<설정 이름>`).
   Colab 노트북의 절대 경로는 셀 2 (`/content/repo`), 셀 4 (`/content/drive/MyDrive/noise_reduction_challenge`, `/content/data`),

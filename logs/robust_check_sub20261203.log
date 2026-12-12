@@ -1,0 +1,29 @@
+exit 0
+main.py: processed=21 failed=2 clipped_samples=0 total=5.4s -> C:\TempFolder\claude\s\413629872040\scratchpad\robust_before\output
+
+FAILED corrupt.wav: LibsndfileError: Error opening 'C:\\TempFolder\\claude\\s\\413629872040\\scratchpad\\robust_before\\input\\corrupt.wav': Format not recognised. -> copied input through
+FAILED empty.wav: ValueError: empty file -> copied input through
+
+len_0.5s.wav | 0.5 s | PASS | peak 0.093 rms 0.0244
+len_2.9s.wav | 2.9 s | PASS | peak 0.188 rms 0.0339
+len_3s.wav | 3.0 s | PASS | peak 0.107 rms 0.0103
+len_3.1s.wav | 3.1 s | PASS | peak 0.106 rms 0.0100
+len_10s.wav | 10.0 s | PASS | peak 0.101 rms 0.0093
+silence.wav | all zeros | PASS | peak 0.000 rms 0.0000 PASSTHROUGH
+dc_offset.wav | +0.3 DC | PASS | peak 0.048 rms 0.0090
+near_full_scale.wav | peak -0.01 dBFS | PASS | peak 0.107 rms 0.0103
+clipped.wav | x4 hard clipped | PASS | peak 0.143 rms 0.0304
+minus45dbfs.wav | RMS -45 dBFS | PASS | peak 0.107 rms 0.0103
+int24.wav | PCM_24 | FAIL | subtype PCM_16!=PCM_24; peak 0.107 rms 0.0103
+float32.wav | FLOAT | FAIL | subtype PCM_16!=FLOAT; peak 0.107 rms 0.0103
+stereo.wav | 2 ch | PASS | peak 0.188 rms 0.0326
+sr8k.wav | 8 kHz 3 s | PASS | peak 0.106 rms 0.0098
+sr48k.wav | 48 kHz 3 s | PASS | peak 0.154 rms 0.0266
+UPPER.WAV | uppercase ext | PASS | peak 0.107 rms 0.0103
+sub/in_subfolder.wav | subfolder | PASS | peak 0.107 rms 0.0103
+normal.wav | reference 16k mono 3 s | PASS | peak 0.107 rms 0.0103
+uint8.wav | PCM_U8 | FAIL | subtype PCM_16!=PCM_U8; peak 0.107 rms 0.0103
+empty.wav | 0 samples | PASS | peak 0.000 rms 0.0000 PASSTHROUGH
+corrupt.wav | unreadable .wav: copy through | PASS | byte copy
+notes.txt | non-WAV: must not appear in output | PASS | absent
+(extra files) | nothing else in output/ | PASS | none

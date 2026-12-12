@@ -1,0 +1,12 @@
+# P2 inference (main.py path; nrc.methods.p2_fusion): z11a + MP-SENet DNS + ZipEnhancer -> per-bin softmax fusion +
+# PESQ-trained post-filter (exp/r2-post 093589c, docs/exp_r2_post.md; model code vendored under src/nrc/ext/).
+method: p2_fusion
+params:
+  weights: weights/gru_v8p2z11a.pt          # z11a (resolved against the repo root, not the cwd)
+  level_mode: rms_norm
+  target_rms: 0.079130
+  post_weights: weights/post_p2.pt          # fusion post-filter, exp/r2-post best.pt (step 1000), 171,093 params
+  mpsenet_weights: weights/mpsenet_dns.pt   # MP-SENet g_best_dns (MIT), plain state_dict
+  zip_weights: weights/zipenhancer.pt       # ZipEnhancer 16k base (Apache-2.0), plain state_dict
+  quantize_ext: true                        # 16-bit pretrained outputs, as cached for training / scoring
+  max_seconds: 6.0                          # longer inputs (or an all-zero input): z11a output alone

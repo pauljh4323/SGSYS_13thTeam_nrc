@@ -1,0 +1,31 @@
+# Fresh clone of submission repo main (2026-12-06): git clone https://github.com/pauljh4323/sig_NalS_ANd_sYS_tem-team13-NoiseRC
+HEAD 8c5841c4e64852210717327ddd9608b23f57045f = tag sub-20261203
+# README steps in cmd: python -m venv .venv (base Python 3.12.16) ; .venv\Scripts\activate ; pip install -r requirements.txt ; pip freeze
+Using cached mpmath-1.3.0-py3-none-any.whl (536 kB)
+Using cached pycparser-3.12-py3-none-any.whl (62 kB)
+Installing collected packages: mpmath, typing-extensions, sympy, setuptools, pyyaml, pycparser, numpy, networkx, MarkupSafe, fsspec, filelock, scipy, jinja2, cffi, torch, soundfile
+Successfully installed MarkupSafe-3.0.4 cffi-2.1.1 filelock-4.3.3 fsspec-2026.9.0 jinja2-3.1.6 mpmath-1.3.0 networkx-3.7 numpy-2.5.4 pycparser-3.12 pyyaml-6.0.3 scipy-1.18.1 setuptools-84.2.1 soundfile-0.14.0 sympy-1.14.0 torch-2.15.0+cpu typing-extensions-4.16.0
+[notice] A new release of pip is available: 25.0.1 -> 26.3
+[notice] To update, run: python.exe -m pip install --upgrade pip
+cffi==2.1.1
+filelock==4.3.3
+fsspec==2026.9.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+mpmath==1.3.0
+networkx==3.7
+numpy==2.5.4
+pycparser==3.12
+PyYAML==6.0.3
+scipy==1.18.1
+setuptools==84.2.1
+soundfile==0.14.0
+sympy==1.14.0
+torch==2.15.0+cpu
+typing_extensions==4.16.0
+# python main.py (164 validation noisy files copied into input/)
+main.py: processed=164 failed=0 clipped_samples=0 total=27.8s -> <clone>/output
+# scoring (nrc env, nrc.metrics pesq_wb / snr_db; clean for evaluation only)
+names equal: True 164
+PESQ 3.6893  SNR -0.15 dB  fmt_ok 164/164  finite 164  max_peak 0.4987  n_peak>=0.9999 0
+# fix/r2-robust main.py on the same input: 164/164 output files byte-identical to the fresh-clone outputs

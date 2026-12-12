@@ -1,7 +1,7 @@
 # CLAUDE.md — Speech Noise Reduction Challenge 1 (traditional DSP)
 ## Objective
 Maximize PESQ-WB (pesq==0.0.4, 16 kHz) on the hidden test; auxiliary metric SNR. Round 2 ends 2026-12-13 KST.
-Current round-2 candidate (r2-prep): gru_v8p2z11a (z10a + synthetic noise + noise shape randomisation) + rms_norm / val PESQ 3.6893, SNR -0.15 dB / tag r2-ready (submission repo 074f2a1; last submitted sub-20261129 = gru_v8p2zw80; z9b sub-20261201 prepared, not submitted, tag deleted) (round 1: dsp_k 1.9884 / 12.84 dB, dsp-v7, sub-20261116).
+Current round-2 candidate (r2-prep): P2 = gru_v8p2z11a + MP-SENet DNS + ZipEnhancer -> PESQ fusion post-filter (fallback main.py --z11a-only) / val PESQ 3.8430, SNR -0.02 dB / tag r2-ready 5ba0ca1 (submission repo 2ae29b4 = sub-20261209; previous sub-20261203 = gru_v8p2z11a; CPU ~28 s/file) (round 1: dsp_k 1.9884 / 12.84 dB, dsp-v7, sub-20261116).
 ## Rounds
 - Round 1 (classical DSP only, no ML/DL) ends 2026-11-17 23:59 KST; round 2 (DL) starts 2026-11-18 KST.
 - main stays classical until tag round1-final; DL work stays on dl-main until then. Round-2 plan: docs/round2_plan.md.
@@ -17,6 +17,7 @@ Current round-2 candidate (r2-prep): gru_v8p2z11a (z10a + synthetic noise + nois
 - Hidden-test noise is all unseen (no overlap with train/validation), so G_unseen_test is the main predictor of the hidden score (calibration in docs/leaderboard.md).
 - Submission repo = github.com/pauljh4323/sig_NalS_ANd_sYS_tem-team13-NoiseRC, built only via scripts/export_submission.py from a tag on r2-prep (mapping in docs/submissions.md); never edit it by hand.
 - Standings live only in docs/leaderboard.md (newest snapshot first); never copy leaderboard numbers elsewhere.
+- Exception: the submission README version line may quote the confirmed hidden score of the exported model.
 ## Hard rules
 - No ML/DL in the submitted algorithm. Grid-searched parameters and rule-based input-adaptive parameters are allowed.
 - Clean audio for evaluation only. Output keeps sample rate, channel count, sample count, filename. No absolute paths.
