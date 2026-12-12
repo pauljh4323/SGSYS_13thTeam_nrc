@@ -1,0 +1,16 @@
+# exp/r2-p3 P3a: P2 architecture unchanged (fusion of z11a, MP-SENet DNS, ZipEnhancer + per-bin gain), trained on the
+# 40000-mixture cache (P2's 8000 + 32000 new, chunks 0..159). Rule: docs/experiments/r2_p3.md.
+model:
+  cands: [z11a, mpdns, zip]
+  ch: 48
+  fuse_bias: 3.0
+train:
+  seed: 2                # as P2
+  batch_size: 8
+  steps: 16000           # cap; early stop decides (P2 peaked at its first eval)
+  lr: 3.0e-4
+  lr_min: 3.0e-5
+  grad_clip: 5.0
+  eval_every: 500        # G_unseen3_dev (selection) + validation (reference)
+  early_stop: 4          # stop after 4 evals without a new best G_unseen3_dev
+  lambda_mrstft: 0.0     # PESQ-only

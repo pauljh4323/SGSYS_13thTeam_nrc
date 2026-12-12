@@ -1,0 +1,33 @@
+﻿conda : 2026-12-10 12:09:38,722 - modelscope - INFO - initiate model from data_ext\models\zipenhancer\iic\speech_zipenh
+ancer_ans_multiloss_16k_base
+At line:1 char:597
++ ... g" -Tail 4; conda run -n ext_zip python scripts/r2_post_data.py --sta ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026-12-10 12:0...tiloss_16k_base:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-12-10 12:09:38,733 - modelscope - INFO - initiate model from location data_ext\models\zipenhancer\iic\speech_zipen
+hancer_ans_multiloss_16k_base.
+2026-12-10 12:09:38,736 - modelscope - INFO - initialize model from data_ext\models\zipenhancer\iic\speech_zipenhancer_
+ans_multiloss_16k_base
+D:\miniconda3\envs\ext_zip\lib\site-packages\modelscope\models\audio\ans\zipenhancer.py:47: FutureWarning: You are usin
+g `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. 
+It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://gith
+ub.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value
+ for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbi
+trary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user v
+ia `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where yo
+u don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimenta
+l feature.
+  checkpoint = torch.load(
+2026-12-10 12:09:39,252 - modelscope - WARNING - No preprocessor field found in cfg.
+2026-12-10 12:09:39,252 - modelscope - WARNING - No val key and type key found in preprocessor domain of configuration.
+json file.
+2026-12-10 12:09:39,252 - modelscope - WARNING - Cannot find available config to build preprocessor at mode inference, 
+current config: {'model_dir': 'data_ext\\models\\zipenhancer\\iic\\speech_zipenhancer_ans_multiloss_16k_base'}. trying 
+to build by task and model information.
+2026-12-10 12:09:39,252 - modelscope - WARNING - No preprocessor key ('speech_zipenhancer_ans_multiloss_16k_base', 'aco
+ustic-noise-suppression') found in PREPROCESSOR_MAP, skip building preprocessor.
+2026-12-10 12:09:39,262 - modelscope - INFO - cuda is not available, using cpu instead.
+chunk 32: zip in 15 s -> C:\TempFolder\claude\s\222956924346\scratchpad\p3smoke\chunk_032_zip.npz
+stage zip: chunks 32..32 present in C:/TempFolder/claude/s/222956924346/scratchpad/p3smoke

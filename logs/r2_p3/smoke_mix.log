@@ -1,0 +1,3 @@
+﻿ext pool D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\data_ext\pkg\nrc_ext_z10: LibriSpeech 7415 utts / 223 speakers / 22.6 h; noise demand 12 files 1.00 h, esc50 1355 files 1.56 h, musan 620 files 3.53 h, wham 4842 files 14.01 h, us8k 4844 files 4.80 h, fsd50k 4546 files 11.32 h
+chunk 32: 2 mixtures in 28 s -> C:\TempFolder\claude\s\222956924346\scratchpad\p3smoke\chunk_032_mix.npz
+stage mix: chunks 32..32 present in C:/TempFolder/claude/s/222956924346/scratchpad/p3smoke
