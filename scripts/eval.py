@@ -120,6 +120,9 @@ def main(argv=None) -> int:
     parser.add_argument("--input-gain-db", type=float, default=None,
                         help="level probe: scale noisy by this gain (dB) before enhancement; "
                              "clean unchanged; logs only, not appended to results/experiments.csv")
+    parser.add_argument("--first", type=int, default=None,
+                        help="score only the first N files of the split in manifest order (reduced level probe, "
+                             "exp/r2-k4loco 2026-12-13); applied after --subset")
     parser.add_argument("--resume", action="store_true",
                         help="--jobs 1 only: reuse rows already in the per-file partial CSV "
                              "(eval_<split>..._partial.csv, written one row per file as it finishes)")
@@ -129,6 +132,8 @@ def main(argv=None) -> int:
     cfg = load_config(args.config)
     root = resolve_data_root(args.data_root)
     manifest = stratified_subset(load_manifest(root, args.split), args.subset)
+    if args.first is not None:
+        manifest = manifest.head(args.first)
     data_root, root = root, split_root(root, args.split)  # val_remix: data/val_remix
     get_method(cfg["method"], **cfg["params"])  # fail fast on bad config
     import pesq  # noqa: F401  # fail fast if PESQ is missing; never silently omit it
