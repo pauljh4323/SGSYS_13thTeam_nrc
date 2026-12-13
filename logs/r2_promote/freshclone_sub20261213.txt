@@ -1,0 +1,9 @@
+Step 6 (2026-12-13): fresh clone of github.com/pauljh4323/sig_NalS_ANd_sYS_tem-team13-NoiseRC at tag sub-20261213 (HEAD a87ef9e), conda env nrc (torch 2.14.1+cpu)
+python main.py --input ../input --output ../output  (3 validation noisy files)
+main.py: processed=3 failed=0 clipped_samples=0 total=24.9s
+compare with outputs/promote_p2ens/output (step-3 main.py validation run, 4be9e6a):
+speaker007_utt01_seg0001_noisy.wav 96044 IDENTICAL
+speaker016_utt01_seg0015_noisy.wav 96044 IDENTICAL
+speaker040_utt02_seg0015_noisy.wav 96044 IDENTICAL
+Also: e2e (d) fresh-venv torch 2.15.0+cpu outputs (outputs/e2e/clone/output) vs step-3 outputs: names equal 164/164, byte-differ 0.
+Submission tree a87ef9e == e2e-tested scratch export f86bafd (git blob ids of all 37 files equal).

@@ -1,17 +1,17 @@
 # Submission repo MANIFEST (scripts/export_submission.py; not exported)
 source_tag: r2-ready
-source_commit: 5ba0ca1011408fc164e05aaa684816c7cf60340a
+source_commit: 93fac5dee7fe4619e727ff0d31c2a0ea9d7dcac4
 source_branch: r2-prep
-exporter_commit: 5ba0ca1011408fc164e05aaa684816c7cf60340a
-exported_utc: 2026-12-09T11:40:55Z
-files: 33  total_bytes: 55188505
+exporter_commit: 93fac5dee7fe4619e727ff0d31c2a0ea9d7dcac4
+exported_utc: 2026-12-13T04:10:19Z
+files: 37  total_bytes: 57962101
 # sha256  bytes  path
 2a99d4e17243d1fd623430eef5485a046e6c7bd8521789a2756def3027562b1a         28  .gitignore
-a20cc2891eead90ea120d2dbc22354c6188189708de76f15e5fe22fc98a5d3a0       5971  README.md
-2a93223caee14b1e883f35c4f1cb57011abe110415ece1df7ab4d759aa81cc0d       1011  configs/submission.yaml
+dda517d5ecd26a1d9713dfb78e97601421c7e6727208358d32964bea44be237f       6846  README.md
+a81e41b0000c397313a0f8ef9e5e5f0e8f2f57983beb14c1febcf5debe99cb66        937  configs/submission.yaml
 a72dae5c14496a97345c0431736e4fc92799fc9057b45886028a6c99940dbd79       1941  configs/submission_z11a.yaml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855          0  input/.gitkeep
-87af476db0a4b3f9acbf5fcb400c0a65d0bd6710979d6a337ad0729fce4ab6a4       7359  main.py
+2647ab0436bc1cecb9a3fb94aa082076a6c8e928fb765b2b1b415d6fa4143cc7       7478  main.py
 fcca13c4e48dbefaf8cb43633a871df41423453b6f255281feae366162b80411        601  requirements.txt
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855          0  src/nrc/__init__.py
 c1da26e7c5988703b997162460b16e482674484acc9797d5d02ae2a80396c5f2        920  src/nrc/ext/__init__.py
@@ -28,14 +28,18 @@ da1b4d0971cacd56c354881da2bfe814cbe80c2b2170e47bb9db4dbc95ab5f27      39589  src
 35fbe47dfbc400375250b2a7b45266d6505f5e25e45225b17407f5557db4d2c8       4862  src/nrc/ext/zipenhancer/zipenhancer.py
 07c2479a65543803d78beef60cb7ccaa902ee67868b2b4095ca6970b61d04daa      19475  src/nrc/ext/zipenhancer/zipenhancer_layer.py
 a2bf845158d629638612c165c88e2069e5fbbd943ba90facfd127944a38379c5      42980  src/nrc/ext/zipenhancer/zipformer.py
-b42344323a2646eefcdd57e8506a99ef0595e3648eb017887e35dc1a98fe81fb       5608  src/nrc/io.py
-9c0dd1a3cdbd93b3515d67f7e5792432d74f1ca9a010ffee10b7f5d5a5c6503c       1121  src/nrc/methods/__init__.py
+a459b9dd3ba7f59043ac48f535ac17f1daec34b6f7a9e33913fef75d0eec73a9       6139  src/nrc/io.py
+a65c1697439860cf81a8ca76c5d0d1262f9bb1fc216c795e32011fc7660e09bf       1247  src/nrc/methods/__init__.py
 6a1da68a74546927092cb80c23dfdf5869dc51dd1aa9e5fb5fa2d3d4753c6753       7495  src/nrc/methods/gru_mask.py
-e40b471dcac0b0e434f2e660e2cdcf7877ec778139cb9605b582ed3d45c6a7d5       4037  src/nrc/methods/p2_fusion.py
+f5bafd91ab0b6d420ea9c40333b9feedd810d7ab3c332af44de4f74dda56adb7       4596  src/nrc/methods/p2_fusion.py
 00b4fc9a2fd8937ed145e451f82e5b902622e89628748fe9faaf5783c96c659c         82  src/nrc/models/__init__.py
 521a43fc8906216843d56cca43c3e3fdccdde226854cc216972a35fa147bc935      13738  src/nrc/models/gru_mask.py
-e93c84c92b14e8bed5946348a743bde5211635adbe5b77f25238d586abf3e946       5868  src/nrc/models/postfilt.py
+f168ba4ad4bdec9cb3478cdd6600b7d594031e2a975ba2960c20189b714b3d4a       9340  src/nrc/models/postfilt.py
 23de5ec475a223b812ad1fb787d2d42991b3085588216d3259bed8ab15f3333d   36825713  weights/gru_v8p2z11a.pt
 760f80d394e61bb71d6dbab70c43ab168a9f5dd68bd6396aca9f2ac8b15ea180    9134725  weights/mpsenet_dns.pt
 fa3e99feb6c7cf4694e7aca5b6421eb94ac4f561489682a4d18088b53a9e4228     691997  weights/post_p2.pt
+3ca8a910f65753232d9059fb7f4652f0eebafd3a9008393a4b6ac2ef8addbf48     691997  weights/post_p2_s1.pt
+4d03c9001f5030533350572d1e5e85be2f5a1b98890caa3a5293ef77b01c07fc     691997  weights/post_p2_s3.pt
+427f34028ebae81519e706c9e8abba4103f0cd4b224ee64249ec9fc43c534dc7     691997  weights/post_p2_s4.pt
+3604d45d46074a0dd8d4611ff3a8eb0b2d101375de6b996cde4b1576f4cf1bcb     691997  weights/post_p2_s5.pt
 f28f1c0513e5b54da9590a24b2d0caffbb8c665022ef5c8973d50278a5f18a09    8332385  weights/zipenhancer.pt
