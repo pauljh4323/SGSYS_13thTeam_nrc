@@ -100,7 +100,7 @@ P2-ens = these outputs within 1 LSB), eval.py PESQ-WB pesq 0.0.4, z = mean / (sd
   stays the final submission. Even at -30 dB, K4-ch96 is above P2-ens on these 40 files (4.116 vs 4.000); the failure
   is the committed flatness criterion, not a loss against P2-ens.
 
-## Exception to the level-probe rule (team decision 2026-12-13, 20:xx KST) — K4-ch96 promoted
+## Exception to the level-probe rule (team decision 2026-12-13, 20:xx KST): promotion attempted, not completed (see e2e below)
 - Rule (unchanged, committed a7b29bf): level probe flat = range of mean validation PESQ over input levels <= 0.02.
 - Observed (reduced probe, first 40 validation files): range 0.0237 (-30 dB 4.1162 / -20 dB 4.1344 / -10 dB 4.1399 /
   0 dB 4.1398 / normal 4.1398).
@@ -109,3 +109,19 @@ P2-ens = these outputs within 1 LSB), eval.py PESQ-WB pesq 0.0.4, z = mean / (sd
 - The rule above is not edited; this is a documented one-off exception, decided by the team after the result.
 - Promotion: branch promote/r2-k4ch96 (scratchpad promote_k4.py changes: list-valued tfloco_weights = the two shards,
   exporter ships src/nrc/ext/tflocoformer + K4 canonical config / header, e2e_check also checks list-valued weights).
+
+## Full e2e of the K4-ch96 export: FAILED; no promotion (2026-12-13, finished after the 23:00 hard stop)
+- Run by the user in a separate PowerShell window, 20:2x-22:10 KST (log logs/r2_k4loco/e2e_k4ch96.log), on the scratch
+  export of promote/r2-k4ch96 6b278b0 (export commit e6f6443).
+- Result: **E2E FAILED, 2 failing checks**: (a)==(b) bit-identical (local vs fresh clone, 20/20 files differ) and
+  (a)==(c) bit-identical (local vs run from cwd=outputs/, 20/20 differ). Checklist 1 FAIL (3/4), items 2-8 PASS.
+- Size of the mismatch: max |diff| 1 LSB, 363 of 960,000 samples. (a) and the fresh-venv run (d) are both
+  `--timing` runs and are bit-identical; (b) and (c) are not `--timing` runs. Likely cause, not verified: the
+  `--timing` path gives slightly different float results in the K4 pipeline (with P2-ens these runs were bit-identical).
+- Fresh-venv 164-file run (Python 3.12.16, torch 2.15.0+cpu): validation PESQ-WB 3.9859, SNR -3.56 dB, 0 failed,
+  0 clipped, 25.3 s/file (TF-Locoformer 15.0, MP-SENet 4.5, Zip 4.6, z11a 0.14, post 1.15). Robustness 23/23,
+  PESQ finite on 164/164.
+- The e2e failed and the session only resumed at 23:33 KST, after the hard stop, so step 4 was not done.
+  **No tag changed in either repo**: r2-ready stays 93fac5d, sub-20261213 stays a87ef9e, r2-p2ens was not created,
+  and nothing was exported to the submission repo. P2-ens remains the final submission. promote/r2-k4ch96 is kept
+  unmerged as a record. Its README and submission template describe K4-ch96 and were never shipped.
