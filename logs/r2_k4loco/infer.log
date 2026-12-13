@@ -38,3 +38,5 @@
 18:29 r2k4 validation_gain-20dB: 20 files this run, 104 left of 164; wall s/file z11a 0.516, tfloco 21.964, ch96 1.611, ch64 0.723 (4 threads)
 18:37 r2k4 validation_gain-20dB: 20 files this run, 84 left of 164; wall s/file z11a 0.507, tfloco 22.089, ch96 1.506, ch64 0.695 (4 threads)
 18:46 r2k4 validation_gain-20dB: 20 files this run, 64 left of 164; wall s/file z11a 0.519, tfloco 21.816, ch96 1.478, ch64 0.685 (4 threads)
+r2k4 validation_gain-10dB: 20 files this run, 144 left of 164; wall s/file z11a 0.360, tfloco 20.153, ch96 1.495 (4 threads)
+r2k4 validation_gain-10dB: 20 files this run, 124 left of 164; wall s/file z11a 0.316, tfloco 19.096, ch96 1.589 (4 threads)

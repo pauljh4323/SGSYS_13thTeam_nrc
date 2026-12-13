@@ -1,0 +1,19 @@
+r2k4_ch96 (noisy) | validation n=40 | pred-dir outputs/r2k4_ch96/validation_gain-20dB | PROBE input-gain -20 dB | jobs=1 | 13.1s | PESQ failed=0 | clipped samples=0
+
+[overall]
+group  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+  all 40       0     4.1344    0.2738      2.7871 -16.4509 0.9547 -3.6795       -4.5837
+
+[by target_snr_db]
+ target_snr_db  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+        0.0000  4       0     3.7446    0.4997      2.6584 -18.2120 0.9349 -3.8548       -4.7117
+        5.0000  9       0     4.0564    0.2803      2.8318 -15.9284 0.9545 -4.1790       -5.0815
+       10.0000 13       0     4.1324    0.1309      2.8579 -14.9164 0.9485 -3.5806       -4.4899
+       15.0000 14       0     4.2979    0.1528      2.7293 -17.7085 0.9662 -3.4000       -4.3140
+
+[by noise_difficulty]
+noise_difficulty  n  failed  pesq_mean  pesq_std  delta_pesq   si_sdr   stoi  snr_db  delta_snr_db
+            easy 24       0     4.0782    0.3235      2.8064 -16.3430 0.9515 -3.6911       -4.5901
+            hard  6       0     4.3024    0.1523      2.7849 -16.7963 0.9675 -3.8838       -4.7961
+        moderate 10       0     4.1686    0.1266      2.7421 -16.5026 0.9548 -3.5290       -4.4408
+(probe run: not appended to results/experiments.csv)

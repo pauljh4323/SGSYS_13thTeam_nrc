@@ -1,0 +1,9 @@
+ level   ch96  clipped  P2-ens (ref)
+-30 dB 4.1162        0        4.0004
+-20 dB 4.1344        0        4.0004
+-10 dB 4.1399        0        4.0004
+  0 dB 4.1398        0        4.0004
+normal 4.1398        0        4.0004
+
+first 40 validation files; ch96 range 0.0237 (P2-ens 0.0000)
+PROBE FAIL

@@ -77,3 +77,25 @@ P2-ens = these outputs within 1 LSB), eval.py PESQ-WB pesq 0.0.4, z = mean / (sd
 - Not run: G_multi_test, val_remix (report only).
 - The level sensitivity seen at -30 dB comes from TF-Locoformer (no input normalisation) and/or the post-filter; it is
   the open question for any later use.
+
+## Evening run (2026-12-13, team decision to override cutoff A for K4-ch96 only) — probe FAIL, P2-ens stays final
+- Team rule for the reduced probe (set before this run): ch96 only, first 40 validation files (rows of
+  validation/samples.csv = the order the probe caches were computed in), input -20 / -10 / 0 dB plus the existing
+  -30 dB and normal-level outputs; pass if the range of mean PESQ across all levels on those 40 files is <= 0.02,
+  else report and stop. Hard stop 23:00 KST for any tag change.
+- -10 dB: 40 new TF-Locoformer runs (19.1-20.2 s/file); -20 dB from the afternoon cache; scored with eval.py --first 40
+  (`--first` = first N rows of samples.csv, added for this; logs/r2_k4loco/eval_ch96_probe40_gain*dB.log).
+
+| input level (first 40 files) | K4-ch96 | clipped | P2-ens (ref) |
+|---|---|---|---|
+| -30 dB | 4.1162 | 0 | 4.0004 |
+| -20 dB | 4.1344 | 0 | 4.0004 |
+| -10 dB | 4.1399 | 0 | 4.0004 |
+| 0 dB | 4.1398 | 0 | 4.0004 |
+| normal | 4.1398 | 0 | 4.0004 |
+
+- Range 0.0237 > 0.02 -> **PROBE FAIL** (logs/r2_k4loco/probe40.txt). The -20 dB to normal range is 0.0055; the drop is
+  at -30 dB input (very quiet recordings), where K4-ch96 loses 0.024 while P2-ens is flat. Threshold not changed.
+- Stop at 19:18 KST: no promotion, no e2e, no export, no tag change. P2-ens (submission repo a87ef9e, tag sub-20261213)
+  stays the final submission. Even at -30 dB, K4-ch96 is above P2-ens on these 40 files (4.116 vs 4.000); the failure
+  is the committed flatness criterion, not a loss against P2-ens.
