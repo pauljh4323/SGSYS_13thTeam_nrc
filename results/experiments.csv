@@ -136,3 +136,4 @@ date,git_hash,config,method,pesq_mean,pesq_0db,pesq_5db,pesq_10db,pesq_15db,si_s
 2026-12-13,560ed5e,r2g3_p3a,noisy,3.0236,2.8426,3.3162,3.7369,nan,-15.533,split=gen_unseen3_dev n=328 failed=0 snr=0.080 stoi=0.8445 clipped=0 src=pred pesq@-5dB=2.1989 | exp/r2-gate3 p3a (rule bbb34d6/fb938ce)
 2026-12-13,560ed5e,r2g3_p3b,noisy,3.0222,2.8607,3.3067,3.7298,nan,-15.385,split=gen_unseen3_dev n=328 failed=0 snr=0.096 stoi=0.8426 clipped=0 src=pred pesq@-5dB=2.1916 | exp/r2-gate3 p3b (rule bbb34d6/fb938ce)
 2026-12-13,f4cb471-dirty,submission,p2_ens,3.8575,3.3603,3.6810,3.9195,4.0495,-14.680,split=validation n=164 failed=0 snr=-0.016 stoi=0.9283 clipped=0 src=pred | promote/r2-p2ens main.py validation (P2-ens)
+2026-12-13,4be9e6a-dirty,submission,p2_ens,3.8575,3.3603,3.6810,3.9195,4.0495,-14.680,split=validation n=164 failed=0 snr=-0.016 stoi=0.9283 clipped=0 src=pred | e2e (d) fresh clone + venv torch 2.15.0+cpu main.py outputs (164)

@@ -276,7 +276,8 @@ python main.py
 
 - Python 3.12, CPU만 사용 (GPU 불필요), 추론 중 인터넷 다운로드 없음 (가중치는 저장소에 포함).
 - 조교 환경(Python 3.12 conda, `torch 2.15.0+cpu`, `pesq 0.0.4`)과 같은 `torch==2.15.0` (CPU 빌드)로 고정했습니다.
-- 확인 (2026-12-13, P2-ens): {{E2E_P2ENS}}
+- 확인 (2026-12-13, P2-ens): 새 clone (코드 커밋 4be9e6a 내보내기) + 새 pip venv (Python 3.12.16, `torch 2.15.0+cpu`, `torch_pesq`/`torchaudio` 없음)에서 `python main.py`가 validation 164개를 실패·클리핑 없이 처리 (PESQ 3.8575, SNR −0.016 dB),
+  출력 164개 전부 개발 환경 `torch 2.14.1+cpu` 출력과 **바이트 단위로 동일**, 견고성 검사 23개 사례 PASS, 조교 공지 체크리스트 8항목 PASS (`scripts/e2e_check.py`, `logs/r2_promote/e2e_p2ens.log`).
 - 확인 (2026-12-09, P2): 새 clone + 새 pip venv (`torch 2.15.0+cpu`, `torch_pesq`/`torchaudio` 없음)에서 `python main.py`가 validation 164개를 실패·클리핑 없이 처리했고,
   개발 환경 `torch 2.14.1+cpu` 출력과 앞 20개 파일이 **바이트 단위로 동일**, 견고성 검사 23개 사례 PASS, 조교 공지 체크리스트 8항목 PASS (`scripts/e2e_check.py`, `logs/r2_promote/e2e_p2.log`).
 - 확인 (2026-11-18, Windows 11, Python 3.12.16): 새 pip venv의 `torch 2.15.0+cpu`와 개발 환경 `torch 2.14.1+cpu`의 `main.py` 출력이 validation 164개 파일 전부 **바이트 단위로 동일**.
@@ -524,7 +525,9 @@ python main.py --timing                          # 파일당·모델별 처리 �
 - **P2-ens 처리 시간** (2026-12-13, `python main.py --timing`, 개발 환경 `torch 2.14.1+cpu`, validation 164개, `logs/r2_promote/main_val_p2ens.log`):
   모델 불러오기 4.1 s, 파일당 **10.3 s** (MP-SENet 4.5 s, ZipEnhancer 4.1 s, `gru_v8p2z11a` 0.25 s, 후처리 5개 1.5 s), 164개 1,697 s. 483개 추정 10.3 s × 483 ≈ 5,000 s ≈ **1.4시간**.
   같은 날 같은 20개 파일 교대 측정 (`logs/r2_gate3/time_main.txt`, `time_post.txt`): P2 9.8 s → P2-ens 12.5 s/파일, 후처리 단계만 0.33 → 1.60 s (+1.3 s).
-  같은 PC가 느렸던 2026-12-09 측정(P2 27.9 s/파일)에 후처리 추가분을 더하면 P2-ens는 파일당 약 29–31 s, 483개 약 **4시간**입니다. {{E2E_TIME}}
+  같은 PC가 느렸던 2026-12-09 측정(P2 27.9 s/파일)에 후처리 추가분을 더하면 P2-ens는 파일당 약 29–31 s, 483개 약 **4시간**입니다.
+  새 clone + 새 pip venv `torch 2.15.0+cpu` (e2e, 2026-12-13, `logs/r2_promote/e2e_p2ens.log`): 모델 불러오기 3.2 s, 파일당 **9.4 s** (MP-SENet 3.9 s, ZipEnhancer 4.0 s, `gru_v8p2z11a` 0.11 s, 후처리 5개 1.46 s),
+  164개 1,548 s; 483개 추정 9.4 s × 483 ≈ 4,560 s ≈ **1.3시간**.
   시간이 부족하면 `python main.py --z11a-only` (483개 약 2분)를 씁니다.
 - **P2 처리 시간** (2026-12-09, `python main.py --timing`, 새 clone + 새 pip venv `torch 2.15.0+cpu`, validation 164개, `logs/r2_promote/e2e_p2.log`):
   모델 불러오기 10.6 s, 파일당 **27.9 s** (MP-SENet 16.9 s, ZipEnhancer 9.9 s, `gru_v8p2z11a` 0.35 s, 후처리 0.8 s), 164개 4,580 s.
