@@ -193,3 +193,17 @@ from, no test set scored, never part of main.py or any submission. The screen st
 - **Redistribution:** MIT and Apache-2.0 both allow redistribution with the licence text and notices, which ship with the code in
   src/nrc/ext/ (and in the submission export). No download at inference; modelscope / datasets / pyarrow / librosa / einops are not
   inference dependencies.
+
+## promote/r2-p2ens (2026-12-13): P2-ens in the submission path (team decision; rule fb938ce, gate exp/r2-gate3 9bcb494)
+- **No new external data, code or pretrained weights.** P2-ens = the same frozen front end as P2 (gru_v8p2z11a, MP-SENet g_best_dns,
+  ZipEnhancer; sources, licences and hashes in the promote/r2-post-p2 section above) + 5 post-filters of our own code and training whose
+  output complex STFTs are averaged (equal weights, src/nrc/models/postfilt.py enhance_ens).
+- **Post-filter weights** (171,093 params / 691,997 B each; torch.load weights_only=True):
+  `weights/post_p2.pt` (P2, seed 2, step 1000; SHA-256 fa3e99feb6c7cf46…), `weights/post_p2_s1.pt` (seed 1, step 4000; 3ca8a910f6575323…),
+  `weights/post_p2_s3.pt` (seed 3, step 3000; 4d03c9001f503053…), `weights/post_p2_s4.pt` (seed 4, step 1000; 427f34028ebae815…),
+  `weights/post_p2_s5.pt` (seed 5, step 1000; 3604d45d46074a0d…). Members trained on Colab (notebooks/colab_p3.ipynb stage p2ens,
+  configs/post/p2ens.yaml) on P2's 8000-mixture cache (chunks 000-031 only).
+- **Use per split:** training data as P2 (challenge train speech + challenge train noise + the nrc_ext_z10 train_pool; no validation /
+  dev / test audio); each member's checkpoint selected on gen_unseen3_dev only; validation reported, never used for selection;
+  gen_test sets, validation, val_remix, gen_low and the level probe used once for the gate (docs/experiments/r2_p3.md).
+- **Submission size:** 8 weight files, 57.7 MB in total, each < 50 MB (largest gru_v8p2z11a.pt 36.8 MB); plain git, no LFS.
