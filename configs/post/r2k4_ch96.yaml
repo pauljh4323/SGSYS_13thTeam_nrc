@@ -1,0 +1,4 @@
+# exp/r2-k4loco ch96 (scripts/gen/r2_k4_infer.py; rule docs/experiments/r2_k4loco.md).
+# Scored only with eval.py --pred-dir outputs/r2k4_ch96/<split>; placeholder method.
+method: noisy
+params: {}

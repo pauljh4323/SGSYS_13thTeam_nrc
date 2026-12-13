@@ -1,0 +1,24 @@
+                              file   ours  teammate  peak_code    diff
+speaker007_utt01_seg0001_noisy.wav 4.3820    4.3820      29491  0.0000
+speaker007_utt01_seg0002_noisy.wav 4.1312    4.1312      29491  0.0000
+speaker007_utt01_seg0003_noisy.wav 4.4636    4.4637      29491 -0.0001
+speaker007_utt01_seg0004_noisy.wav 4.1552    4.1552      29491 -0.0000
+speaker007_utt01_seg0005_noisy.wav 4.4174    4.4174      29491  0.0000
+speaker007_utt01_seg0006_noisy.wav 3.0145    3.0145      29491 -0.0000
+speaker007_utt01_seg0007_noisy.wav 4.3179    4.3179      29491  0.0000
+speaker007_utt01_seg0008_noisy.wav 2.9715    2.9715      29491 -0.0000
+speaker007_utt01_seg0009_noisy.wav 3.6732    3.6732      29491  0.0000
+speaker007_utt01_seg0010_noisy.wav 3.5889    3.5889      29491 -0.0000
+speaker007_utt01_seg0011_noisy.wav 4.0250    4.0250      29491 -0.0000
+speaker007_utt01_seg0012_noisy.wav 4.0371    4.0371      29491 -0.0000
+speaker007_utt01_seg0013_noisy.wav 3.4632    3.4624      29491  0.0008
+speaker007_utt01_seg0014_noisy.wav 3.7917    3.7916      29491  0.0001
+speaker007_utt01_seg0015_noisy.wav 4.3294    4.3293      29491  0.0001
+speaker007_utt01_seg0016_noisy.wav 4.0050    4.0050      29491  0.0000
+speaker007_utt01_seg0017_noisy.wav 3.8878    3.8878      29491  0.0000
+speaker007_utt02_seg0001_noisy.wav 3.4119    3.4119      29491  0.0000
+speaker007_utt02_seg0002_noisy.wav 3.4517    3.4510      29491  0.0007
+speaker007_utt02_seg0003_noisy.wav 3.1765    3.1765      29491  0.0000
+
+n 20  mean ours 3.8347  teammate 3.8347  max |diff| 0.0008  files > 0.01: 0
+PORT CHECK PASS
