@@ -1,0 +1,14 @@
+# exp/r2-k4loco: K=4 = z11a (gru_v8p2z11a, rms_norm) + MP-SENet DNS + ZipEnhancer + TF-Locoformer DNS -> fusion post-filter
+# ch 96 (teammate ideas I13 + I15, CJY-ideas a55d483), output scaled to peak 0.9 before the 16-bit write (I01).
+method: p2_fusion
+params:
+  weights: weights/gru_v8p2z11a.pt
+  level_mode: rms_norm
+  target_rms: 0.079130
+  post_weights: weights/post_k4_ch96.pt
+  mpsenet_weights: weights/mpsenet_dns.pt
+  zip_weights: weights/zipenhancer.pt
+  tfloco_weights: weights/tfloco_dns.pt     # shards weights/tfloco_dns_1.pt + _2.pt (TF-Locoformer DNS, Apache-2.0)
+  quantize_ext: true
+  max_seconds: 6.0
+  out_peak: 0.9

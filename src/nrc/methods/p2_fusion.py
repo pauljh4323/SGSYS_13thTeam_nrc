@@ -9,7 +9,10 @@ its RMS), an input longer than max_seconds (the time attention of MP-SENet grows
 was trained and scored on 3 s files only), or an exception / non-finite output in the pretrained or post-filter stages.
 p2_ens (exp/r2-p3, docs/experiments/r2_p3.md; default off, configs/post/p2_ens.yaml): the same function with post_weights
 = a list of post-filter checkpoints; their output complex STFTs are averaged (postfilt.enhance_ens). One path = P2.
-TIMING accumulates wall seconds per stage (z11a, mpsenet, zip, post) and file counts for main.py --timing.
+k4 (exp/r2-k4loco, teammate ideas I13 + I15, docs/experiments/r2_k4loco.md): a K = 4 post-filter (config k = 4) gets
+TF-Locoformer DNS (src/nrc/ext/tflocoformer) as the fourth candidate, order z11a, MP-SENet, ZipEnhancer, TF-Locoformer
+(as trained); out_peak > 0 scales the final output to that peak before the 16-bit write (teammate idea I01; 0 = off).
+TIMING accumulates wall seconds per stage (z11a, mpsenet, zip, tfloco, post) and file counts for main.py --timing.
 """
 from __future__ import annotations
 
@@ -22,7 +25,7 @@ import numpy as np
 from ..io import REPO_ROOT, as_waveform
 from . import gru_mask
 
-TIMING: dict = {"files": 0, "fallback": 0, "z11a": 0.0, "mpsenet": 0.0, "zip": 0.0, "post": 0.0}
+TIMING: dict = {"files": 0, "fallback": 0, "z11a": 0.0, "mpsenet": 0.0, "zip": 0.0, "tfloco": 0.0, "post": 0.0}
 _POST: dict = {}
 
 
@@ -48,7 +51,8 @@ def _paths(post_weights) -> list[str]:
     return [post_weights] if isinstance(post_weights, str) else list(post_weights)
 
 
-def load_all(weights: str, post_weights, mpsenet_weights: str, zip_weights: str) -> None:
+def load_all(weights: str, post_weights, mpsenet_weights: str, zip_weights: str,
+             tfloco_weights: str = "weights/tfloco_dns.pt") -> None:
     """Load every model once (main.py calls this before the first file, so loading is not counted per file)."""
     from ..ext import mpsenet, zipenhancer
     gru_mask._model(weights, "cpu")
@@ -56,12 +60,16 @@ def load_all(weights: str, post_weights, mpsenet_weights: str, zip_weights: str)
         _post(p)
     mpsenet.load(_abs(mpsenet_weights))
     zipenhancer.load(_abs(zip_weights))
+    if any(_post(p).k == 4 for p in _paths(post_weights)):
+        from ..ext import tflocoformer
+        tflocoformer.load(_abs(tfloco_weights))
 
 
 def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v8p2z11a.pt", level_mode: str = "rms_norm",
             target_rms: float = 0.079130, post_weights: str | list = "weights/post_p2.pt",
             mpsenet_weights: str = "weights/mpsenet_dns.pt", zip_weights: str = "weights/zipenhancer.pt",
-            quantize_ext: bool = True, max_seconds: float = 6.0):
+            quantize_ext: bool = True, max_seconds: float = 6.0, tfloco_weights: str = "weights/tfloco_dns.pt",
+            out_peak: float = 0.0):
     if sr != 16000:
         raise ValueError(f"p2_fusion expects 16 kHz input, got {sr}")
     from ..ext import mpsenet, zipenhancer
@@ -84,10 +92,15 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v8p2z11a.pt", le
         q = zipenhancer.enhance(x, _abs(zip_weights), quantize=quantize_ext)
         t3 = time.perf_counter()
         paths = _paths(post_weights)
+        cands = [z, m, q]
+        if _post(paths[0]).k == 4:  # k4: candidate order fixed by training
+            from ..ext import tflocoformer
+            cands.append(tflocoformer.enhance(x, _abs(tfloco_weights)))
+        t3b = time.perf_counter()
         if len(paths) == 1:
-            y = postfilt.enhance(_post(paths[0]), x, [z, m, q])
+            y = postfilt.enhance(_post(paths[0]), x, cands)
         else:  # p2_ens
-            y = postfilt.enhance_ens([_post(p) for p in paths], x, [z, m, q])
+            y = postfilt.enhance_ens([_post(p) for p in paths], x, cands)
         t4 = time.perf_counter()
         if not np.isfinite(y).all() or y.shape != z.shape:
             raise ValueError("non-finite or mis-shaped post-filter output")
@@ -97,5 +110,9 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v8p2z11a.pt", le
         return z
     TIMING["mpsenet"] += t2 - t1
     TIMING["zip"] += t3 - t2
-    TIMING["post"] += t4 - t3
+    TIMING["tfloco"] += t3b - t3
+    TIMING["post"] += t4 - t3b
+    pk = float(np.max(np.abs(y)))
+    if out_peak > 0 and pk > 0:  # I01: fixed output peak before the 16-bit write
+        y = y * (out_peak / pk)
     return y

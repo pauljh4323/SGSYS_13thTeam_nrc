@@ -1,0 +1,55 @@
+# exp/r2-k4loco — K=4 fusion with TF-Locoformer DNS (teammate ideas I13 + I15) vs P2-ens
+
+Branch `exp/r2-k4loco` from `r2-prep` b507439 (P2-ens = r2-ready 93fac5d, submission repo a87ef9e, tag sub-20261213,
+not yet submitted). 2026-12-13 KST, last scored submission of round 2.
+
+## Source (team-internal, not merged)
+- Teammate branch `CJY-ideas` of the submission repo (CHOI JUNYEONG, a55d483), fetched read-only as
+  `refs/remotes/cjy/CJY-ideas`. Read: `docs/ideas/I13_k4_locoformer.md`, `docs/ideas/I15_k4_postfilter_wide.md`,
+  `docs/ideas/I01_p2_level_fix.md`, `evidence/i13_k4_locoformer/apply/*`, `evidence/i13_k4_locoformer/val_164/*`.
+- Taken: inference steps of their `p2_fusion.py` / `tflocoformer/__init__.py` (re-written here), K=4 post-filter weights
+  `post_k4_ch96_seed2_step6000.pt` (2,711,533 B, sha256 7a3275e28f741708...) -> `weights/post_k4_ch96.pt` and
+  `post_k4_ch64_seed3_step6000.pt` (1,221,357 B, f4f2cb4493f0431e...) -> `weights/post_k4_ch64.pt` (I15 "차선": ch 64
+  seed 3). Not taken: their training code, the `rotary-embedding-torch` / `einops` / `packaging` requirements.
+- TF-Locoformer code and DNS weights from the official MERL repository (not from the teammate's LFS copy):
+  github.com/merlresearch/tf-locoformer @ 7a615460d347ff7334a13dbb831d16280da72cdc, Apache-2.0; checkpoint
+  `egs2/dns_ins20/enh1/exp/enh_train_enh_tflocoformer_raw/valid.loss.ave_5best.pth`, 59,972,116 B, sha256 6ffa518f...1666
+  (same bytes as the teammate's file). Vendored as plain PyTorch (src/nrc/ext/tflocoformer/SOURCE.md); weights split
+  bit-exactly into `weights/tfloco_dns_1.pt` (29,976,241 B) and `_2.pt` (29,974,125 B), each < 50 MB, weights_only.
+- Teammate's own numbers (their proxy v5hu 400 and v4-even 242; steps chosen on v5hu): P2 3.6165, K4 3.777,
+  K4-ch96 3.8129 (1 seed), ch64 +0.021 over K4 (2 seeds). Their CPU run of the kit on our validation split (164,
+  torch 2.15.0+cpu, `val_164/run_log.txt`): P2 3.8431 (3.8823 with peak 0.9), K4-ch48 3.8541 (3.9570), K4-ch96 3.7833
+  (3.9859 with peak 0.9); SNR about -3.5 dB with peak 0.9.
+
+## Candidate definition (team decision 2026-12-13, before any result here)
+The teammate's kit scales every output to peak 0.9 before the 16-bit write (I01, `out_peak: 0.9`); without it, ch96 is
+below P2 on their validation run. The team chose to gate the kit as specified: candidate = K=4 post-filter
+(ch96 or ch64) + TF-Locoformer 4th candidate + `out_peak 0.9` (`configs/post/k4_ch96.yaml`, `k4_ch64.yaml`). P2-ens
+is the baseline exactly as exported (no peak scaling). A control "P2-ens + peak 0.9" is scored for information only
+(how much of any gain is the peak scaling), never for the decision.
+
+## Port check (step 3, before the gate)
+`main.py --config configs/post/k4_ch96.yaml` on the first 20 validation files (sorted names = the teammate's order),
+PESQ-WB per file vs their `val_perclip.csv` column `pesq_ch96_peak09`: every file within 0.01, else stop and keep P2-ens.
+
+## Gate rule (committed before any candidate result on these sets)
+Paired per file vs P2-ens = `outputs/r2g3_p2ens/eval_<set>_pred[_gain<g>dB].csv` (exp/r2-gate3 run, 9bcb494; main.py
+P2-ens = these outputs within 1 LSB), eval.py PESQ-WB pesq 0.0.4, z = mean / (sd / sqrt n) as in r2_gate3_paired.py.
+- Primary: G_unseen3_test (328) delta > 0 with z >= 2.5.
+- Secondary: validation (164) delta >= -0.03; level probe flat = range of mean validation PESQ over input
+  -30 / -20 / -10 / 0 dB <= 0.02 (same definition as gate3; MP-SENet / ZipEnhancer from the 0 dB caches as in gate3,
+  z11a and TF-Locoformer on the gained input); no clipping = 0 clipped samples in every candidate output and eval.py
+  clipped = 0.
+- Choice: if both pass and ch96 G_unseen3_test delta >= ch64 delta -> ch96; else ch64 if it passes; else none
+  (P2-ens stays final). Read literally, as written in the task: ch96 passing while ch64 fails is not covered by
+  "ch96 if both pass ... else ch64 if it passes" -> ambiguous -> P2-ens stays (recorded here before results).
+- Report only (if time allows, not gating): G_multi_test, val_remix; control P2-ens + peak 0.9 on G_unseen3_test and
+  validation.
+- Cutoff A: gate not finished by 19:00 KST -> stop, P2-ens stays final. Cutoff B: full e2e not passed by 22:00 KST ->
+  stop, P2-ens stays final. Thresholds are not changed after results. Anything ambiguous -> P2-ens.
+- Pipeline for the gate: `scripts/gen/r2_k4_infer.py` (z11a and TF-Locoformer once per file, TF-Locoformer output cached
+  under outputs/ext_tfloco/, main.py's 16-bit writer), then `scripts/eval.py --pred-dir`, then
+  `scripts/gen/r2_k4_paired.py`.
+
+## Results
+(filled in after the runs)

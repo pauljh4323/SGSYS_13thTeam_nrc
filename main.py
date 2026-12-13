@@ -52,7 +52,7 @@ def load_method(config_path):
         torch.set_num_threads(TORCH_THREADS)
         if cfg["method"] in ("p2_fusion", "p2_ens"):  # p2_ens: exp/r2-p3, post_weights = list (default off)
             from nrc.methods import p2_fusion
-            keys = ("weights", "post_weights", "mpsenet_weights", "zip_weights")
+            keys = ("weights", "post_weights", "mpsenet_weights", "zip_weights", "tfloco_weights")
             defaults = {k: v.default for k, v in inspect.signature(p2_fusion.enhance).parameters.items()}
             p2_fusion.load_all(*(params.get(k, defaults[k]) for k in keys))
     return method
@@ -157,7 +157,7 @@ def main(argv=None) -> int:
         if p2 is not None and p2.TIMING["files"]:
             tm = p2.TIMING
             n = tm["files"]
-            print("timing: s/file " + ", ".join(f"{k} {tm[k] / n:.3f}" for k in ("z11a", "mpsenet", "zip", "post"))
+            print("timing: s/file " + ", ".join(f"{k} {tm[k] / n:.3f}" for k in ("z11a", "mpsenet", "zip", "tfloco", "post"))
                   + f" (files {tm['files']}, z11a-only fallbacks {tm['fallback']})", file=sys.stderr)
     return 0
 
