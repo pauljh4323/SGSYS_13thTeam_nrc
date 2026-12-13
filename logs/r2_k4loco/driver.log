@@ -1,0 +1,48 @@
+13:44 r2k4 gen_unseen3_test: 20 files this run, 308 left of 328; wall s/file z11a 0.177, tfloco 12.920, ch96 0.927, ch64 0.454, p2ens_pk 1.385 (4 threads)
+13:50 r2k4 gen_unseen3_test: 20 files this run, 288 left of 328; wall s/file z11a 0.181, tfloco 12.987, ch96 0.930, ch64 0.449, p2ens_pk 1.392 (4 threads)
+13:55 r2k4 gen_unseen3_test: 20 files this run, 268 left of 328; wall s/file z11a 0.176, tfloco 12.946, ch96 0.924, ch64 0.447, p2ens_pk 1.395 (4 threads)
+14:00 r2k4 gen_unseen3_test: 20 files this run, 248 left of 328; wall s/file z11a 0.182, tfloco 12.969, ch96 0.914, ch64 0.448, p2ens_pk 1.424 (4 threads)
+14:06 r2k4 gen_unseen3_test: 20 files this run, 228 left of 328; wall s/file z11a 0.177, tfloco 12.958, ch96 0.920, ch64 0.454, p2ens_pk 1.408 (4 threads)
+14:11 r2k4 gen_unseen3_test: 20 files this run, 208 left of 328; wall s/file z11a 0.179, tfloco 12.955, ch96 0.916, ch64 0.453, p2ens_pk 1.397 (4 threads)
+14:17 r2k4 gen_unseen3_test: 20 files this run, 188 left of 328; wall s/file z11a 0.181, tfloco 13.459, ch96 0.951, ch64 0.457, p2ens_pk 1.440 (4 threads)
+14:23 r2k4 gen_unseen3_test: 20 files this run, 168 left of 328; wall s/file z11a 0.182, tfloco 13.627, ch96 0.984, ch64 0.457, p2ens_pk 1.411 (4 threads)
+14:28 r2k4 gen_unseen3_test: 20 files this run, 148 left of 328; wall s/file z11a 0.177, tfloco 13.701, ch96 0.984, ch64 0.447, p2ens_pk 1.408 (4 threads)
+14:34 r2k4 gen_unseen3_test: 20 files this run, 128 left of 328; wall s/file z11a 0.180, tfloco 13.772, ch96 0.999, ch64 0.455, p2ens_pk 1.421 (4 threads)
+14:40 r2k4 gen_unseen3_test: 20 files this run, 108 left of 328; wall s/file z11a 0.181, tfloco 13.393, ch96 0.957, ch64 0.453, p2ens_pk 1.412 (4 threads)
+14:45 r2k4 gen_unseen3_test: 20 files this run, 88 left of 328; wall s/file z11a 0.176, tfloco 12.994, ch96 0.922, ch64 0.444, p2ens_pk 1.388 (4 threads)
+14:51 r2k4 gen_unseen3_test: 20 files this run, 68 left of 328; wall s/file z11a 0.179, tfloco 13.085, ch96 0.922, ch64 0.449, p2ens_pk 1.414 (4 threads)
+14:56 r2k4 gen_unseen3_test: 20 files this run, 48 left of 328; wall s/file z11a 0.179, tfloco 12.321, ch96 0.864, ch64 0.417, p2ens_pk 1.304 (4 threads)
+15:01 r2k4 gen_unseen3_test: 20 files this run, 28 left of 328; wall s/file z11a 0.179, tfloco 11.933, ch96 0.836, ch64 0.402, p2ens_pk 1.275 (4 threads)
+15:06 r2k4 gen_unseen3_test: 20 files this run, 8 left of 328; wall s/file z11a 0.183, tfloco 12.116, ch96 0.853, ch64 0.414, p2ens_pk 1.284 (4 threads)
+15:25 r2k4 gen_unseen3_test: 8 files this run, 0 left of 328; wall s/file z11a 0.208, tfloco 18.586, ch96 124.301, ch64 0.482, p2ens_pk 1.381 (4 threads)
+15:27 ch96 gen_unseen3_test:   all 328       0     3.3346    0.7615      2.1213 -15.2368 0.8809 -3.2930       -5.7930
+15:29 ch64 gen_unseen3_test:   all 328       0     3.3327    0.7541      2.1194 -15.3470 0.8804 -3.2753       -5.7753
+15:31 p2ens_pk gen_unseen3_test:   all 328       0     3.2125    0.7660      1.9992 -14.8842 0.8626 -3.4196       -5.9196
+15:40 r2k4 validation: 20 files this run, 144 left of 164; wall s/file z11a 0.551, tfloco 21.958, ch96 1.566, ch64 0.720, p2ens_pk 2.321 (4 threads)
+15:50 r2k4 validation: 20 files this run, 124 left of 164; wall s/file z11a 0.516, tfloco 22.088, ch96 1.607, ch64 0.713, p2ens_pk 2.299 (4 threads)
+15:59 r2k4 validation: 20 files this run, 104 left of 164; wall s/file z11a 0.520, tfloco 21.786, ch96 1.619, ch64 0.741, p2ens_pk 2.343 (4 threads)
+16:08 r2k4 validation: 20 files this run, 84 left of 164; wall s/file z11a 0.502, tfloco 21.581, ch96 1.555, ch64 0.682, p2ens_pk 2.247 (4 threads)
+16:18 r2k4 validation: 20 files this run, 64 left of 164; wall s/file z11a 0.503, tfloco 22.295, ch96 1.646, ch64 0.729, p2ens_pk 2.316 (4 threads)
+16:27 r2k4 validation: 20 files this run, 44 left of 164; wall s/file z11a 0.548, tfloco 22.201, ch96 1.499, ch64 0.711, p2ens_pk 2.347 (4 threads)
+16:37 r2k4 validation: 20 files this run, 24 left of 164; wall s/file z11a 0.515, tfloco 22.474, ch96 1.546, ch64 0.720, p2ens_pk 2.418 (4 threads)
+16:46 r2k4 validation: 20 files this run, 4 left of 164; wall s/file z11a 0.531, tfloco 21.574, ch96 1.496, ch64 0.701, p2ens_pk 2.306 (4 threads)
+16:48 r2k4 validation: 4 files this run, 0 left of 164; wall s/file z11a 0.582, tfloco 22.359, ch96 1.613, ch64 0.752, p2ens_pk 2.339 (4 threads)
+16:49 ch96 validation:   all 164       0     3.9859    0.4067      2.5913 -14.8764 0.9371 -3.5617      -13.1959
+16:50 ch64 validation:   all 164       0     3.9769    0.4099      2.5822 -14.9761 0.9366 -3.5404      -13.1745
+16:51 p2ens_pk validation:   all 164       0     3.9024    0.4329      2.5077 -14.6804 0.9291 -3.5461      -13.1802
+17:00 r2k4 validation_gain-30dB: 20 files this run, 144 left of 164; wall s/file z11a 0.546, tfloco 22.199, ch96 1.619, ch64 0.725 (4 threads)
+17:08 r2k4 validation_gain-30dB: 20 files this run, 124 left of 164; wall s/file z11a 0.497, tfloco 21.856, ch96 1.501, ch64 0.703 (4 threads)
+17:16 r2k4 validation_gain-30dB: 20 files this run, 104 left of 164; wall s/file z11a 0.509, tfloco 21.611, ch96 1.470, ch64 0.691 (4 threads)
+17:25 r2k4 validation_gain-30dB: 20 files this run, 84 left of 164; wall s/file z11a 0.543, tfloco 21.595, ch96 1.520, ch64 0.715 (4 threads)
+17:33 r2k4 validation_gain-30dB: 20 files this run, 64 left of 164; wall s/file z11a 0.541, tfloco 21.601, ch96 1.572, ch64 0.700 (4 threads)
+17:42 r2k4 validation_gain-30dB: 20 files this run, 44 left of 164; wall s/file z11a 0.511, tfloco 22.022, ch96 1.492, ch64 0.704 (4 threads)
+17:50 r2k4 validation_gain-30dB: 20 files this run, 24 left of 164; wall s/file z11a 0.502, tfloco 22.164, ch96 1.509, ch64 0.711 (4 threads)
+17:59 r2k4 validation_gain-30dB: 20 files this run, 4 left of 164; wall s/file z11a 0.520, tfloco 21.990, ch96 1.523, ch64 0.715 (4 threads)
+18:01 r2k4 validation_gain-30dB: 4 files this run, 0 left of 164; wall s/file z11a 0.548, tfloco 21.580, ch96 1.552, ch64 0.673 (4 threads)
+18:02 ch96 validation_gain-30dB:   all 164       0     3.9707    0.4019      2.5760 -14.8862 0.9351 -3.5558       -3.8339
+18:03 ch64 validation_gain-30dB:   all 164       0     3.9551    0.4113      2.5604 -14.9684 0.9346 -3.5349       -3.8130
+18:12 r2k4 validation_gain-20dB: 20 files this run, 144 left of 164; wall s/file z11a 0.563, tfloco 22.061, ch96 1.636, ch64 0.744 (4 threads)
+18:20 r2k4 validation_gain-20dB: 20 files this run, 124 left of 164; wall s/file z11a 0.512, tfloco 21.988, ch96 1.584, ch64 0.707 (4 threads)
+18:29 r2k4 validation_gain-20dB: 20 files this run, 104 left of 164; wall s/file z11a 0.516, tfloco 21.964, ch96 1.611, ch64 0.723 (4 threads)
+18:37 r2k4 validation_gain-20dB: 20 files this run, 84 left of 164; wall s/file z11a 0.507, tfloco 22.089, ch96 1.506, ch64 0.695 (4 threads)
+18:46 r2k4 validation_gain-20dB: 20 files this run, 64 left of 164; wall s/file z11a 0.519, tfloco 21.816, ch96 1.478, ch64 0.685 (4 threads)

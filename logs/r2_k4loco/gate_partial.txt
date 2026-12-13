@@ -1,0 +1,14 @@
+set | n | P2-ens | ch96 mean, delta (z) | ch64 mean, delta (z) | p2ens_pk mean, delta (z)
+gen_unseen3_test | 328 | 3.1670 | 3.3346, +0.1676 (16.3) | 3.3327, +0.1657 (15.9) | 3.2125, +0.0455 (9.1)
+validation | 164 | 3.8584 | 3.9859, +0.1275 (11.5) | 3.9769, +0.1185 (10.5) | 3.9024, +0.0439 (6.1)
+gen_multi_test (report) | 164 | 3.3253 | n/a | n/a | n/a
+val_remix (report) | 328 | 3.7334 | n/a | n/a | n/a
+probe -30/-20/-10/0 dB | P2-ens 3.8584/3.8590/3.8590/3.8584 (range 0.0006) | 
+
+=== ch96 vs P2-ens ===
+  INCOMPLETE
+
+=== ch64 vs P2-ens ===
+  INCOMPLETE
+
+CHOICE: incomplete

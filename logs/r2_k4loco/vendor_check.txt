@@ -1,0 +1,6 @@
+  @torch.cuda.amp.autocast(enabled=False)
+  self.gen = func(*args, **kwds)
+state_dict keys equal: True tensors equal: True
+speaker007_utt01_seg0001_noisy.wav: max |upstream - vendored| = 0.000e+00  (bit-identical: True)
+speaker007_utt01_seg0002_noisy.wav: max |upstream - vendored| = 0.000e+00  (bit-identical: True)
+worst 0.000e+00 (0.0000 LSB of 16-bit)

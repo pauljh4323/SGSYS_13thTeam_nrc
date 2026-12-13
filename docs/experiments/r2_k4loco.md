@@ -51,5 +51,29 @@ P2-ens = these outputs within 1 LSB), eval.py PESQ-WB pesq 0.0.4, z = mean / (sd
   under outputs/ext_tfloco/, main.py's 16-bit writer), then `scripts/eval.py --pred-dir`, then
   `scripts/gen/r2_k4_paired.py`.
 
-## Results
-(filled in after the runs)
+## Results (2026-12-13) — STOP at cutoff A, gate incomplete, P2-ens stays final
+- Port check PASS: main.py K4-ch96 on the first 20 validation files vs the teammate's `pesq_ch96_peak09`: max |diff|
+  0.0008, mean 3.8347 = 3.8347 (logs/r2_k4loco/port_check_ch96.txt). Vendored TF-Locoformer = upstream with the real
+  rotary-embedding-torch / einops: bit-identical on 2 files (logs/r2_k4loco/vendor_check.txt).
+- CPU (main.py --timing, 20 validation files, 4 threads, torch 2.14.1): 23.3 s/file (z11a 0.19, MP-SENet 4.46,
+  ZipEnhancer 4.20, TF-Locoformer 13.48, post-filter 0.94); 483 files ~3.1 h. Later in the afternoon the same machine
+  ran TF-Locoformer at 22 s/file (gate log), i.e. ~4.5 h for 483.
+- Gate run (scripts/gen/run_r2_k4.sh, 13:38 -> killed 18:46 by the session's low-memory guard while the -20 dB probe
+  was at 100/164; -10 dB and the 0 dB re-score never ran). Not restarted: at 18:54 the gate could not finish by 19:00.
+
+| set (paired vs P2-ens) | n | P2-ens | K4-ch96 | K4-ch64 | control P2-ens + peak 0.9 (report only) |
+|---|---|---|---|---|---|
+| G_unseen3_test (primary) | 328 | 3.1670 | 3.3346, +0.1676 (z 16.3) | 3.3327, +0.1657 (z 15.9) | 3.2125, +0.0455 (z 9.1) |
+| validation | 164 | 3.8584 | 3.9859, +0.1275 (z 11.5) | 3.9769, +0.1185 (z 10.5) | 3.9024, +0.0439 (z 6.1) |
+| probe validation -30 dB input | 164 | 3.8584 | 3.9707 | 3.9551 | - |
+| probe -20 / -10 / 0 dB | 164 | 3.8590 / 3.8590 / 3.8584 | not finished | not finished | - |
+| clipped samples | | 0 | 0 | 0 | 0 |
+
+- Partial probe: |-30 dB - validation| = 0.0152 (ch96), 0.0218 (ch64, already above the 0.02 bound if the 0 dB value
+  equals validation). Primary and validation secondary pass for both; the probe criterion is undecided, so the rule
+  gives no PASS. Per cutoff A, no promotion, no e2e, no tag change: P2-ens (submission repo a87ef9e, tag
+  sub-20261213) stays the final submission.
+- SNR with peak 0.9 is about -3.3 to -3.6 dB (P2-ens -0.02 dB on validation), as the teammate reported.
+- Not run: G_multi_test, val_remix (report only).
+- The level sensitivity seen at -30 dB comes from TF-Locoformer (no input normalisation) and/or the post-filter; it is
+  the open question for any later use.
