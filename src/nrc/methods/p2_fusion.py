@@ -47,12 +47,16 @@ def _post(path: str):
     return _POST[key]
 
 
+def _abs_any(path):
+    return [_abs(p) for p in path] if isinstance(path, (list, tuple)) else _abs(path)
+
+
 def _paths(post_weights) -> list[str]:
     return [post_weights] if isinstance(post_weights, str) else list(post_weights)
 
 
 def load_all(weights: str, post_weights, mpsenet_weights: str, zip_weights: str,
-             tfloco_weights: str = "weights/tfloco_dns.pt") -> None:
+             tfloco_weights: str | list = "weights/tfloco_dns.pt") -> None:
     """Load every model once (main.py calls this before the first file, so loading is not counted per file)."""
     from ..ext import mpsenet, zipenhancer
     gru_mask._model(weights, "cpu")
@@ -62,13 +66,13 @@ def load_all(weights: str, post_weights, mpsenet_weights: str, zip_weights: str,
     zipenhancer.load(_abs(zip_weights))
     if any(_post(p).k == 4 for p in _paths(post_weights)):
         from ..ext import tflocoformer
-        tflocoformer.load(_abs(tfloco_weights))
+        tflocoformer.load(_abs_any(tfloco_weights))
 
 
 def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v8p2z11a.pt", level_mode: str = "rms_norm",
             target_rms: float = 0.079130, post_weights: str | list = "weights/post_p2.pt",
             mpsenet_weights: str = "weights/mpsenet_dns.pt", zip_weights: str = "weights/zipenhancer.pt",
-            quantize_ext: bool = True, max_seconds: float = 6.0, tfloco_weights: str = "weights/tfloco_dns.pt",
+            quantize_ext: bool = True, max_seconds: float = 6.0, tfloco_weights: str | list = "weights/tfloco_dns.pt",
             out_peak: float = 0.0):
     if sr != 16000:
         raise ValueError(f"p2_fusion expects 16 kHz input, got {sr}")
@@ -95,7 +99,7 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v8p2z11a.pt", le
         cands = [z, m, q]
         if _post(paths[0]).k == 4:  # k4: candidate order fixed by training
             from ..ext import tflocoformer
-            cands.append(tflocoformer.enhance(x, _abs(tfloco_weights)))
+            cands.append(tflocoformer.enhance(x, _abs_any(tfloco_weights)))
         t3b = time.perf_counter()
         if len(paths) == 1:
             y = postfilt.enhance(_post(paths[0]), x, cands)

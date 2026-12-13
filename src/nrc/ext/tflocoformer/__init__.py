@@ -3,7 +3,8 @@
 Steps = the teammate's kit (CJY-ideas a55d483, docs/ideas/I13_k4_locoformer.md), which produced the outputs the K=4
 post-filters were trained on: STFT 256 / 128 Hann on the float32 waveform (no input normalisation), the separator output
 is the enhanced spectrum itself (no mask multiply), iSTFT to the input length, no 16-bit quantisation.
-Weights: two plain state_dict shards (scripts/gen/convert_tfloco.py), merged and loaded with strict=True.
+Weights: two plain state_dict shards (scripts/gen/convert_tfloco.py), merged and loaded with strict=True; `path` is
+the list of shard files (configs list weights/tfloco_dns_1.pt and _2.pt) or a stem path weights/tfloco_dns.pt.
 """
 from __future__ import annotations
 
@@ -19,13 +20,15 @@ _MODELS: dict = {}
 
 
 def _shards(path) -> list[Path]:
-    """weights/tfloco_dns.pt -> weights/tfloco_dns_1.pt, weights/tfloco_dns_2.pt"""
+    """[shard, shard] as given, or weights/tfloco_dns.pt -> weights/tfloco_dns_1.pt, weights/tfloco_dns_2.pt"""
+    if isinstance(path, (list, tuple)):
+        return [Path(p) for p in path]
     p = Path(path)
     return [p.with_name(f"{p.stem}_{i}{p.suffix}") for i in (1, 2)]
 
 
 def load(path):
-    key = str(path)
+    key = str([str(p) for p in _shards(path)])
     if key not in _MODELS:
         model = TFLocoformerSeparator(
             num_spk=1, n_layers=6, emb_dim=128, norm_type="rmsgroupnorm", num_groups=4, tf_order="ft", n_heads=4,

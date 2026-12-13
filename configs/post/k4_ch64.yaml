@@ -8,7 +8,9 @@ params:
   post_weights: weights/post_k4_ch64.pt
   mpsenet_weights: weights/mpsenet_dns.pt
   zip_weights: weights/zipenhancer.pt
-  tfloco_weights: weights/tfloco_dns.pt     # shards weights/tfloco_dns_1.pt + _2.pt (TF-Locoformer DNS, Apache-2.0)
+  tfloco_weights:                           # TF-Locoformer DNS (Apache-2.0), two state_dict shards (< 50 MB each)
+    - weights/tfloco_dns_1.pt
+    - weights/tfloco_dns_2.pt
   quantize_ext: true
   max_seconds: 6.0
   out_peak: 0.9

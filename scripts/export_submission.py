@@ -62,6 +62,11 @@ SOURCE_FILES = (
     "src/nrc/ext/zipenhancer/zipformer.py",
     "src/nrc/ext/zipenhancer/LICENSE",
     "src/nrc/ext/zipenhancer/SOURCE.md",
+    "src/nrc/ext/tflocoformer/__init__.py",
+    "src/nrc/ext/tflocoformer/separator.py",
+    "src/nrc/ext/tflocoformer/rope.py",
+    "src/nrc/ext/tflocoformer/LICENSE.md",
+    "src/nrc/ext/tflocoformer/SOURCE.md",
     "configs/submission_z11a.yaml",
 )
 # canonical method/params source per submission method (configs/submission.yaml must equal it)
@@ -88,6 +93,12 @@ CONFIG_HEADER = {"gru_mask": """\
 # post_weights = list; model code + licences in src/nrc/ext/). Inference only; weight paths are relative to the repo
 # root. Fallback: python main.py --z11a-only (configs/submission_z11a.yaml).
 """}
+CONFIG_HEADER["k4"] = """\
+# Submission config (round 2): K4 = z11a (gru_v8p2z11a, rms_norm) + MP-SENet DNS + ZipEnhancer + TF-Locoformer DNS
+# -> per-bin softmax fusion + post-filter (K = 4), output scaled to peak 0.9 before the 16-bit write
+# (nrc.methods.p2_fusion; model code + licences in src/nrc/ext/). Inference only; weight paths are relative to the
+# repo root. Fallback: python main.py --z11a-only (configs/submission_z11a.yaml).
+"""
 GITIGNORE = "output/\n__pycache__/\n.venv/\n"
 
 
@@ -132,10 +143,13 @@ def submission_config(commit: str) -> tuple[bytes, list[str]]:
     weights = config_weights(cfg)
     stem = Path(cfg["params"]["weights"]).stem
     canon = CANONICAL[cfg["method"]].format(stem=stem)
+    if "tfloco_weights" in cfg["params"]:  # exp/r2-k4loco: K=4 = configs/post/k4_<ch>.yaml
+        canon = "configs/post/" + Path(cfg["params"]["post_weights"]).stem.replace("post_", "") + ".yaml"
     ref = yaml.safe_load(blob(commit, canon).decode("utf-8"))
     if (ref["method"], ref["params"]) != (cfg["method"], cfg["params"]):
         raise SystemExit(f"configs/submission.yaml method/params differ from {canon}")
-    header = CONFIG_HEADER[cfg["method"]].format(model=stem, level_mode=cfg["params"].get("level_mode", "none"))
+    hkey = "k4" if "tfloco_weights" in cfg["params"] else cfg["method"]
+    header = CONFIG_HEADER[hkey].format(model=stem, level_mode=cfg["params"].get("level_mode", "none"))
     return (header + body).encode("utf-8"), weights
 
 

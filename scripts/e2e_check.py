@@ -184,7 +184,9 @@ def weight_problems(root: Path) -> tuple[list[str], list[str]]:
     cfgs = [*sorted((root / "configs").glob("submission*.yaml")), *sorted((root / "configs" / "dl").glob("*.yaml"))]
     for cfg in cfgs:
         params = (yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}).get("params") or {}
-        names |= {v for k, v in params.items() if k.endswith("weights") and isinstance(v, str)}
+        for k, v in params.items():
+            if k.endswith("weights"):
+                names |= {v} if isinstance(v, str) else {w for w in v if isinstance(w, str)}
     bad = []
     for name in sorted(names):
         p = root / name

@@ -153,12 +153,24 @@ python main.py
 | 팀 | 13조 잡음처리반 |
 | 회차 | 2차 챌린지 (딥러닝 허용) |
 | 태그 / 커밋 | `[태그]` / `[커밋]` (제출 시 기입; 현재 후보 = 태그 `r2-ready`) |
-| 제출 모델 | **P2-ens** (`p2_ens`, `configs/submission.yaml` = `configs/post/p2_ens.yaml`): `gru_v8p2z11a` + `rms_norm`, 공개 사전학습 모델 MP-SENet (DNS 체크포인트)·ZipEnhancer의 세 출력을 주파수 bin마다 학습된 softmax 가중치로 섞고 이득(0–2배)을 곱하는 후처리 CNN (17.1만 파라미터, PESQ 손실로 학습) **5개**(P2 = seed 2와 같은 방법으로 seed 1, 3, 4, 5를 학습)의 출력 복소 STFT를 같은 가중치로 평균한 뒤 ISTFT 한 번. 가중치 `weights/gru_v8p2z11a.pt`, `weights/mpsenet_dns.pt`, `weights/zipenhancer.pt`, `weights/post_p2.pt`, `weights/post_p2_s1.pt`, `weights/post_p2_s3.pt`, `weights/post_p2_s4.pt`, `weights/post_p2_s5.pt` (아래 '선택 이유' 9·10번, 3절) |
+| 제출 모델 | **K4-ch96** (`p2_fusion`, `configs/submission.yaml` = `configs/post/k4_ch96.yaml`, `exp/r2-k4loco`): `gru_v8p2z11a` + `rms_norm`, 공개 사전학습 모델 MP-SENet (DNS)·ZipEnhancer·**TF-Locoformer (DNS, MERL, Apache-2.0)**의 네 출력을 주파수 bin마다 학습된 softmax 가중치로 섞고 이득을 곱하는 후처리 CNN (K = 4, 채널 96, 팀원 아이디어 I13·I15) 1개, 출력은 저장 전 최대값 0.9로 맞춤 (I01). 가중치 `weights/gru_v8p2z11a.pt`, `weights/mpsenet_dns.pt`, `weights/zipenhancer.pt`, `weights/tfloco_dns_1.pt`, `weights/tfloco_dns_2.pt`, `weights/post_k4_ch96.pt` (아래 'K4-ch96' 항목). 직전 후보 P2-ens는 `configs/post/p2_ens.yaml`, 태그 `r2-p2ens` |
 | 예비 (fallback) | `python main.py --z11a-only` = `gru_v8p2z11a` + `rms_norm` 단독 (`configs/submission_z11a.yaml`, 직전 제출 sub-20261203과 같은 설정; validation 3.6893 / −0.15 dB) |
 | Python / 설치 / 추론 | Python 3.12, `pip install -r requirements.txt`, `python main.py` (1·2·5절) |
 | 학습 계보 | `gru_v5b` → `gru_v8p2` → `gru_v8p2x` → `gru_v8p2y` → `gru_v8p2z2` → `gru_v8p2z3b` → `gru_v8p2z3d` → `gru_v8p2z3e` → `gru_v8p2z6a` (외부 데이터로 이어 학습); `gru_v8p2zw80` = 0.2 × `gru_v8p2z3e` + 0.8 × `gru_v8p2z6a`; `gru_v8p2z7w` = `gru_v8p2zw80`을 hidden 384로 넓혀 이어 학습; `gru_v8p2z8w` = `gru_v8p2z7w`를 hidden 512로 넓혀 이어 학습; `gru_v8p2z9b` = `gru_v8p2z8w`에 위상·크기 보정 출력층을 더해 이어 학습; `gru_v8p2z10a` = `gru_v8p2z9b`를 외부 잡음 코퍼스 6개로 이어 학습; 제출 `gru_v8p2z11a` = `gru_v8p2z10a`에 합성 잡음·잡음 스펙트럼 모양 무작위화를 더해 이어 학습 (4절) |
-| Validation PESQ / SNR | **3.8575** / −0.02 dB (164개 파일, `main.py` 출력, `pesq==0.0.4` 광대역; 6절) |
-| 추론 시간 | 3 s 파일 483개 CPU 4스레드 약 1.4시간 (파일당 10.3 s × 483; Intel Core i5-1240P 노트북, 2026-12-13 측정; 모델별 파일당 MP-SENet 4.5 s, ZipEnhancer 4.1 s, `gru_v8p2z11a` 0.25 s, 후처리 5개 1.5 s). 같은 PC가 느렸던 2026-12-09 (P2 파일당 27.9 s) 기준이면 약 4시간 (5절) |
+| Validation PESQ / SNR | **3.9859** / −3.56 dB (164개 파일, 게이트 출력 `scripts/eval.py`; SNR은 출력 레벨 0.9 정규화 때문에 낮음; 최종 값은 아래 'K4-ch96' 항목의 e2e 결과) |
+| 추론 시간 | 3 s 파일 483개 CPU 4스레드 약 3.1시간 (파일당 23.3 s × 483, 2026-12-13, Intel Core i5-1240P; MP-SENet 4.5 s, ZipEnhancer 4.2 s, TF-Locoformer 13.5 s, `gru_v8p2z11a` 0.19 s, 후처리 0.94 s). PC가 느릴 때 약 4.5시간. 시간이 부족하면 `python main.py --z11a-only` |
+
+#### K4-ch96 (2026-12-13 제출, `exp/r2-k4loco`, `docs/experiments/r2_k4loco.md`)
+
+- 구성: P2와 같은 세 입력에 TF-Locoformer DNS 출력을 네 번째 후보로 더하고 (순서 z11a, MP-SENet, ZipEnhancer, TF-Locoformer; TF-Locoformer는 입력 정규화 없이 STFT 256/128, 출력 스펙트럼을 그대로 iSTFT), K = 4 후처리 CNN (채널 96)으로 섞은 뒤 출력 최대값을 0.9로 맞춥니다.
+- 출처: 아이디어·후처리 가중치는 팀원 CHOI JUNYEONG의 브랜치 `CJY-ideas` (a55d483, `docs/ideas/I13_k4_locoformer.md`, `I15_k4_postfilter_wide.md`, `I01_p2_level_fix.md`)에서 추론 코드 방식과 가중치만 가져왔고 (병합하지 않음), TF-Locoformer 코드·가중치는 MERL 공식 저장소 https://github.com/merlresearch/tf-locoformer (commit 7a61546, Apache-2.0; Saijo et al., IWAENC 2024)에서 받았습니다.
+- 후처리 학습 (팀원): P2 가중치에서 시작, 3 s 혼합 12,000개 (clean: 챌린지 train 80 % + LibriSpeech 20 %; 잡음: 챌린지 train 50 % + FSD50K train, ESC-50, MUSAN, NOISEX-92 14종, DEMAND train 9곳 50 %), PESQ 손실, Adam 1e-4 → 1e-5, batch 8, K = 4 채널 48 2,500 step 후 채널 96 6,000 step, seed 2. **NOISEX-92 라이선스 미확인.** step은 팀원 평가 세트(v5hu)에서 골랐습니다.
+- 이식 확인: `main.py`로 validation 앞 20개 파일을 처리해 팀원의 파일별 PESQ와 최대 0.0008 차이 (기준 0.01). 우리 TF-Locoformer 코드는 원본 패키지(rotary-embedding-torch, einops) 출력과 비트 단위로 같습니다.
+- 게이트 (P2-ens 대비, 결과 전에 커밋한 규칙 a7b29bf): G_unseen3_test +0.168 PESQ (z 16.3), validation +0.128 (z 11.5), 클리핑 0. 대조군 P2-ens + 출력 0.9 정규화는 +0.046 / +0.044 (이득의 약 1/4이 출력 레벨 정규화).
+- **규칙 예외 (팀 결정, 2026-12-13 20시대 KST)**: 입력 레벨 평탄성 기준(평균 PESQ 범위 ≤ 0.02)을 validation 앞 40개 파일에서 확인한 값이 **0.0237**로 기준을 넘었습니다 (−30 dB 4.116, −20 dB 4.134, −10 dB 4.140, 0 dB 4.140; 같은 파일의 P2-ens는 모든 레벨 4.000).
+  넘은 원인은 −30 dB 입력 하나이고 모든 레벨에서 P2-ens보다 높아, 팀이 이 기준의 예외로 정해 제출했습니다. 규칙 자체는 바꾸지 않았습니다.
+- 출력 레벨: 저장 전 최대값 0.9 정규화로 PESQ는 오르지만 (레벨 불변 지표, 16-bit 양자화 손실 감소) SNR은 validation 약 −3.5 dB로 낮아집니다 (P2-ens −0.02 dB).
+- 가중치 크기: `tfloco_dns_1.pt` 29,976,241 B, `tfloco_dns_2.pt` 29,974,125 B (원본 59,972,116 B를 비트 단위로 나눔), `post_k4_ch96.pt` 2,711,533 B; 제출 가중치 6개 모두 50 MB 미만.
 
 **제출 가중치 선택 이유** — 숨겨진 테스트에는 train/validation에 없는 잡음 종류가 포함되므로, 처음 보는 잡음에 대한 일반화를 가장 크게 올리면서
 챌린지 분포(validation, val_remix)의 손실은 정해 둔 범위 안에 두는 가중치를 골랐습니다.

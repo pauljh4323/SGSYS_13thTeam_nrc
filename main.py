@@ -2,8 +2,8 @@
 
     python main.py [--input input] [--output output] [--config configs/submission.yaml] [--z11a-only] [--timing]
 
-configs/submission.yaml = P2-ens (p2_ens: z11a + MP-SENet DNS + ZipEnhancer -> 5 fusion post-filters, complex-STFT
-mean; P2 = the same with one post-filter); --z11a-only runs z11a alone (configs/submission_z11a.yaml, gru_mask). torch runs on the CPU with 4 threads; every model is
+configs/submission.yaml = K4-ch96 (p2_fusion: z11a + MP-SENet DNS + ZipEnhancer + TF-Locoformer DNS -> K = 4 fusion
+post-filter, ch 96, output peak 0.9; exp/r2-k4loco); configs/post/p2_ens.yaml = P2-ens (previous candidate); --z11a-only runs z11a alone (configs/submission_z11a.yaml, gru_mask). torch runs on the CPU with 4 threads; every model is
 loaded once before the first file and the files are processed one at a time.
 
 Any channel count / sample rate is accepted: channels are averaged to mono, non-16 kHz audio is

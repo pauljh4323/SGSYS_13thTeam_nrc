@@ -99,3 +99,13 @@ P2-ens = these outputs within 1 LSB), eval.py PESQ-WB pesq 0.0.4, z = mean / (sd
 - Stop at 19:18 KST: no promotion, no e2e, no export, no tag change. P2-ens (submission repo a87ef9e, tag sub-20261213)
   stays the final submission. Even at -30 dB, K4-ch96 is above P2-ens on these 40 files (4.116 vs 4.000); the failure
   is the committed flatness criterion, not a loss against P2-ens.
+
+## Exception to the level-probe rule (team decision 2026-12-13, 20:xx KST) — K4-ch96 promoted
+- Rule (unchanged, committed a7b29bf): level probe flat = range of mean validation PESQ over input levels <= 0.02.
+- Observed (reduced probe, first 40 validation files): range 0.0237 (-30 dB 4.1162 / -20 dB 4.1344 / -10 dB 4.1399 /
+  0 dB 4.1398 / normal 4.1398).
+- Reason for the exception: the excess comes only from the -30 dB input, and K4-ch96 is above P2-ens at every level on
+  the same files (P2-ens 4.0004 at all levels); primary G_unseen3_test +0.168 z 16.3, validation +0.128.
+- The rule above is not edited; this is a documented one-off exception, decided by the team after the result.
+- Promotion: branch promote/r2-k4ch96 (scratchpad promote_k4.py changes: list-valued tfloco_weights = the two shards,
+  exporter ships src/nrc/ext/tflocoformer + K4 canonical config / header, e2e_check also checks list-valued weights).

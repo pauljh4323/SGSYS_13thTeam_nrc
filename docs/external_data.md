@@ -207,3 +207,24 @@ from, no test set scored, never part of main.py or any submission. The screen st
   dev / test audio); each member's checkpoint selected on gen_unseen3_dev only; validation reported, never used for selection;
   gen_test sets, validation, val_remix, gen_low and the level probe used once for the gate (docs/experiments/r2_p3.md).
 - **Submission size:** 8 weight files, 57.7 MB in total, each < 50 MB (largest gru_v8p2z11a.pt 36.8 MB); plain git, no LFS.
+
+## promote/r2-k4ch96 (2026-12-13): K4-ch96 in the submission path (exp/r2-k4loco; team decision incl. a level-probe exception)
+- **TF-Locoformer (pretrained, frozen).** K. Saijo, G. Wichern, F. G. Germain, Z. Pan, J. Le Roux, "TF-Locoformer: Transformer with
+  Local Modeling by Convolution for Speech Separation and Enhancement," IWAENC 2024. Mitsubishi Electric Research Laboratories (MERL).
+  Code + weights: https://github.com/merlresearch/tf-locoformer, commit 7a615460d347ff7334a13dbb831d16280da72cdc, licence Apache-2.0.
+  Weights: `egs2/dns_ins20/enh1/exp/enh_train_enh_tflocoformer_raw/valid.loss.ave_5best.pth` (Git LFS, 59,972,116 B, SHA-256
+  6ffa518f2b73bed289e38349366eb777c94b9130acc32bf4c085cb049d9d1666; DNS Challenge (Interspeech 2020) training data, per upstream);
+  split bit-exactly into `weights/tfloco_dns_1.pt` (29,976,241 B, 5ca9f7a0af842133…) and `weights/tfloco_dns_2.pt` (29,974,125 B,
+  d1e425f1d7bc6c9b…) by scripts/gen/convert_tfloco.py. Code vendored in src/nrc/ext/tflocoformer (SOURCE.md lists the changes:
+  rotary-embedding-torch 0.9.2 subset re-written as plain PyTorch (MIT, Phil Wang), packaging / deprecated sdp_kernel removed).
+  Used for inference only (4th fusion candidate); never trained here; no download at inference.
+- **K=4 post-filter weights (team-internal).** `weights/post_k4_ch96.pt` (2,711,533 B, SHA-256 7a3275e28f741708…) =
+  `docs/ideas/evidence/i15_k4_postfilter_wide/weights/post_k4_ch96_seed2_step6000.pt` of branch CJY-ideas (a55d483) of the submission
+  repo, trained by CHOI JUNYEONG (team 13; ideas I13 / I15 / I01). Training data (per I13 / I15, not re-run here): 12,000 3 s mixtures;
+  clean = challenge train 80 % + LibriSpeech 20 %; noise = challenge train 50 % + external pool 50 % (FSD50K train, ESC-50, MUSAN,
+  NOISEX-92 14 types without babble, DEMAND train 9 environments); SNR centres {0, 5, 10, 15} dB ± 2.5, 20 % U(-5, 20).
+  **NOISEX-92: licence not verified** (listed as unverified in the README). The teammate states that their evaluation noises (v5hu Hu B
+  list, second half of babble, v4 noises) and validation audio were not used for training; step chosen on their v5hu set.
+- **Use per split here:** validation, G_unseen3_test and the level probe used once for the gate (docs/experiments/r2_k4loco.md);
+  no training. Output peak 0.9 normalisation (I01) lowers validation SNR to about -3.5 dB.
+- **Submission size:** 6 weight files, each < 50 MB (largest gru_v8p2z11a.pt 36.8 MB); plain git, no LFS.
