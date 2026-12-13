@@ -65,7 +65,8 @@ SOURCE_FILES = (
     "configs/submission_z11a.yaml",
 )
 # canonical method/params source per submission method (configs/submission.yaml must equal it)
-CANONICAL = {"gru_mask": "configs/dl/{stem}.yaml", "p2_fusion": "configs/post/p2_fusion.yaml"}
+CANONICAL = {"gru_mask": "configs/dl/{stem}.yaml", "p2_fusion": "configs/post/p2_fusion.yaml",
+             "p2_ens": "configs/post/p2_ens.yaml"}
 # (old, new) replacements in src/nrc/methods/__init__.py; each old must occur exactly once.
 REGISTRY_PATCH = (
     ("from . import gru_mask, mmse_lsa, noisy, p2_fusion, wiener\n", "from . import gru_mask, p2_fusion\n"),
@@ -81,6 +82,11 @@ CONFIG_HEADER = {"gru_mask": """\
 # Submission config (round 2): P2 = z11a (gru_v8p2z11a, rms_norm) + MP-SENet DNS + ZipEnhancer -> per-bin
 # softmax fusion + post-filter (nrc.methods.p2_fusion; model code + licences in src/nrc/ext/). Inference only;
 # weight paths are relative to the repo root. Fallback: python main.py --z11a-only (configs/submission_z11a.yaml).
+""", "p2_ens": """\
+# Submission config (round 2): P2-ens = z11a (gru_v8p2z11a, rms_norm) + MP-SENet DNS + ZipEnhancer -> 5 fusion
+# post-filters (same architecture, seeds 2/1/3/4/5) whose output complex STFTs are averaged (nrc.methods.p2_fusion,
+# post_weights = list; model code + licences in src/nrc/ext/). Inference only; weight paths are relative to the repo
+# root. Fallback: python main.py --z11a-only (configs/submission_z11a.yaml).
 """}
 GITIGNORE = "output/\n__pycache__/\n.venv/\n"
 
@@ -134,8 +140,11 @@ def submission_config(commit: str) -> tuple[bytes, list[str]]:
 
 
 def config_weights(cfg: dict) -> list[str]:
-    """Every *weights param (relative weights/ paths only)."""
-    out = [v for k, v in (cfg.get("params") or {}).items() if k.endswith("weights")]
+    """Every *weights param (relative weights/ paths only; a list param, e.g. p2_ens post_weights, contributes each)."""
+    out = []
+    for k, v in (cfg.get("params") or {}).items():
+        if k.endswith("weights"):
+            out += list(v) if isinstance(v, list) else [v]
     for w in out:
         if not isinstance(w, str) or not w.startswith("weights/") or Path(w).is_absolute():
             raise SystemExit(f"unexpected weights path {w!r}")

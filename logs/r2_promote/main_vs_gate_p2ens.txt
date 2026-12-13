@@ -1,0 +1,2 @@
+main.py 3.8575 / -0.016 dB; gate p2_ens 3.8584 / -0.016 dB; diff -0.0010; max per-file |dPESQ| 0.0325
+waveforms: 164 files, max |diff| 1 LSB, files differing 164

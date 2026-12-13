@@ -51,7 +51,7 @@ VENV = REPO_ROOT / "outputs" / "venv_ci"
 # Challenge 1 = traditional DSP only. Add new classical methods here; never a learned model.
 CLASSICAL_METHODS = {"noisy", "wiener", "mmse_lsa"}
 # Challenge 2 = deep learning; learned methods allowed only when ROUND == 2.
-ROUND2_METHODS = {"gru_mask", "p2_fusion"}
+ROUND2_METHODS = {"gru_mask", "p2_fusion", "p2_ens"}
 ROUND = 2  # main: 1 (classical only + torch-free check); r2-prep: 2
 FAILS: list[str] = []
 # TA round-2 notice: pre-submission checklist (printed at the end).

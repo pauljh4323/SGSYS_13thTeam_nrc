@@ -1,0 +1,4 @@
+timing: model load 4.1s; 10.347 s/file overall
+timing: s/file z11a 0.247, mpsenet 4.473, zip 4.118, post 1.495 (files 164, z11a-only fallbacks 0)
+main.py: processed=164 failed=0 clipped_samples=0 total=1696.9s -> D:\2_CLASS\2st grade 2nd semester\SGSYS_Signals and Systems\PROJECT\OPR_HR\outputs\promote_p2ens\output
+rc=0
